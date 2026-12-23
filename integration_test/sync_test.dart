@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -88,6 +89,7 @@ void main() {
   testWidgets('device A: enable encrypted sync and upload local data', (tester) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
+    await const FlutterSecureStorage().deleteAll();
     final accounts = AccountStore(prefs, iterations: 25);
     await accounts.createAccount(email: _syncEmail, name: 'Sync Tester', password: 'password123');
     await prefs.setBool('vela.onboarded.v1', true);
@@ -105,6 +107,14 @@ void main() {
     await _pumpUntil(tester, find.text('Sync now'), timeout: const Duration(seconds: 60));
     expect(find.text('Sync now'), findsOneWidget);
     expect(find.text('Turn off'), findsOneWidget);
+
+    // The sync config (derived key) lives in OS secure storage, never in prefs.
+    await prefs.reload();
+    expect(prefs.getString('vela.sync.v1'), isNull);
+    final secureSync = await const FlutterSecureStorage().read(key: 'vela.sync.v1');
+    expect(secureSync, isNotNull);
+    expect(secureSync, contains('keyBase64'));
+    expect(secureSync, isNot(contains('Sync Tester')));
 
     // Change a synced setting. Nobody taps "Sync now": the app must push the
     // new encrypted revision automatically (debounced, a couple of seconds).
@@ -151,6 +161,7 @@ void main() {
     // the same email, and no local sources/library yet.
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
+    await const FlutterSecureStorage().deleteAll();
     final accounts = AccountStore(prefs, iterations: 25);
     await accounts.createAccount(email: _syncEmail, name: 'New Phone', password: 'password123');
 
@@ -217,6 +228,7 @@ void main() {
   testWidgets('wrong passphrase is rejected without overwriting the cloud copy', (tester) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
+    await const FlutterSecureStorage().deleteAll();
     final accounts = AccountStore(prefs, iterations: 25);
     await accounts.createAccount(email: _syncEmail, name: 'Intruder', password: 'password123');
     await prefs.setBool('vela.onboarded.v1', true);

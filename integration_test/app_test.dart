@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -52,6 +53,7 @@ void main() {
     // Start from a completely fresh install state.
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
+    await const FlutterSecureStorage().deleteAll();
 
     app.main();
     await tester.pump();
@@ -113,6 +115,7 @@ void main() {
     // Seed a signed-in, onboarded account with no sources yet.
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
+    await const FlutterSecureStorage().deleteAll();
     final accounts = AccountStore(prefs, iterations: 25);
     await accounts.createAccount(email: 'tester@example.com', name: 'Tester', password: 'password123');
     await prefs.setBool('vela.onboarded.v1', true);
@@ -175,6 +178,7 @@ void main() {
     // Signed-in, onboarded account with no sources yet.
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
+    await const FlutterSecureStorage().deleteAll();
     final accounts = AccountStore(prefs, iterations: 25);
     await accounts.createAccount(email: 'tester@example.com', name: 'Tester', password: 'password123');
     await prefs.setBool('vela.onboarded.v1', true);
@@ -224,6 +228,7 @@ void main() {
     const addonBase = String.fromEnvironment('VELA_TEST_ADDON', defaultValue: 'http://127.0.0.1:8899');
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
+    await const FlutterSecureStorage().deleteAll();
     final accounts = AccountStore(prefs, iterations: 25);
     await accounts.createAccount(email: 'autoplay-tester@example.com', name: 'Autoplay Tester', password: 'password123');
     await prefs.setBool('vela.onboarded.v1', true);
@@ -274,6 +279,7 @@ void main() {
   testWidgets('accent color: pick Ocean in Settings -> applies app-wide & persists', (tester) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
+    await const FlutterSecureStorage().deleteAll();
     final accounts = AccountStore(prefs, iterations: 25);
     await accounts.createAccount(email: 'accent-tester@example.com', name: 'Avery', password: 'password123');
     await prefs.setBool('vela.onboarded.v1', true);
@@ -312,6 +318,7 @@ void main() {
   testWidgets('profiles: add profile via avatar, isolated data/settings, switch back', (tester) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
+    await const FlutterSecureStorage().deleteAll();
     final accounts = AccountStore(prefs, iterations: 25);
     await accounts.createAccount(email: 'profiles-tester@example.com', name: 'Avery', password: 'password123');
     await prefs.setBool('vela.onboarded.v1', true);
@@ -378,6 +385,7 @@ void main() {
   testWidgets('profile PIN: lock Kids, wrong PIN rejected, right PIN switches, lock screen on relaunch', (tester) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
+    await const FlutterSecureStorage().deleteAll();
     final accounts = AccountStore(prefs, iterations: 25);
     await accounts.createAccount(email: 'pin-tester@example.com', name: 'Avery', password: 'password123');
     await prefs.setBool('vela.onboarded.v1', true);
@@ -472,6 +480,7 @@ void main() {
   testWidgets('Main PIN recovery: reset with account password on the lock gate', (tester) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
+    await const FlutterSecureStorage().deleteAll();
     final accounts = AccountStore(prefs, iterations: 25);
     await accounts.createAccount(email: 'recover-tester@example.com', name: 'Avery', password: 'password123');
     await prefs.setBool('vela.onboarded.v1', true);
@@ -533,6 +542,7 @@ void main() {
   testWidgets('forgot password: reset account password with email on sign-in screen', (tester) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
+    await const FlutterSecureStorage().deleteAll();
     final accounts = AccountStore(prefs, iterations: 25);
     await accounts.createAccount(email: 'forgot-tester@example.com', name: 'Avery', password: 'password123');
     await accounts.signOut();
@@ -588,6 +598,7 @@ void main() {
   testWidgets('forgot PIN & password: Main recovered with account email on lock gate', (tester) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
+    await const FlutterSecureStorage().deleteAll();
     final accounts = AccountStore(prefs, iterations: 25);
     await accounts.createAccount(email: 'recover-pin@example.com', name: 'Avery', password: 'password123');
     await prefs.setBool('vela.onboarded.v1', true);
@@ -654,6 +665,7 @@ void main() {
   testWidgets('security: background re-lock and PIN cooldown lockout (persisted)', (tester) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
+    await const FlutterSecureStorage().deleteAll();
     final accounts = AccountStore(prefs, iterations: 25);
     await accounts.createAccount(email: 'security-tester@example.com', name: 'Avery', password: 'password123');
     await prefs.setBool('vela.onboarded.v1', true);

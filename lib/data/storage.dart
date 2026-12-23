@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/models.dart';
+import 'secure_store.dart';
 
 /// Local-first persistence. Nothing here leaves the device.
 ///
@@ -28,10 +29,89 @@ class Storage {
   static const _profileScopedBases = [_kLibrary, _kProgress, _kSettings, _kChannelFavorites];
 
   final SharedPreferences _prefs;
+  final SecureStore _secure;
 
-  Storage(this._prefs);
+  /// In-memory mirrors of the secrets kept in secure storage, loaded once by
+  /// [Storage.open] so existing synchronous call sites keep working.
+  String? _playlistsRaw;
+  String? _xtreamRaw;
+  String? _syncRaw;
+  bool _secureReady = false;
 
-  static Future<Storage> open() async => Storage(await SharedPreferences.getInstance());
+  /// Direct construction is used by unit tests; without [secureStore] secrets
+  /// live in memory / legacy prefs on this instance. Use [Storage.open] in the
+  /// app so secrets go to the platform secure store.
+  Storage(this._prefs, {SecureStore? secureStore}) : _secure = secureStore ?? MemorySecureStore();
+
+  static Future<Storage> open({SecureStore? secureStore}) async {
+    final storage = Storage(await SharedPreferences.getInstance(), secureStore: secureStore ?? const PlatformSecureStore());
+    await storage._initSecureStorage();
+    return storage;
+  }
+
+  /// Moves secrets from legacy plaintext SharedPreferences keys into the
+  /// secure store (one-time migration) and loads them into memory.
+  Future<void> _initSecureStorage() async {
+    const secretKeys = [_kSyncConfig, _kXtreamAccounts, _kPlaylists];
+    for (final key in secretKeys) {
+      final legacy = _prefs.getString(key);
+      final existing = await _secure.read(key);
+      if (existing == null && legacy != null && legacy.isNotEmpty) {
+        await _secure.write(key, legacy);
+      }
+      if (legacy != null) await _prefs.remove(key);
+    }
+    _playlistsRaw = await _secure.read(_kPlaylists);
+    _xtreamRaw = await _secure.read(_kXtreamAccounts);
+    _syncRaw = await _secure.read(_kSyncConfig);
+    _secureReady = true;
+  }
+
+  String? _readSecret(String key) {
+    switch (key) {
+      case _kPlaylists:
+        if (_playlistsRaw != null) return _playlistsRaw;
+      case _kXtreamAccounts:
+        if (_xtreamRaw != null) return _xtreamRaw;
+      case _kSyncConfig:
+        if (_syncRaw != null) return _syncRaw;
+    }
+    // Legacy read for Storage constructed directly in unit tests.
+    if (!_secureReady) return _prefs.getString(key);
+    return null;
+  }
+
+  Future<void> _writeSecret(String key, String value) async {
+    switch (key) {
+      case _kPlaylists:
+        _playlistsRaw = value;
+      case _kXtreamAccounts:
+        _xtreamRaw = value;
+      case _kSyncConfig:
+        _syncRaw = value;
+    }
+    if (!_secureReady) {
+      await _prefs.setString(key, value);
+      return;
+    }
+    await _secure.write(key, value);
+  }
+
+  Future<void> _deleteSecret(String key) async {
+    switch (key) {
+      case _kPlaylists:
+        _playlistsRaw = null;
+      case _kXtreamAccounts:
+        _xtreamRaw = null;
+      case _kSyncConfig:
+        _syncRaw = null;
+    }
+    if (!_secureReady) {
+      await _prefs.remove(key);
+      return;
+    }
+    await _secure.delete(key);
+  }
 
   static String _scoped(String base, String profileId) =>
       profileId == Profile.defaultId || profileId.isEmpty ? base : '$base.$profileId';
@@ -149,7 +229,7 @@ class Storage {
 
   // --- M3U playlists / live TV (account-level) ---
   List<PlaylistConfig> loadPlaylists() {
-    final raw = _prefs.getString(_kPlaylists);
+    final raw = _readSecret(_kPlaylists);
     if (raw == null || raw.isEmpty) return [];
     try {
       final list = jsonDecode(raw) as List;
@@ -164,7 +244,7 @@ class Storage {
   }
 
   Future<void> savePlaylists(List<PlaylistConfig> playlists) =>
-      _prefs.setString(_kPlaylists, jsonEncode(playlists.map((e) => e.toJson()).toList()));
+      _writeSecret(_kPlaylists, jsonEncode(playlists.map((e) => e.toJson()).toList()));
 
   List<String> loadChannelFavorites({String profileId = Profile.defaultId}) =>
       _prefs.getStringList(_scoped(_kChannelFavorites, profileId)) ?? const [];
@@ -173,7 +253,7 @@ class Storage {
       _prefs.setStringList(_scoped(_kChannelFavorites, profileId), ids);
 
   List<XtreamAccount> loadXtreamAccounts() {
-    final raw = _prefs.getString(_kXtreamAccounts);
+    final raw = _readSecret(_kXtreamAccounts);
     if (raw == null || raw.isEmpty) return [];
     try {
       final list = jsonDecode(raw) as List;
@@ -188,7 +268,7 @@ class Storage {
   }
 
   Future<void> saveXtreamAccounts(List<XtreamAccount> accounts) =>
-      _prefs.setString(_kXtreamAccounts, jsonEncode(accounts.map((e) => e.toJson()).toList()));
+      _writeSecret(_kXtreamAccounts, jsonEncode(accounts.map((e) => e.toJson()).toList()));
 
   // --- PIN attempt guard (local only; never synced) ---
   Map<String, dynamic> loadPinGuard() {
@@ -207,7 +287,7 @@ class Storage {
 
   // --- encrypted cloud sync config (local only; never included in synced data) ---
   SyncConfig? loadSyncConfig() {
-    final raw = _prefs.getString(_kSyncConfig);
+    final raw = _readSecret(_kSyncConfig);
     if (raw == null || raw.isEmpty) return null;
     try {
       final json = jsonDecode(raw);
@@ -220,9 +300,9 @@ class Storage {
     }
   }
 
-  Future<void> saveSyncConfig(SyncConfig config) => _prefs.setString(_kSyncConfig, jsonEncode(config.toJson()));
+  Future<void> saveSyncConfig(SyncConfig config) => _writeSecret(_kSyncConfig, jsonEncode(config.toJson()));
 
-  Future<void> clearSyncConfig() => _prefs.remove(_kSyncConfig);
+  Future<void> clearSyncConfig() => _deleteSecret(_kSyncConfig);
 
   /// Removes all on-device media/library/settings/profile data (used when
   /// deleting the local account). The account record itself is handled by
@@ -230,9 +310,9 @@ class Storage {
   Future<void> clearUserData() async {
     await _prefs.remove(_kAddons);
     await _prefs.remove(_kOnboarded);
-    await _prefs.remove(_kPlaylists);
-    await _prefs.remove(_kXtreamAccounts);
-    await _prefs.remove(_kSyncConfig);
+    await _deleteSecret(_kPlaylists);
+    await _deleteSecret(_kXtreamAccounts);
+    await _deleteSecret(_kSyncConfig);
     await _prefs.remove(_kPinGuard);
     await _prefs.remove(_kProfiles);
     await _prefs.remove(_kActiveProfile);
