@@ -1,6 +1,7 @@
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:vela/data/account_store.dart';
 import 'package:vela/main.dart' as app;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:video_player/video_player.dart';
@@ -96,5 +97,58 @@ void main() {
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 1200)));
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(VideoPlayer), findsOneWidget);
+  });
+
+  testWidgets('M3U playlist -> Live TV channels -> favourites -> channel playback', (tester) async {
+    const addonBase = String.fromEnvironment('VELA_TEST_ADDON', defaultValue: 'http://127.0.0.1:8899');
+    final playlistUrl = '$addonBase/playlist.m3u';
+
+    // Seed a signed-in, onboarded account with no sources yet.
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    final accounts = AccountStore(prefs, iterations: 25);
+    await accounts.createAccount(email: 'tester@example.com', name: 'Tester', password: 'password123');
+    await prefs.setBool('vela.onboarded.v1', true);
+
+    app.main();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    // Open the Live TV tab from the bottom navigation.
+    await _pumpUntil(tester, find.text('Live TV'), timeout: const Duration(seconds: 10));
+    await tester.tap(find.text('Live TV').last);
+    await tester.pump(const Duration(milliseconds: 500));
+    await _pumpUntil(tester, find.text('No playlists yet'), timeout: const Duration(seconds: 10));
+
+    // Add the dev M3U playlist through the sheet (with rights confirmation).
+    await tester.tap(find.text('Add M3U playlist'));
+    await _pumpUntil(tester, find.byKey(const Key('playlist-url')), timeout: const Duration(seconds: 10));
+    await tester.enterText(find.byKey(const Key('playlist-name')), 'Test IPTV');
+    await tester.enterText(find.byKey(const Key('playlist-url')), playlistUrl);
+    await tester.tap(find.byKey(const Key('playlist-rights')));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.text('Add playlist'));
+
+    // Channels and groups load.
+    await _pumpUntil(tester, find.text('Aurora News'), timeout: const Duration(seconds: 20));
+    expect(find.text('6 channels · 1 playlist'), findsOneWidget);
+    expect(find.text('Sports'), findsWidgets);
+
+    // Favourite one channel and verify the Favourites filter.
+    await tester.tap(find.byTooltip('Add to favourites').first);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byTooltip('Remove from favourites'), findsOneWidget);
+    await tester.tap(find.text('★ Favourites'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Aurora News'), findsOneWidget);
+    expect(find.text('Sport One'), findsNothing);
+    await tester.tap(find.text('All'));
+    await tester.pump(const Duration(milliseconds: 300));
+
+    // Play a channel → HLS stream initializes in the live player.
+    await tester.tap(find.text('Aurora News'));
+    await _pumpUntil(tester, find.byType(VideoPlayer), timeout: const Duration(seconds: 30));
+    expect(find.byType(VideoPlayer), findsOneWidget);
+    expect(find.text('LIVE'), findsWidgets);
   });
 }

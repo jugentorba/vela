@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
+import '../widgets/add_playlist_sheet.dart';
 import '../widgets/add_source_sheet.dart';
 import '../widgets/common.dart';
 import 'customize_screen.dart';
@@ -15,6 +16,39 @@ class SettingsScreen extends StatelessWidget {
   Future<void> _addSource(BuildContext context) async {
     final manifest = await showAddSourceSheet(context);
     if (manifest != null && context.mounted) showVelaSnack(context, 'Added ${manifest.name}');
+  }
+
+  Future<void> _addPlaylist(BuildContext context) async {
+    final cfg = await showAddPlaylistSheet(context);
+    if (cfg != null && context.mounted) {
+      final count = context.read<AppState>().countChannelsForPlaylist(cfg.url);
+      showVelaSnack(context, 'Added ${cfg.name} · $count channels');
+    }
+  }
+
+  Future<void> _confirmRemovePlaylist(BuildContext context, AppState state, PlaylistConfig cfg) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: VelaColors.surface2,
+        title: Text('Remove ${cfg.name}?', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+        content: const Text(
+          'This removes the playlist and its channels from Live TV. Channel favourites are ignored while it is gone.',
+          style: velaMutedStyle,
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Remove', style: TextStyle(color: VelaColors.accent2, fontWeight: FontWeight.w700)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await state.removePlaylist(cfg.url);
+      if (context.mounted) showVelaSnack(context, 'Removed ${cfg.name}');
+    }
   }
 
   Future<void> _confirmRemove(BuildContext context, AppState state, AddonConfig cfg, String name) async {
@@ -216,12 +250,39 @@ class SettingsScreen extends StatelessWidget {
             ],
           Padding(
             padding: const EdgeInsets.fromLTRB(22, 4, 22, 0),
-            child: GhostButton(
-              label: 'Add source',
-              icon: Icons.add_link_rounded,
-              onTap: () => _addSource(context),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                GhostButton(
+                  label: 'Add source',
+                  icon: Icons.add_link_rounded,
+                  onTap: () => _addSource(context),
+                ),
+                const SizedBox(height: 8),
+                GhostButton(
+                  label: 'Add M3U playlist',
+                  icon: Icons.playlist_add_rounded,
+                  onTap: () => _addPlaylist(context),
+                ),
+              ],
             ),
           ),
+          if (state.playlists.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            for (final cfg in state.playlists) ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(22, 0, 22, 8),
+                child: _PlaylistTile(
+                  cfg: cfg,
+                  channelCount: state.countChannelsForPlaylist(cfg.url),
+                  error: state.playlistErrors[cfg.url],
+                  loading: state.playlistsLoading,
+                  onToggle: (v) => state.setPlaylistEnabled(cfg.url, v),
+                  onRemove: () => _confirmRemovePlaylist(context, state, cfg),
+                ),
+              ),
+            ],
+          ],
           const SizedBox(height: 24),
           const _SectionLabel('Customization'),
           Padding(
@@ -315,7 +376,7 @@ class SettingsScreen extends StatelessWidget {
                           children: [
                             const Text('Vela', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                             const SizedBox(height: 2),
-                            const Text('Version 1.1.0 (M2)', style: TextStyle(fontSize: 12, color: VelaColors.muted)),
+                            const Text('Version 1.2.0 (M3)', style: TextStyle(fontSize: 12, color: VelaColors.muted)),
                             const SizedBox(height: 8),
                             Text(
                               'A neutral media hub for your own sources. Nothing is preloaded and no content is hosted or provided.',
@@ -333,7 +394,7 @@ class SettingsScreen extends StatelessWidget {
                   onTap: () => showLicensePage(
                     context: context,
                     applicationName: 'Vela',
-                    applicationVersion: '1.1.0',
+                    applicationVersion: '1.2.0',
                     applicationLegalese: 'Vela is a neutral media player. It ships with no content or addons.',
                   ),
                 ),
@@ -367,6 +428,103 @@ class SettingsScreen extends StatelessWidget {
 
   static void _openLegal(BuildContext context, LegalDoc doc) {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => LegalScreen(doc: doc)));
+  }
+}
+
+class _PlaylistTile extends StatelessWidget {
+  const _PlaylistTile({
+    required this.cfg,
+    required this.channelCount,
+    required this.error,
+    required this.loading,
+    required this.onToggle,
+    required this.onRemove,
+  });
+
+  final PlaylistConfig cfg;
+  final int channelCount;
+  final String? error;
+  final bool loading;
+  final ValueChanged<bool> onToggle;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final uri = Uri.tryParse(cfg.url);
+    final host = uri == null ? cfg.url : '${uri.host}${uri.hasPort ? ':${uri.port}' : ''}';
+    final String subtitle;
+    if (!cfg.enabled) {
+      subtitle = 'Disabled · $host';
+    } else if (loading && channelCount == 0 && error == null) {
+      subtitle = 'Loading channels… · $host';
+    } else if (error != null && channelCount == 0) {
+      subtitle = 'Could not load · $host';
+    } else {
+      subtitle = '$channelCount channels · $host';
+    }
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 12, 6, 12),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.035),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
+      ),
+      child: Row(
+        children: [
+          Opacity(
+            opacity: cfg.enabled ? 1 : 0.45,
+            child: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(13),
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [VelaColors.accent2, Color(0xFFFF5A2E)],
+                ),
+              ),
+              child: const Icon(Icons.live_tv_rounded, color: Color(0xFF1A0B05), size: 21),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  cfg.name.isNotEmpty ? cfg.name : host,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w600,
+                    color: cfg.enabled ? VelaColors.text : VelaColors.muted,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 11.5, color: VelaColors.faint),
+                ),
+                if (cfg.enabled && error != null && channelCount == 0) ...[
+                  const SizedBox(height: 5),
+                  Text(error!, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: Color(0xFFFFA0A0))),
+                ],
+              ],
+            ),
+          ),
+          Switch(value: cfg.enabled, onChanged: onToggle),
+          IconButton(
+            onPressed: onRemove,
+            tooltip: 'Remove playlist',
+            icon: const Icon(Icons.delete_outline_rounded, size: 21, color: VelaColors.muted),
+          ),
+        ],
+      ),
+    );
   }
 }
 

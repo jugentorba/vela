@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../state/app_state.dart';
 import '../theme.dart';
+import '../widgets/add_playlist_sheet.dart';
 import '../widgets/add_source_sheet.dart';
 import '../widgets/common.dart';
 
@@ -14,6 +15,12 @@ class OnboardingScreen extends StatelessWidget {
     if (manifest == null || !context.mounted) return;
     // The home screen appears with the new addon's rows; no snackbar here so
     // nothing animates across the onboarding -> home transition.
+    await context.read<AppState>().completeOnboarding();
+  }
+
+  Future<void> _addPlaylist(BuildContext context) async {
+    final cfg = await showAddPlaylistSheet(context);
+    if (cfg == null || !context.mounted) return;
     await context.read<AppState>().completeOnboarding();
   }
 
@@ -71,9 +78,8 @@ class OnboardingScreen extends StatelessWidget {
                           _SourceOption(
                             icon: Icons.live_tv_rounded,
                             title: 'M3U playlist',
-                            subtitle: 'Link or file · Live TV',
-                            badge: 'Soon',
-                            onTap: () => _comingSoon(context, 'M3U playlists'),
+                            subtitle: 'Link · Live TV channels',
+                            onTap: () => _addPlaylist(context),
                           ),
                           const SizedBox(height: 10),
                           _SourceOption(

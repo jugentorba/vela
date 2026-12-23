@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../core/addon_client.dart';
+import '../core/m3u.dart';
 import '../core/stream_ranker.dart';
 import '../data/account_store.dart';
 import '../data/storage.dart';
@@ -29,6 +30,12 @@ class AppState extends ChangeNotifier {
   final Map<String, String> addonErrors = {};
   List<CatalogRow> catalogRows = [];
 
+  List<PlaylistConfig> playlists = [];
+  final Map<String, List<IptvChannel>> _playlistChannels = {};
+  final Map<String, String> playlistErrors = {};
+  List<String> _favoriteChannelIds = [];
+  bool playlistsLoading = false;
+
   List<MediaItem> _library = [];
   Map<String, ProgressEntry> _progress = {};
   AppSettings settings = const AppSettings();
@@ -40,7 +47,10 @@ class AppState extends ChangeNotifier {
     if (account != null) _readLocalUserData();
     ready = true;
     notifyListeners();
-    if (account != null) unawaited(refreshSources());
+    if (account != null) {
+      unawaited(refreshSources());
+      unawaited(refreshPlaylists());
+    }
   }
 
   /// Reads the signed-in user's local data into memory.
@@ -58,6 +68,10 @@ class AppState extends ChangeNotifier {
     _library = _storage.loadLibrary();
     _progress = _storage.loadProgress();
     settings = _storage.loadSettings();
+    playlists = _storage.loadPlaylists();
+    _favoriteChannelIds = [..._storage.loadChannelFavorites()];
+    _playlistChannels.clear();
+    playlistErrors.clear();
     catalogRows = [];
     manifests.clear();
     addonErrors.clear();
@@ -73,6 +87,11 @@ class AppState extends ChangeNotifier {
     _library = [];
     _progress = {};
     settings = const AppSettings();
+    playlists = [];
+    _playlistChannels.clear();
+    playlistErrors.clear();
+    _favoriteChannelIds = [];
+    playlistsLoading = false;
   }
 
   // ------------------------------------------------------------------ account
@@ -87,6 +106,7 @@ class AppState extends ChangeNotifier {
     _readLocalUserData();
     notifyListeners();
     unawaited(refreshSources());
+    unawaited(refreshPlaylists());
   }
 
   Future<void> signIn({required String email, required String password}) async {
@@ -95,6 +115,7 @@ class AppState extends ChangeNotifier {
     _readLocalUserData();
     notifyListeners();
     unawaited(refreshSources());
+    unawaited(refreshPlaylists());
   }
 
   Future<void> signOut() async {
@@ -435,6 +456,130 @@ class AppState extends ChangeNotifier {
     _progress.clear();
     await _storage.saveProgress(_progress);
     notifyListeners();
+  }
+
+  // ------------------------------------------------------------------ live tv
+
+  bool get hasPlaylists => playlists.isNotEmpty;
+
+  int countChannelsForPlaylist(String url) => _playlistChannels[url]?.length ?? 0;
+
+  List<IptvChannel> get channels {
+    final out = <IptvChannel>[];
+    for (final cfg in playlists.where((p) => p.enabled)) {
+      out.addAll(_playlistChannels[cfg.url] ?? const []);
+    }
+    return out;
+  }
+
+  List<String> get channelGroups {
+    final groups = <String>[];
+    final seen = <String>{};
+    for (final c in channels) {
+      if (seen.add(c.group)) groups.add(c.group);
+    }
+    return groups;
+  }
+
+  bool isFavoriteChannel(String id) => _favoriteChannelIds.contains(id);
+
+  Future<void> toggleFavoriteChannel(String id) async {
+    final list = [..._favoriteChannelIds];
+    if (!list.remove(id)) list.add(id);
+    _favoriteChannelIds = list;
+    await _storage.saveChannelFavorites(list);
+    notifyListeners();
+  }
+
+  Future<void> refreshPlaylists() async {
+    if (!signedIn) return;
+    final enabled = playlists.where((p) => p.enabled).toList();
+    if (enabled.isEmpty) {
+      _playlistChannels.clear();
+      playlistErrors.clear();
+      if (playlistsLoading) {
+        playlistsLoading = false;
+        notifyListeners();
+      }
+      return;
+    }
+    playlistsLoading = true;
+    notifyListeners();
+
+    await Future.wait(enabled.map((cfg) async {
+      try {
+        final text = await _client.fetchText(cfg.url);
+        final parsed = parseM3u(text);
+        if (parsed.isEmpty) {
+          throw const PlaylistException('No channels were found in this M3U playlist.');
+        }
+        _playlistChannels[cfg.url] = [
+          for (final c in parsed) c.withPlaylist(playlistName: cfg.name, playlistUrl: cfg.url),
+        ];
+        playlistErrors.remove(cfg.url);
+      } on PlaylistException catch (e) {
+        playlistErrors[cfg.url] = e.message;
+        _playlistChannels.remove(cfg.url);
+      } on AddonException catch (e) {
+        playlistErrors[cfg.url] = e.message;
+        _playlistChannels.remove(cfg.url);
+      } catch (_) {
+        playlistErrors[cfg.url] = 'Could not load this playlist.';
+        _playlistChannels.remove(cfg.url);
+      }
+    }));
+
+    final active = enabled.map((e) => e.url).toSet();
+    _playlistChannels.removeWhere((url, _) => !active.contains(url));
+    playlistErrors.removeWhere((url, _) => !active.contains(url));
+    playlistsLoading = false;
+    notifyListeners();
+  }
+
+  Future<PlaylistConfig> addPlaylist(String input, {String name = ''}) async {
+    final url = input.trim();
+    final uri = Uri.tryParse(url);
+    if (uri == null || uri.host.isEmpty || !(uri.scheme == 'http' || uri.scheme == 'https')) {
+      throw const PlaylistException('Enter a valid playlist link starting with http:// or https://');
+    }
+    if (playlists.any((p) => p.url == url)) {
+      throw const PlaylistException('That playlist is already added.');
+    }
+    String text;
+    try {
+      text = await _client.fetchText(url);
+    } on AddonException catch (e) {
+      throw PlaylistException(e.message);
+    }
+    final parsed = parseM3u(text);
+    if (parsed.isEmpty) {
+      throw const PlaylistException('No channels were found in that M3U playlist.');
+    }
+    final displayName = name.trim().isNotEmpty ? name.trim() : uri.host;
+    final cfg = PlaylistConfig(url: url, name: displayName, enabled: true);
+    playlists = [...playlists, cfg];
+    _playlistChannels[url] = [
+      for (final c in parsed) c.withPlaylist(playlistName: displayName, playlistUrl: url),
+    ];
+    playlistErrors.remove(url);
+    await _storage.savePlaylists(playlists);
+    notifyListeners();
+    return cfg;
+  }
+
+  Future<void> removePlaylist(String url) async {
+    playlists = playlists.where((p) => p.url != url).toList();
+    _playlistChannels.remove(url);
+    playlistErrors.remove(url);
+    await _storage.savePlaylists(playlists);
+    notifyListeners();
+  }
+
+  Future<void> setPlaylistEnabled(String url, bool enabled) async {
+    playlists = playlists.map((p) => p.url == url ? p.copyWith(enabled: enabled) : p).toList();
+    await _storage.savePlaylists(playlists);
+    notifyListeners();
+    await refreshPlaylists();
   }
 
   // --------------------------------------------------------- home customization

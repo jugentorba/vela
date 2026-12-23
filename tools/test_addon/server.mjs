@@ -387,7 +387,30 @@ const MIME = {
   '.jpeg': 'image/jpeg',
   '.png': 'image/png',
   '.mp4': 'video/mp4',
+  '.m3u8': 'application/vnd.apple.mpegurl',
+  '.ts': 'video/mp2t',
 };
+
+// Dev-only M3U playlist used to test Live TV. Every channel points at the
+// locally generated HLS stream (public-domain-style test pattern).
+function testPlaylist(base) {
+  const channels = [
+    ['aurora-news', 'Aurora News', 'News', 'orbit.jpg'],
+    ['sport-one', 'Sport One', 'Sports', 'ember.jpg'],
+    ['cinema-plus', 'Cinema Plus', 'Movies', 'moons.jpg'],
+    ['deep-science', 'Deep Science', 'Documentary', 'show.jpg'],
+    ['kids-island', 'Kids Island', 'Kids', 'orbit.jpg'],
+    ['music-box', 'Music Box', 'Music', 'ember.jpg'],
+  ];
+  const lines = ['#EXTM3U'];
+  for (const [id, name, group, poster] of channels) {
+    lines.push(
+      `#EXTINF:-1 tvg-id="${id}" tvg-name="${name}" tvg-logo="${base}/posters/${poster}" group-title="${group}",${name}`,
+    );
+    lines.push(`${base}/hls/vela.m3u8`);
+  }
+  return lines.join('\n') + '\n';
+}
 
 const server = http.createServer((req, res) => {
   if (req.method === 'OPTIONS') {
@@ -411,6 +434,20 @@ const server = http.createServer((req, res) => {
   console.log(`${req.method} ${pathname}`);
 
   if (pathname === '/manifest.json') return sendJson(res, manifest(base));
+  if (pathname === '/playlist.m3u') {
+    const body = testPlaylist(base);
+    res.writeHead(200, {
+      'Content-Type': 'audio/x-mpegurl; charset=utf-8',
+      'Content-Length': Buffer.byteLength(body),
+      'Access-Control-Allow-Origin': '*',
+      'Cache-Control': 'no-store',
+    });
+    return res.end(body);
+  }
+  if (pathname.startsWith('/hls/')) {
+    const name = path.basename(pathname);
+    return serveFile(req, res, path.join(MEDIA_DIR, 'hls', name), MIME[path.extname(name)] || 'application/octet-stream');
+  }
   if (pathname.startsWith('/catalog/')) return handleCatalog(pathname, base, res);
   if (pathname.startsWith('/meta/')) return handleMeta(pathname, base, res);
   if (pathname.startsWith('/stream/')) return handleStream(pathname, base, res);
@@ -437,6 +474,8 @@ server.listen(PORT, HOST, () => {
   console.log('Vela test addon running (dev only — do not ship)');
   console.log(`  Android emulator manifest URL : http://10.0.2.2:${PORT}/manifest.json`);
   console.log(`  This Mac / iOS Simulator URL  : http://127.0.0.1:${PORT}/manifest.json`);
+  console.log(`  Android emulator M3U playlist: http://10.0.2.2:${PORT}/playlist.m3u`);
+  console.log(`  This Mac M3U playlist        : http://127.0.0.1:${PORT}/playlist.m3u`);
   console.log(`  LAN (physical device)         : http://<this-mac-LAN-ip>:${PORT}/manifest.json`);
   console.log('');
 });

@@ -11,6 +11,8 @@ class Storage {
   static const _kProgress = 'vela.progress.v1';
   static const _kSettings = 'vela.settings.v1';
   static const _kOnboarded = 'vela.onboarded.v1';
+  static const _kPlaylists = 'vela.playlists.v1';
+  static const _kChannelFavorites = 'vela.iptv.favorites.v1';
 
   final SharedPreferences _prefs;
 
@@ -92,6 +94,29 @@ class Storage {
   Future<void> saveSettings(AppSettings settings) =>
       _prefs.setString(_kSettings, jsonEncode(settings.toJson()));
 
+  // --- M3U playlists / live TV ---
+  List<PlaylistConfig> loadPlaylists() {
+    final raw = _prefs.getString(_kPlaylists);
+    if (raw == null || raw.isEmpty) return [];
+    try {
+      final list = jsonDecode(raw) as List;
+      return list
+          .whereType<Map>()
+          .map((e) => PlaylistConfig.fromJson(Map<String, dynamic>.from(e)))
+          .where((e) => e.url.isNotEmpty)
+          .toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> savePlaylists(List<PlaylistConfig> playlists) =>
+      _prefs.setString(_kPlaylists, jsonEncode(playlists.map((e) => e.toJson()).toList()));
+
+  List<String> loadChannelFavorites() => _prefs.getStringList(_kChannelFavorites) ?? const [];
+
+  Future<void> saveChannelFavorites(List<String> ids) => _prefs.setStringList(_kChannelFavorites, ids);
+
   /// Removes all on-device media/library/settings data (used when deleting the
   /// local account). The account record itself is handled by AccountStore.
   Future<void> clearUserData() async {
@@ -100,5 +125,7 @@ class Storage {
     await _prefs.remove(_kProgress);
     await _prefs.remove(_kSettings);
     await _prefs.remove(_kOnboarded);
+    await _prefs.remove(_kPlaylists);
+    await _prefs.remove(_kChannelFavorites);
   }
 }

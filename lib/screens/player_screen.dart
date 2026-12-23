@@ -19,6 +19,7 @@ class PlayerScreen extends StatefulWidget {
     required this.streamId,
     required this.displayTitle,
     this.preCandidates,
+    this.isLive = false,
   });
 
   /// Item used to store watch progress. For an episode its id is the episode stream id.
@@ -29,6 +30,9 @@ class PlayerScreen extends StatefulWidget {
 
   /// When the user picked a source manually, start with that one (and only that one).
   final List<StreamCandidate>? preCandidates;
+
+  /// Live TV channels never resume, never save watch progress, and show a LIVE strip.
+  final bool isLive;
 
   @override
   State<PlayerScreen> createState() => _PlayerScreenState();
@@ -180,7 +184,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final controller = result.controller;
     _controller = controller;
     _winner = result.candidate;
-    final saved = _state.progressFor(widget.item.key);
+    final saved = widget.isLive ? null : _state.progressFor(widget.item.key);
     int? resumeMs;
     if (saved != null && saved.positionMs > 3000 && saved.durationMs > 0 && saved.positionMs < saved.durationMs * 0.96) {
       resumeMs = saved.positionMs;
@@ -229,7 +233,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       shouldRebuild = true;
     }
 
-    if (value.isPlaying && _durationMs > 0 && DateTime.now().difference(_lastProgressSave).inSeconds >= 5) {
+    if (!widget.isLive && value.isPlaying && _durationMs > 0 && DateTime.now().difference(_lastProgressSave).inSeconds >= 5) {
       _lastProgressSave = DateTime.now();
       _saveProgress();
     }
@@ -243,6 +247,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 
   void _saveProgress() {
+    if (widget.isLive) return;
     final controller = _controller;
     if (controller == null) return;
     final duration = controller.value.duration.inMilliseconds;
@@ -282,7 +287,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     } else {
       // Pressing play at the very end restarts from the beginning.
       final dur = value.duration;
-      if (dur > Duration.zero && value.position >= dur - const Duration(milliseconds: 500)) {
+      if (!widget.isLive && dur > Duration.zero && value.position >= dur - const Duration(milliseconds: 500)) {
         await controller.seekTo(Duration.zero);
       }
       await controller.play();
@@ -617,6 +622,40 @@ class _PlayerScreenState extends State<PlayerScreen> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
+                            if (widget.isLive)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 4),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0x33FF4A3D),
+                                        borderRadius: BorderRadius.circular(8),
+                                        border: Border.all(color: const Color(0x55FF7A6B)),
+                                      ),
+                                      child: const Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          SizedBox(width: 6, height: 6, child: DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, color: Color(0xFFFF6B5E)))),
+                                          SizedBox(width: 6),
+                                          Text('LIVE', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, letterSpacing: 1.2, color: Color(0xFFFFC4BC))),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Text(
+                                        _winner?.addonName ?? 'Live TV',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: VelaColors.textDim),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              )
+                            else
                             Row(
                               children: [
                                 Text(_formatTime(_positionMs), style: _timeStyle),

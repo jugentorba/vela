@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
+import '../state/app_state.dart';
 import '../theme.dart';
-import '../widgets/common.dart';
 import 'home_screen.dart';
 import 'library_screen.dart';
+import 'live_tv_screen.dart';
 import 'settings_screen.dart';
 
 class RootShell extends StatefulWidget {
@@ -18,10 +20,20 @@ class _RootShellState extends State<RootShell> {
 
   static const _pages = [
     HomeScreen(),
-    _LiveTvPlaceholder(),
+    LiveTvScreen(),
     LibraryScreen(),
     SettingsScreen(),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    final state = context.read<AppState>();
+    final hasAddons = state.addons.any((a) => a.enabled);
+    final hasPlaylists = state.playlists.any((p) => p.enabled);
+    // If the user's only sources are M3U playlists, open on Live TV.
+    if (!hasAddons && hasPlaylists) _index = 1;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -105,60 +117,6 @@ class _BottomNav extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _LiveTvPlaceholder extends StatelessWidget {
-  const _LiveTvPlaceholder();
-
-  @override
-  Widget build(BuildContext context) {
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        const GlowBackdrop(intensity: 0.6),
-        SafeArea(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Padding(
-                padding: EdgeInsets.fromLTRB(22, 14, 22, 0),
-                child: Text('Live TV', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -1.0)),
-              ),
-              Expanded(
-                child: Center(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.only(bottom: 70),
-                    child: Column(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                          decoration: BoxDecoration(
-                            color: VelaColors.accent.withValues(alpha: 0.13),
-                            borderRadius: BorderRadius.circular(100),
-                            border: Border.all(color: VelaColors.accent.withValues(alpha: 0.3)),
-                          ),
-                          child: const Text(
-                            'COMING IN V1.5',
-                            style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.3, color: Color(0xFFFFC2A6)),
-                          ),
-                        ),
-                        const EmptyState(
-                          icon: Icons.live_tv_rounded,
-                          title: 'Your channels will live here',
-                          message: 'M3U playlists, Xtream-compatible accounts, and a TV guide are planned for the next update. Addon sources work today.',
-                          compact: true,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
     );
   }
 }

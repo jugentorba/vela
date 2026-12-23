@@ -564,6 +564,68 @@ class AppSettings {
   }
 }
 
+class PlaylistException implements Exception {
+  final String message;
+  const PlaylistException(this.message);
+  @override
+  String toString() => message;
+}
+
+class PlaylistConfig {
+  final String url;
+  final String name;
+  final bool enabled;
+
+  const PlaylistConfig({required this.url, required this.name, this.enabled = true});
+
+  PlaylistConfig copyWith({String? name, bool? enabled}) =>
+      PlaylistConfig(url: url, name: name ?? this.name, enabled: enabled ?? this.enabled);
+
+  Map<String, dynamic> toJson() => {'url': url, 'name': name, 'enabled': enabled};
+
+  factory PlaylistConfig.fromJson(Map<String, dynamic> json) => PlaylistConfig(
+        url: (json['url'] ?? '').toString(),
+        name: (json['name'] ?? '').toString(),
+        enabled: json['enabled'] != false,
+      );
+}
+
+class IptvChannel {
+  final String id;
+  final String name;
+  final String url;
+  final String? logo;
+  final String group;
+  final String? tvgId;
+  final Map<String, String> headers;
+  final String? playlistName;
+  final String? playlistUrl;
+
+  const IptvChannel({
+    required this.id,
+    required this.name,
+    required this.url,
+    this.logo,
+    this.group = 'Uncategorised',
+    this.tvgId,
+    this.headers = const {},
+    this.playlistName,
+    this.playlistUrl,
+  });
+
+  IptvChannel withPlaylist({required String playlistName, required String playlistUrl}) => IptvChannel(
+        id: id,
+        name: name,
+        url: url,
+        logo: logo,
+        group: group,
+        tvgId: tvgId,
+        headers: headers,
+        playlistName: playlistName,
+        playlistUrl: playlistUrl,
+      );
+}
+
 class AddonException implements Exception {
   final String message;
   const AddonException(this.message);
