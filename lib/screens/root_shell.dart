@@ -90,7 +90,7 @@ class _BottomNav extends StatelessWidget {
                         Icon(
                           i == index ? _items[i].activeIcon : _items[i].icon,
                           size: 22,
-                          color: i == index ? const Color(0xFFFF7A4A) : const Color(0xFF7E7A86),
+                          color: i == index ? VelaColors.accent : const Color(0xFF7E7A86),
                         ),
                         const SizedBox(height: 3),
                         Text(
@@ -98,7 +98,7 @@ class _BottomNav extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w600,
-                            color: i == index ? const Color(0xFFFF7A4A) : const Color(0xFF7E7A86),
+                            color: i == index ? VelaColors.accent : const Color(0xFF7E7A86),
                           ),
                         ),
                         const SizedBox(height: 2),

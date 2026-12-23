@@ -2,9 +2,12 @@ import 'dart:convert';
 
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vela/data/account_store.dart';
 import 'package:vela/main.dart' as app;
+import 'package:vela/state/app_state.dart';
+import 'package:vela/theme.dart';
 import 'package:vela/widgets/common.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:video_player/video_player.dart';
@@ -265,5 +268,43 @@ void main() {
     }
     expect(switched, isTrue);
     expect(find.textContaining('S01E02'), findsWidgets);
+  });
+
+  testWidgets('accent color: pick Ocean in Settings -> applies app-wide & persists', (tester) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    final accounts = AccountStore(prefs, iterations: 25);
+    await accounts.createAccount(email: 'accent-tester@example.com', name: 'Avery', password: 'password123');
+    await prefs.setBool('vela.onboarded.v1', true);
+
+    app.main();
+    await tester.pump();
+    await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 25));
+    expect(VelaColors.activeAccent.id, 'ember');
+
+    // Bottom navigation -> Settings (tap the gear; the word "Settings" also
+    // exists as the Settings page title and in the nav bar).
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await _pumpUntil(tester, find.byIcon(Icons.settings_rounded), timeout: const Duration(seconds: 10));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    final scrollable = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(find.text('Accent color'), 220, scrollable: scrollable);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Accent color'));
+    await _pumpUntil(tester, find.text('Ocean'), timeout: const Duration(seconds: 10));
+    expect(find.text('Ember'), findsOneWidget);
+    expect(find.text('Emerald'), findsOneWidget);
+    await tester.tap(find.text('Ocean'));
+    await tester.pump(const Duration(milliseconds: 700));
+
+    // Theme, in-memory state and persisted SharedPreferences all switched.
+    expect(VelaColors.activeAccent.id, 'ocean');
+    expect(VelaColors.accent, const Color(0xFF3BA7FF));
+    final state = tester.element(find.byType(Scaffold).first).read<AppState>();
+    expect(state.settings.accent, 'ocean');
+    final persisted = jsonDecode(prefs.getString('vela.settings.v1')!) as Map<String, dynamic>;
+    expect(persisted['accent'], 'ocean');
+    expect(persisted['accent'], state.settings.accent);
   });
 }

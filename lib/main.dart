@@ -36,11 +36,14 @@ class VelaApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Watch AppState so accent-color changes rebuild the Material theme.
+    context.watch<AppState>();
+    final theme = buildVelaTheme();
     return MaterialApp(
       title: 'Vela',
       debugShowCheckedModeBanner: false,
-      theme: buildVelaTheme(),
-      darkTheme: buildVelaTheme(),
+      theme: theme,
+      darkTheme: theme,
       themeMode: ThemeMode.dark,
       home: const _Gate(),
     );

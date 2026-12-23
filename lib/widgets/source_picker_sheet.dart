@@ -293,7 +293,7 @@ class _Tag extends StatelessWidget {
           fontSize: 9.5,
           fontWeight: FontWeight.w800,
           letterSpacing: 0.3,
-          color: highlight ? const Color(0xFFFFB597) : VelaColors.textDim,
+          color: highlight ? VelaColors.accentText : VelaColors.textDim,
         ),
       ),
     );

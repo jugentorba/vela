@@ -247,11 +247,11 @@ class _DetailScreenState extends State<DetailScreen> {
                               ),
                               child: Text(
                                 meta.isSeries ? 'SERIES' : 'FILM',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w800,
                                   letterSpacing: 1.2,
-                                  color: Color(0xFFFFC2A6),
+                                  color: VelaColors.accentText,
                                 ),
                               ),
                             ),
@@ -583,7 +583,7 @@ class _EpisodeTile extends StatelessWidget {
                           value: progress,
                           minHeight: 3,
                           backgroundColor: Colors.white.withValues(alpha: 0.12),
-                          valueColor: const AlwaysStoppedAnimation(VelaColors.accent),
+                          valueColor: AlwaysStoppedAnimation(VelaColors.accent),
                         ),
                       ),
                     ],

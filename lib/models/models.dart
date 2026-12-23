@@ -497,6 +497,7 @@ class AppSettings {
   final String preferredQuality;
   final bool allowCamSources;
   final bool autoplayNext;
+  final String accent;
   final bool showHeroSpotlight;
   final double posterScale;
   final List<HomeSectionPref> homeSections;
@@ -507,6 +508,7 @@ class AppSettings {
     this.preferredQuality = 'best',
     this.allowCamSources = false,
     this.autoplayNext = true,
+    this.accent = 'ember',
     this.showHeroSpotlight = true,
     this.posterScale = 1.0,
     this.homeSections = const [],
@@ -518,6 +520,7 @@ class AppSettings {
     String? preferredQuality,
     bool? allowCamSources,
     bool? autoplayNext,
+    String? accent,
     bool? showHeroSpotlight,
     double? posterScale,
     List<HomeSectionPref>? homeSections,
@@ -528,6 +531,7 @@ class AppSettings {
         preferredQuality: preferredQuality ?? this.preferredQuality,
         allowCamSources: allowCamSources ?? this.allowCamSources,
         autoplayNext: autoplayNext ?? this.autoplayNext,
+        accent: accent ?? this.accent,
         showHeroSpotlight: showHeroSpotlight ?? this.showHeroSpotlight,
         posterScale: posterScale ?? this.posterScale,
         homeSections: homeSections ?? this.homeSections,
@@ -539,6 +543,7 @@ class AppSettings {
         'preferredQuality': preferredQuality,
         'allowCamSources': allowCamSources,
         'autoplayNext': autoplayNext,
+        'accent': accent,
         'showHeroSpotlight': showHeroSpotlight,
         'posterScale': posterScale,
         'homeSections': homeSections.map((s) => s.toJson()).toList(),
@@ -563,6 +568,7 @@ class AppSettings {
       preferredQuality: const ['best', '1080p', '720p'].contains(quality) ? quality : 'best',
       allowCamSources: json['allowCamSources'] == true,
       autoplayNext: json['autoplayNext'] != false,
+      accent: const ['ember', 'ocean', 'violet', 'emerald', 'rose', 'amber'].contains(json['accent']?.toString()) ? json['accent'].toString() : 'ember',
       showHeroSpotlight: json['showHeroSpotlight'] != false,
       posterScale: scale < 0.7 ? 0.7 : (scale > 1.4 ? 1.4 : scale),
       homeSections: sections,

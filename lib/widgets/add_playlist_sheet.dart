@@ -104,7 +104,7 @@ class _AddPlaylistSheetState extends State<_AddPlaylistSheet> {
                     color: VelaColors.accent.withValues(alpha: 0.13),
                     borderRadius: BorderRadius.circular(13),
                   ),
-                  child: const Icon(Icons.live_tv_rounded, color: VelaColors.accent2, size: 22),
+                  child: Icon(Icons.live_tv_rounded, color: VelaColors.accent2, size: 22),
                 ),
                 const SizedBox(width: 12),
                 Expanded(

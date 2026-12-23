@@ -58,13 +58,13 @@ class OnboardingScreen extends StatelessWidget {
                         children: [
                           const VelaWordmark(logoSize: 36, fontSize: 21),
                           const SizedBox(height: 44),
-                          const Text('WELCOME', style: velaEyebrowStyle),
+                          Text('WELCOME', style: velaEyebrowStyle),
                           const SizedBox(height: 14),
                           Text.rich(
                             TextSpan(
                               children: [
                                 const TextSpan(text: 'Your media,\n'),
-                                TextSpan(text: 'your sources.', style: const TextStyle(color: VelaColors.accent2)),
+                                TextSpan(text: 'your sources.', style: TextStyle(color: VelaColors.accent2)),
                               ],
                             ),
                             style: velaH1(context),

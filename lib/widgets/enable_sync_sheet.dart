@@ -177,7 +177,7 @@ class _EnableSyncSheetState extends State<_EnableSyncSheet> {
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
               ),
-              child: const Row(
+              child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Icon(Icons.enhanced_encryption_rounded, size: 18, color: VelaColors.accent2),

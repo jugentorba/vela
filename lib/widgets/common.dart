@@ -15,10 +15,10 @@ class VelaLogo extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(size * 0.31),
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [VelaColors.accent2, Color(0xFFFF5A2E)],
+          colors: [VelaColors.accent2, VelaColors.accent],
         ),
         boxShadow: [
           BoxShadow(
@@ -131,7 +131,7 @@ class PrimaryButton extends StatelessWidget {
           height: height,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
-            gradient: const LinearGradient(colors: [VelaColors.accent2, Color(0xFFFF5A2E)]),
+            gradient: LinearGradient(colors: [VelaColors.accent2, VelaColors.accent]),
             boxShadow: [
               BoxShadow(
                 color: VelaColors.accent.withValues(alpha: 0.30),
@@ -302,7 +302,7 @@ class SectionHeader extends StatelessWidget {
                 padding: const EdgeInsets.only(left: 12),
                 child: Text(
                   trailing!,
-                  style: const TextStyle(fontSize: 12.5, color: VelaColors.accent2, fontWeight: FontWeight.w700),
+                  style: TextStyle(fontSize: 12.5, color: VelaColors.accent2, fontWeight: FontWeight.w700),
                 ),
               ),
             ),
@@ -540,7 +540,7 @@ class PosterCard extends StatelessWidget {
                             value: progress!.clamp(0.0, 1.0),
                             minHeight: 3,
                             backgroundColor: Colors.white.withValues(alpha: 0.25),
-                            valueColor: const AlwaysStoppedAnimation(VelaColors.accent),
+                            valueColor: AlwaysStoppedAnimation(VelaColors.accent),
                           ),
                         ),
                       ),

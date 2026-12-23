@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vela/data/account_store.dart';
 import 'package:vela/models/models.dart';
+import 'package:vela/theme.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -122,6 +123,14 @@ void main() {
       expect(restored.posterScale, 1.2);
       expect(restored.homeSections.map((s) => s.id).toList(), ['library', 'continue']);
       expect(restored.homeSections.last.visible, isFalse);
+    });
+
+    test('accent color defaults to ember, round-trips and rejects unknown ids', () {
+      expect(const AppSettings().accent, 'ember');
+      expect(AppSettings.fromJson(const AppSettings(accent: 'ocean').toJson()).accent, 'ocean');
+      expect(AppSettings.fromJson({'accent': 'not-a-color'}).accent, 'ember');
+      expect(AppSettings.fromJson({'accent': 'emerald'}).accent, 'emerald');
+      expect(kAccentPresets.map((a) => a.id).toList(), ['ember', 'ocean', 'violet', 'emerald', 'rose', 'amber']);
     });
 
     test('autoplay next episode defaults on and round-trips off', () {

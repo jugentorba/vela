@@ -2,20 +2,20 @@
 
 A neutral, empty-by-default media hub. Vela ships with no content, no addons, no channels, and no credentials. The user creates an account first, then adds their own sources — starting with Stremio-compatible addon manifest links — and Vela turns them into one library with fast, automatic playback.
 
-> **Status:** M7 (1.6.0). Verified on the Android emulator and the iOS Simulator on this Mac — 44 unit tests plus 7 automated integration tests (4 app flows incl. Up next / autoplay-next + 3 encrypted-sync flows across two simulated devices) pass on both. Physical iPhone install is next. $0 spent on development.
+> **Status:** M8 (1.7.0). Verified on the Android emulator and the iOS Simulator on this Mac — 45 unit tests plus 8 automated integration tests (5 app flows incl. accent colors & Up next / autoplay-next + 3 encrypted-sync flows across two simulated devices) pass on both. Physical iPhone install is next. $0 spent on development.
 > Working title and contact details are placeholders; do a trademark check and legal review before publishing.
 
 ## Download (GitHub Releases)
 
 Builds are attached to GitHub Releases: https://github.com/jugentorba/vela/releases
 
-- **Android:** `Vela-1.6.0-m7-android.apk` — release build (dev-signed with the Flutter debug keystore, for sideloading/testing; not a Play Store upload). Enable "Install unknown apps" on the phone and open the APK.
-- **iOS:** `Vela-1.6.0-m7-ios-unsigned.ipa` — **unsigned** release build for sideloading/re-signing with your own signing tool/certificate (for example Sideloadly, AltStore, ESign or a signing service). It will not install on a stock iPhone as-is.
-- `SHA256SUMS-m7.txt` — checksums for both files.
+- **Android:** `Vela-1.7.0-m8-android.apk` — release build (dev-signed with the Flutter debug keystore, for sideloading/testing; not a Play Store upload). Enable "Install unknown apps" on the phone and open the APK.
+- **iOS:** `Vela-1.7.0-m8-ios-unsigned.ipa` — **unsigned** release build for sideloading/re-signing with your own signing tool/certificate (for example Sideloadly, AltStore, ESign or a signing service). It will not install on a stock iPhone as-is.
+- `SHA256SUMS-m8.txt` — checksums for both files.
 
 The app ships empty by design — after installing, create an account, then add your own addon manifest URL, M3U playlist link, or Xtream-compatible account on the onboarding screen.
 
-## What works in M7
+## What works in M8
 
 ### Account first
 
@@ -23,7 +23,7 @@ The app ships empty by design — after installing, create an account, then add 
 - **Stays signed in** — you do NOT re-enter the password each time you open the app. The session is remembered on the device, so closing and reopening Vela goes straight to Home. The "Welcome back" sign-in screen appears only after you explicitly **Sign out** (Settings → Account) or delete the account.
 - **Local-first prototype account** — stored on this device only; the password is stored only as a salted PBKDF2-HMAC-SHA256 hash (20,000 iterations). There is no server yet; encrypted cloud sync is a later milestone. This is not server authentication.
 - **Settings → Account** — profile card, Edit display name, Sign out, Delete account & local data (confirmation dialog; clears account, sources, library, history, progress, settings and onboarding).
-- **Home avatar** shows the account's initial.
+- **Home avatar** shows the account's initial on an accent-colored gradient circle.
 
 ### Sources and browsing
 
@@ -86,6 +86,7 @@ The app ships empty by design — after installing, create an account, then add 
 
 ### Customization
 
+- **Settings → Customization → Accent color**: six color presets — **Ember** (default), **Ocean**, **Violet**, **Emerald**, **Rose**, **Amber**. Picking one immediately recolors the app: buttons, switches, chips, nav bar, progress bars, the TV guide "now" line, accent labels and the avatar gradient. Saved with settings, synced automatically when cloud sync is on, and restored on next launch.
 - **Settings → Customization → Home layout, posters & sections**
   - Turn the **hero spotlight** on/off for a poster-only home.
   - **Poster size**: Small / Medium / Large (also scales poster title text).
@@ -185,7 +186,7 @@ On first launch: **Create your account** → onboarding → **Add your first sou
 
 ```bash
 flutter analyze     # clean
-flutter test        # 44 unit tests: addon manifest parsing, URL normalization, stream ranking + preference filters, subtitles, M3U parser + EPG header, XMLTV parser/timezones/guide lookups, Xtream URL/API/stream builders, sync key derivation + AES-GCM encryption/tamper/wrong-key, sync client (pull/push/delete/401/404), account hashing/sign-in, settings round-trip incl. autoplayNext defaults
+flutter test        # 45 unit tests: addon manifest parsing, URL normalization, stream ranking + preference filters, subtitles, M3U parser + EPG header, XMLTV parser/timezones/guide lookups, Xtream URL/API/stream builders, sync key derivation + AES-GCM encryption/tamper/wrong-key, sync client (pull/push/delete/401/404), account hashing/sign-in, settings round-trip incl. autoplayNext defaults and accent color validation
 ```
 
 ### 4. iOS Simulator build
@@ -201,12 +202,13 @@ xcrun simctl launch booted app.vela.vela
 
 ### 5. End-to-end integration tests
 
-Requires the test addon server running. Four app-flow integration tests run:
+Requires the test addon server running. Five app-flow integration tests run:
 
 1. **First-run addon flow** (cleared preferences): Create account (login gate before onboarding) → onboarding → add addon with rights confirmation → Home catalogs → movie detail → Play (auto-pick + fast-start) → player initialized → Subtitles → English SRT loaded.
 2. **Live TV + EPG flow**: seeded signed-in account → Live TV tab → Add M3U playlist (`/playlist.m3u` on the test server) with rights confirmation → 6 channels load with groups → EPG auto-detected from the playlist header → `Now · …` / `Next · …` appear → favourite a channel and verify the Favourites filter → open the **TV guide** timeline and verify it renders → back to channel list → play a channel → HLS stream initializes in the live player (`LIVE` strip present).
 3. **Xtream flow**: signed-in account → Live TV → Add Xtream account (`http://<server>`, username `demo`, password `secret` on the dev test server) with rights confirmation → verification + 6 channels load (`6 channels · 1 account`) → EPG arrives via `xmltv.php` (`Now · …` / `Next · …`) → play a channel → stream initializes via the Xtream `/live/...m3u8` URL (`LIVE` strip present).
 4. **Autoplay-next flow**: seeded addon → Search "Vela Test Show" → series detail waits for episodes → Play episode 1 (4s test clip) → **UP NEXT** card appears with S01E02 and a countdown → with no taps, the player switches itself to episode 2 (S01E02 title replaces the card).
+5. **Accent color flow**: signed-in account → bottom nav Settings → scroll to Customization → Accent color → pick **Ocean** → the active accent becomes Ocean app-wide, the in-memory setting is `ocean`, and the persisted settings JSON contains `"accent":"ocean"`.
 
 ```bash
 # iOS Simulator
@@ -218,7 +220,7 @@ flutter test integration_test/app_test.dart -d emulator-5554 \
   --dart-define=VELA_TEST_ADDON=http://10.0.2.2:8899
 ```
 
-Last run: **All tests passed (4/4)** on both (iOS Simulator ~38s incl. build/startup, Android emulator ~54s).
+Last run: **All tests passed (5/5)** on both (iOS Simulator ~41s incl. build/startup, Android emulator ~60s).
 
 Encrypted sync integration tests (separate file, 3 tests: device A enables sync & uploads then changes a setting which is auto-pushed without pressing Sync now; device B with fresh prefs + same email/passphrase restores data/settings and addon catalogs; wrong passphrase is rejected). Start a fresh sync server first:
 

@@ -203,7 +203,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                         if (!_searchOpen) _search.clear();
                       }),
                     ),
-                    const SizedBox(width: 8),
+                    SizedBox(width: 8),
                     PopupMenuButton<String>(
                       tooltip: 'Add live source',
                       color: VelaColors.surface2,
@@ -215,7 +215,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                         if (value == 'm3u') _addPlaylist();
                         if (value == 'xtream') _addXtream();
                       },
-                      itemBuilder: (context) => const [
+                      itemBuilder: (context) => [
                         PopupMenuItem(
                           value: 'm3u',
                           child: Row(
@@ -560,7 +560,7 @@ class _ChannelTile extends StatelessWidget {
                               'Now · ${now!.title}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFFFFB597)),
+                              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: VelaColors.accentText),
                             ),
                             const SizedBox(height: 2),
                             Text(
@@ -577,7 +577,7 @@ class _ChannelTile extends StatelessWidget {
                                   value: progress,
                                   minHeight: 2.5,
                                   backgroundColor: Colors.white.withValues(alpha: 0.08),
-                                  valueColor: const AlwaysStoppedAnimation(VelaColors.accent),
+                                  valueColor: AlwaysStoppedAnimation(VelaColors.accent),
                                 ),
                               ),
                             ],
@@ -601,7 +601,7 @@ class _ChannelTile extends StatelessWidget {
                 width: 34,
                 height: 34,
                 decoration: BoxDecoration(shape: BoxShape.circle, color: VelaColors.accent.withValues(alpha: 0.15)),
-                child: const Icon(Icons.play_arrow_rounded, size: 20, color: VelaColors.accent2),
+                child: Icon(Icons.play_arrow_rounded, size: 20, color: VelaColors.accent2),
               ),
             ],
           ),

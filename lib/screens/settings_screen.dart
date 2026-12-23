@@ -7,6 +7,7 @@ import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/add_playlist_sheet.dart';
 import '../widgets/add_source_sheet.dart';
+import '../widgets/accent_sheet.dart';
 import '../widgets/add_xtream_sheet.dart';
 import '../widgets/enable_sync_sheet.dart';
 import '../widgets/common.dart';
@@ -61,7 +62,7 @@ class SettingsScreen extends StatelessWidget {
           TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Cancel')),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Turn off', style: TextStyle(color: VelaColors.accent2, fontWeight: FontWeight.w700)),
+            child: Text('Turn off', style: TextStyle(color: VelaColors.accent2, fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -123,7 +124,7 @@ class SettingsScreen extends StatelessWidget {
           TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Cancel')),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Remove', style: TextStyle(color: VelaColors.accent2, fontWeight: FontWeight.w700)),
+            child: Text('Remove', style: TextStyle(color: VelaColors.accent2, fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -148,7 +149,7 @@ class SettingsScreen extends StatelessWidget {
           TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Cancel')),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Remove', style: TextStyle(color: VelaColors.accent2, fontWeight: FontWeight.w700)),
+            child: Text('Remove', style: TextStyle(color: VelaColors.accent2, fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -173,7 +174,7 @@ class SettingsScreen extends StatelessWidget {
           TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Cancel')),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Remove', style: TextStyle(color: VelaColors.accent2, fontWeight: FontWeight.w700)),
+            child: Text('Remove', style: TextStyle(color: VelaColors.accent2, fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -204,7 +205,7 @@ class SettingsScreen extends StatelessWidget {
           TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('Cancel')),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(controller.text),
-            child: const Text('Save', style: TextStyle(color: VelaColors.accent2, fontWeight: FontWeight.w700)),
+            child: Text('Save', style: TextStyle(color: VelaColors.accent2, fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -238,7 +239,7 @@ class SettingsScreen extends StatelessWidget {
           TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Cancel')),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Sign out', style: TextStyle(color: VelaColors.accent2, fontWeight: FontWeight.w700)),
+            child: Text('Sign out', style: TextStyle(color: VelaColors.accent2, fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -503,13 +504,18 @@ class SettingsScreen extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 22),
             child: _Panel(
-              children: [
+              children: _withDividers([
                 _NavRow(
                   icon: Icons.dashboard_customize_outlined,
                   title: 'Home layout, posters & sections',
                   onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CustomizeScreen())),
                 ),
-              ],
+                _NavRow(
+                  icon: Icons.palette_outlined,
+                  title: 'Accent color',
+                  onTap: () => showAccentColorSheet(context),
+                ),
+              ]),
             ),
           ),
           const SizedBox(height: 24),
@@ -597,7 +603,7 @@ class SettingsScreen extends StatelessWidget {
                           children: [
                             const Text('Vela', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                             const SizedBox(height: 2),
-                            const Text('Version 1.6.0 (M7)', style: TextStyle(fontSize: 12, color: VelaColors.muted)),
+                            const Text('Version 1.7.0 (M8)', style: TextStyle(fontSize: 12, color: VelaColors.muted)),
                             const SizedBox(height: 8),
                             Text(
                               'A neutral media hub for your own sources. Nothing is preloaded and no content is hosted or provided.',
@@ -615,7 +621,7 @@ class SettingsScreen extends StatelessWidget {
                   onTap: () => showLicensePage(
                     context: context,
                     applicationName: 'Vela',
-                    applicationVersion: '1.6.0',
+                    applicationVersion: '1.7.0',
                     applicationLegalese: 'Vela is a neutral media player. It ships with no content or addons.',
                   ),
                 ),
@@ -699,10 +705,10 @@ class _PlaylistTile extends StatelessWidget {
               height: 40,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(13),
-                gradient: const LinearGradient(
+                gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [VelaColors.accent2, Color(0xFFFF5A2E)],
+                  colors: [VelaColors.accent2, VelaColors.accent],
                 ),
               ),
               child: const Icon(Icons.live_tv_rounded, color: Color(0xFF1A0B05), size: 21),

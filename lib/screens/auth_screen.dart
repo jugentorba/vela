@@ -250,7 +250,7 @@ class _AuthScreenState extends State<AuthScreen> {
       behavior: HitTestBehavior.opaque,
       child: Text(
         label,
-        style: const TextStyle(fontSize: 11.5, color: VelaColors.accent2, fontWeight: FontWeight.w600),
+        style: TextStyle(fontSize: 11.5, color: VelaColors.accent2, fontWeight: FontWeight.w600),
       ),
     );
   }

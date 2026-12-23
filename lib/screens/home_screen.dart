@@ -305,7 +305,7 @@ class HomeScreen extends StatelessWidget {
                 subtitle: Text('Remove from Continue Watching?', style: const TextStyle(color: VelaColors.muted, fontSize: 12)),
               ),
               ListTile(
-                leading: const Icon(Icons.remove_circle_outline_rounded, color: VelaColors.accent2),
+                leading: Icon(Icons.remove_circle_outline_rounded, color: VelaColors.accent2),
                 title: const Text('Remove from Continue Watching'),
                 onTap: () => Navigator.of(sheetContext).pop('remove'),
               ),
@@ -355,16 +355,27 @@ class _Avatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Initial comes from the signed-in local account; the gradient follows
+    // whichever accent color the user picked in Settings.
+    final account = context.watch<AppState>().account;
+    final source = (account?.name.trim().isNotEmpty ?? false) ? account!.name.trim() : (account?.email ?? 'V');
+    final initial = source.isEmpty ? 'V' : source.characters.first.toUpperCase();
     return Container(
       width: 38,
       height: 38,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: const LinearGradient(colors: [Color(0xFFFF9A6A), Color(0xFFB33A2B)]),
+        gradient: LinearGradient(colors: [VelaColors.accent2, VelaColors.accent]),
         border: Border.all(color: Colors.white.withValues(alpha: 0.35), width: 1.5),
+        boxShadow: [
+          BoxShadow(color: VelaColors.accent.withValues(alpha: 0.35), blurRadius: 12, offset: const Offset(0, 4)),
+        ],
       ),
       alignment: Alignment.center,
-      child: const Text('G', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFF2A0E07))),
+      child: Text(
+        initial,
+        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFF1B0A04)),
+      ),
     );
   }
 }
@@ -475,7 +486,7 @@ class _HeroSection extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       if (progress != null) ...[
-                        Container(width: 5, height: 5, decoration: const BoxDecoration(color: VelaColors.accent, shape: BoxShape.circle)),
+                        Container(width: 5, height: 5, decoration: BoxDecoration(color: VelaColors.accent, shape: BoxShape.circle)),
                         const SizedBox(width: 6),
                       ],
                       Text(
@@ -484,7 +495,7 @@ class _HeroSection extends StatelessWidget {
                           fontSize: 10,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 1.4,
-                          color: progress != null ? const Color(0xFFFFC2A6) : VelaColors.textDim,
+                          color: progress != null ? VelaColors.accentText : VelaColors.textDim,
                         ),
                       ),
                     ],
@@ -519,7 +530,7 @@ class _HeroSection extends StatelessWidget {
                       value: progress!.clamp(0.0, 1.0),
                       minHeight: 4,
                       backgroundColor: Colors.white.withValues(alpha: 0.22),
-                      valueColor: const AlwaysStoppedAnimation(VelaColors.accent),
+                      valueColor: AlwaysStoppedAnimation(VelaColors.accent),
                     ),
                   ),
                 ],

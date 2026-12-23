@@ -45,7 +45,7 @@ class LibraryScreen extends StatelessWidget {
           TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Cancel')),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Clear', style: TextStyle(color: VelaColors.accent2, fontWeight: FontWeight.w700)),
+            child: Text('Clear', style: TextStyle(color: VelaColors.accent2, fontWeight: FontWeight.w700)),
           ),
         ],
       ),

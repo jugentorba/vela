@@ -16,6 +16,7 @@ import '../core/sync_crypto.dart';
 import '../data/account_store.dart';
 import '../data/storage.dart';
 import '../models/models.dart';
+import '../theme.dart';
 
 class AppState extends ChangeNotifier with WidgetsBindingObserver {
   AppState(this._storage, this._accounts);
@@ -98,6 +99,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     _library = _storage.loadLibrary();
     _progress = _storage.loadProgress();
     settings = _storage.loadSettings();
+    VelaColors.applyAccent(settings.accent);
     playlists = _storage.loadPlaylists();
     _favoriteChannelIds = [..._storage.loadChannelFavorites()];
     _playlistChannels.clear();
@@ -129,6 +131,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     _library = [];
     _progress = {};
     settings = const AppSettings();
+    VelaColors.applyAccent('ember');
     playlists = [];
     _playlistChannels.clear();
     playlistErrors.clear();
@@ -989,6 +992,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     settings = newSettings;
     _favoriteChannelIds = newFavorites;
     onboarded = true;
+    VelaColors.applyAccent(settings.accent);
     _clearLiveCaches();
 
     await _storage.saveAddons(addons);
@@ -1312,6 +1316,15 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> setAutoplayNext(bool value) async {
     settings = settings.copyWith(autoplayNext: value);
+    await _storage.saveSettings(settings);
+    notifyListeners();
+    _markSyncDirty();
+  }
+
+  Future<void> setAccent(String id) async {
+    final valid = kAccentPresets.any((a) => a.id == id) ? id : 'ember';
+    settings = settings.copyWith(accent: valid);
+    VelaColors.applyAccent(valid);
     await _storage.saveSettings(settings);
     notifyListeners();
     _markSyncDirty();

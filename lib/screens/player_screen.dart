@@ -648,9 +648,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Text(
+                        Text(
                           'UP NEXT',
-                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.4, color: Color(0xFFFFB597)),
+                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.4, color: VelaColors.accentText),
                         ),
                         const SizedBox(height: 3),
                         Text(
@@ -1111,7 +1111,7 @@ class _SubtitleSheet extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (selected) const Icon(Icons.check_rounded, size: 18, color: VelaColors.accent2),
+                if (selected) Icon(Icons.check_rounded, size: 18, color: VelaColors.accent2),
               ],
             ),
           ),
