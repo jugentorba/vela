@@ -1077,4 +1077,80 @@ void main() {
     }
     expect(returned, isTrue);
   });
+
+  testWidgets('local M3U import: paste playlist -> channels, EPG and live Now/Next player', (tester) async {
+    const addonBase = String.fromEnvironment('VELA_TEST_ADDON', defaultValue: 'http://127.0.0.1:8899');
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    await const FlutterSecureStorage().deleteAll();
+    final accounts = AccountStore(prefs, iterations: 25);
+    await accounts.createAccount(email: 'local-m3u@example.com', name: 'Avery', password: 'password123');
+    await prefs.setBool('vela.onboarded.v1', true);
+
+    app.main();
+    await tester.pump();
+    await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 25));
+
+    // Live TV → Add M3U playlist → Local file or text tab.
+    await tester.tap(find.text('Live TV').last);
+    await tester.pump(const Duration(milliseconds: 500));
+    await _pumpUntil(tester, find.text('No live sources yet'), timeout: const Duration(seconds: 10));
+    await tester.tap(find.text('Add M3U playlist'));
+    await _pumpUntil(tester, find.byKey(const Key('playlist-url')), timeout: const Duration(seconds: 10));
+    await tester.tap(find.byKey(const Key('playlist-mode-local')));
+    await _pumpUntil(tester, find.byKey(const Key('playlist-local-content')), timeout: const Duration(seconds: 10));
+    expect(find.byKey(const Key('playlist-pick-file')), findsOneWidget);
+    expect(find.byKey(const Key('playlist-url')), findsNothing);
+
+    final m3u = '#EXTM3U x-tvg-url="$addonBase/epg.xml"\n'
+        '#EXTINF:-1 tvg-id="aurora-news" tvg-name="Aurora News" group-title="News",Local News One\n'
+        '$addonBase/hls/vela.m3u8\n'
+        '#EXTINF:-1 tvg-id="sport-one" tvg-name="Sport One" group-title="Sports",Local Sports Two\n'
+        '$addonBase/hls/vela.m3u8\n';
+    await tester.enterText(find.byKey(const Key('playlist-name')), 'Local List');
+    await tester.enterText(find.byKey(const Key('playlist-local-content')), m3u);
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.ensureVisible(find.byKey(const Key('playlist-rights')));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.byKey(const Key('playlist-rights')));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.ensureVisible(find.text('Add playlist'));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.text('Add playlist'));
+
+    // Channels load from the local content; EPG comes from the header x-tvg-url.
+    await _pumpUntil(tester, find.text('Local News One'), timeout: const Duration(seconds: 20));
+    expect(find.text('Local Sports Two'), findsOneWidget);
+    expect(find.text('2 channels · 1 playlist'), findsOneWidget);
+    final state = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
+    final cfg = state.playlists.single;
+    expect(cfg.isLocal, isTrue);
+    expect(cfg.content, contains('#EXTM3U'));
+    expect(state.countChannelsForPlaylist(cfg.url), 2);
+    await prefs.reload();
+    expect(prefs.getString('vela.playlists.v1'), isNull);
+    final securePlaylists = await const FlutterSecureStorage().read(key: 'vela.playlists.v1');
+    expect(securePlaylists, contains('Local News One'));
+    await _pumpUntil(tester, find.textContaining('Now · '), timeout: const Duration(seconds: 15));
+
+    // Play a local-playlist channel: Now/Next strip + channel number + zapping.
+    await tester.tap(find.text('Local News One'));
+    await _pumpUntil(tester, find.byType(VideoPlayer), timeout: const Duration(seconds: 30));
+    await _pumpUntil(tester, find.byKey(const Key('live-player-now-next')), timeout: const Duration(seconds: 10));
+    expect(find.textContaining('Now · '), findsWidgets);
+    expect(find.textContaining('Next · '), findsWidgets);
+    expect(find.byKey(const Key('player-next-channel')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('player-next-channel')));
+    final end = DateTime.now().add(const Duration(seconds: 20));
+    var switched = false;
+    while (DateTime.now().isBefore(end)) {
+      await tester.pump(const Duration(milliseconds: 300));
+      if (find.byType(VideoPlayer).evaluate().isNotEmpty && find.textContaining('#2 · ').evaluate().isNotEmpty) {
+        switched = true;
+        break;
+      }
+    }
+    expect(switched, isTrue);
+  });
 }

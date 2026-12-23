@@ -669,18 +669,43 @@ class PlaylistConfig {
   final bool enabled;
   final String epgUrl;
 
-  const PlaylistConfig({required this.url, required this.name, this.enabled = true, this.epgUrl = ''});
+  /// Local playlist text for imported M3U files / pasted playlists (empty for
+  /// link-based playlists). When non-empty the app parses this instead of
+  /// fetching [url]; [url] then acts as a stable synthetic key (`local:...`).
+  final String content;
 
-  PlaylistConfig copyWith({String? name, bool? enabled, String? epgUrl}) =>
-      PlaylistConfig(url: url, name: name ?? this.name, enabled: enabled ?? this.enabled, epgUrl: epgUrl ?? this.epgUrl);
+  const PlaylistConfig({
+    required this.url,
+    required this.name,
+    this.enabled = true,
+    this.epgUrl = '',
+    this.content = '',
+  });
 
-  Map<String, dynamic> toJson() => {'url': url, 'name': name, 'enabled': enabled, 'epgUrl': epgUrl};
+  bool get isLocal => content.trim().isNotEmpty;
+
+  PlaylistConfig copyWith({String? name, bool? enabled, String? epgUrl, String? content}) => PlaylistConfig(
+        url: url,
+        name: name ?? this.name,
+        enabled: enabled ?? this.enabled,
+        epgUrl: epgUrl ?? this.epgUrl,
+        content: content ?? this.content,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'url': url,
+        'name': name,
+        'enabled': enabled,
+        'epgUrl': epgUrl,
+        if (content.isNotEmpty) 'content': content,
+      };
 
   factory PlaylistConfig.fromJson(Map<String, dynamic> json) => PlaylistConfig(
         url: (json['url'] ?? '').toString(),
         name: (json['name'] ?? '').toString(),
         enabled: json['enabled'] != false,
         epgUrl: (json['epgUrl'] ?? '').toString(),
+        content: (json['content'] ?? '').toString(),
       );
 }
 

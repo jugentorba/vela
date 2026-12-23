@@ -630,7 +630,7 @@ class SettingsScreen extends StatelessWidget {
                           children: [
                             const Text('Vela', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                             const SizedBox(height: 2),
-                            const Text('Version 1.17.0 (M18)', style: TextStyle(fontSize: 12, color: VelaColors.muted)),
+                            const Text('Version 1.18.0 (M19)', style: TextStyle(fontSize: 12, color: VelaColors.muted)),
                             const SizedBox(height: 8),
                             Text(
                               'A neutral media hub for your own sources. Nothing is preloaded and no content is hosted or provided.',
@@ -648,7 +648,7 @@ class SettingsScreen extends StatelessWidget {
                   onTap: () => showLicensePage(
                     context: context,
                     applicationName: 'Vela',
-                    applicationVersion: '1.17.0',
+                    applicationVersion: '1.18.0',
                     applicationLegalese: 'Vela is a neutral media player. It ships with no content or addons.',
                   ),
                 ),

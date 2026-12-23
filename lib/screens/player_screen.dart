@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:video_player/video_player.dart';
 
 import '../core/sleep_timer.dart';
+import '../core/xmltv.dart';
 import '../core/subtitles.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
@@ -942,12 +943,35 @@ class _PlayerScreenState extends State<PlayerScreen> {
     );
   }
 
+  ({EpgProgramme? now, EpgProgramme? next}) _liveNowNext() {
+    if (!widget.isLive) return (now: null, next: null);
+    final rawId = _item.id.startsWith('live:') ? _item.id.substring(5) : '';
+    IptvChannel? channel;
+    for (final c in _state.channels) {
+      if (c.id == rawId) {
+        channel = c;
+        break;
+      }
+    }
+    if (channel == null) return (now: null, next: null);
+    final programmes = _state.epg.forChannel(tvgId: channel.tvgId, channelId: channel.id, name: channel.name);
+    final now = DateTime.now().toUtc();
+    EpgProgramme? current;
+    EpgProgramme? upcoming;
+    for (final p in programmes) {
+      if (p.isNowAt(now)) current = p;
+      if (p.start.isAfter(now) && (upcoming == null || p.start.isBefore(upcoming.start))) upcoming = p;
+    }
+    return (now: current, next: upcoming);
+  }
+
   Widget _buildOverlay() {
     final controller = _controller!;
     final value = controller.value;
     final isPlaying = value.isPlaying;
     final durationMs = _durationMs > 0 ? _durationMs : 1;
     final sliderValue = _positionMs.clamp(0, durationMs).toDouble();
+    final liveGuide = widget.isLive ? _liveNowNext() : (now: null, next: null);
 
     return Stack(
       fit: StackFit.expand,
@@ -1246,11 +1270,30 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                     ),
                                     const SizedBox(width: 10),
                                     Expanded(
-                                      child: Text(
-                                        _winner?.addonName ?? 'Live TV',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: VelaColors.textDim),
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            widget.queue != null && widget.queue!.length > 1
+                                                ? '#${_queueIndex + 1} · ${_winner?.addonName ?? 'Live TV'}'
+                                                : (_winner?.addonName ?? 'Live TV'),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: VelaColors.textDim),
+                                          ),
+                                          if (liveGuide.now != null)
+                                            Padding(
+                                              padding: const EdgeInsets.only(top: 2),
+                                              child: Text(
+                                                'Now · ${liveGuide.now!.title}${liveGuide.next != null ? '   Next · ${liveGuide.next!.title}' : ''}',
+                                                key: const Key('live-player-now-next'),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(fontSize: 11, color: VelaColors.muted),
+                                              ),
+                                            ),
+                                        ],
                                       ),
                                     ),
                                   ],

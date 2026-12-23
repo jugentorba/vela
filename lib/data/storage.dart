@@ -237,7 +237,7 @@ class Storage {
       return list
           .whereType<Map>()
           .map((e) => PlaylistConfig.fromJson(Map<String, dynamic>.from(e)))
-          .where((e) => e.url.isNotEmpty)
+          .where((e) => e.url.isNotEmpty || e.content.trim().isNotEmpty)
           .toList();
     } catch (_) {
       return [];

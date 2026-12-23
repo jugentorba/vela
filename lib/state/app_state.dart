@@ -954,7 +954,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
     await Future.wait(enabled.map((cfg) async {
       try {
-        final text = await _client.fetchText(cfg.url);
+        final text = cfg.content.trim().isNotEmpty ? cfg.content : await _client.fetchText(cfg.url);
         final parsed = parseM3u(text);
         if (parsed.isEmpty) {
           throw const PlaylistException('No channels were found in this M3U playlist.');
@@ -1056,6 +1056,54 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     }
     final displayName = name.trim().isNotEmpty ? name.trim() : uri.host;
     final cfg = PlaylistConfig(url: url, name: displayName, enabled: true, epgUrl: explicitEpg);
+    playlists = [...playlists, cfg];
+    _playlistChannels[url] = [
+      for (final c in parsed) c.withPlaylist(playlistName: displayName, playlistUrl: url),
+    ];
+    playlistErrors.remove(url);
+    await _storage.savePlaylists(playlists);
+    notifyListeners();
+    _markSyncDirty();
+    if (explicitEpg.isNotEmpty) unawaited(refreshEpg());
+    return cfg;
+  }
+
+  static const int maxLocalPlaylistChars = 2 * 1024 * 1024;
+
+  /// Adds a local M3U playlist from pasted text or an imported file. The
+  /// content is kept on this device (and in the encrypted sync snapshot) and
+  /// parsed directly instead of being fetched from a URL.
+  Future<PlaylistConfig> addLocalPlaylist(String content, {String name = '', String epgUrl = ''}) async {
+    final text = content.trim();
+    if (text.isEmpty) {
+      throw const PlaylistException('Paste an M3U playlist or choose a local .m3u file first.');
+    }
+    if (text.length > maxLocalPlaylistChars) {
+      throw const PlaylistException('That playlist is too large (max 2 MB of text).');
+    }
+    if (!text.toUpperCase().startsWith('#EXTM3U')) {
+      throw const PlaylistException('That does not look like an M3U playlist (it should start with #EXTM3U).');
+    }
+    var explicitEpg = epgUrl.trim();
+    if (explicitEpg.isNotEmpty) {
+      final epgUri = Uri.tryParse(explicitEpg);
+      if (epgUri == null || epgUri.host.isEmpty || !(epgUri.scheme == 'http' || epgUri.scheme == 'https')) {
+        throw const PlaylistException('The EPG link must start with http:// or https://');
+      }
+    }
+    final parsed = parseM3u(text);
+    if (parsed.isEmpty) {
+      throw const PlaylistException('No channels were found in that M3U playlist.');
+    }
+    if (explicitEpg.isEmpty) {
+      explicitEpg = parseM3uEpgUrl(text) ?? '';
+    }
+    final displayName = name.trim().isNotEmpty ? name.trim() : 'Local playlist';
+    var url = 'local:${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}';
+    while (playlists.any((p) => p.url == url)) {
+      url = '${url}x';
+    }
+    final cfg = PlaylistConfig(url: url, name: displayName, enabled: true, epgUrl: explicitEpg, content: text);
     playlists = [...playlists, cfg];
     _playlistChannels[url] = [
       for (final c in parsed) c.withPlaylist(playlistName: displayName, playlistUrl: url),
@@ -1439,7 +1487,11 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     for (final item in (data['playlists'] as List? ?? const [])) {
       if (item is! Map) continue;
       final cfg = PlaylistConfig.fromJson(Map<String, dynamic>.from(item));
-      if (cfg.url.trim().isNotEmpty) newPlaylists.add(cfg);
+      if (cfg.url.trim().isNotEmpty || cfg.content.trim().isNotEmpty) {
+        newPlaylists.add(cfg.url.trim().isEmpty
+            ? PlaylistConfig(url: 'local:sync-${newPlaylists.length}', name: cfg.name, enabled: cfg.enabled, epgUrl: cfg.epgUrl, content: cfg.content)
+            : cfg);
+      }
     }
     final newXtream = <XtreamAccount>[];
     for (final item in (data['xtreamAccounts'] as List? ?? const [])) {
