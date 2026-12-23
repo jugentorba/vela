@@ -347,6 +347,32 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     return true;
   }
 
+  /// True when the lock gate is showing the Main owner profile, which can be
+  /// recovered with the Vela account password.
+  bool get canRecoverMainPin =>
+      activeProfileId == Profile.defaultId && activeProfile.hasPin && !profileUnlocked;
+
+  /// Lock-gate recovery for Main: proves account ownership with the Vela
+  /// account password and sets a new 4-digit PIN, unlocking this session.
+  /// Only the Main profile can be recovered this way.
+  Future<bool> resetMainPinWithPassword({
+    required String accountPassword,
+    required String newPin,
+  }) async {
+    if (activeProfileId != Profile.defaultId) return false;
+    final main = activeProfile;
+    if (!main.hasPin || !isValidProfilePin(newPin)) return false;
+    if (!_accounts.verifyPassword(accountPassword)) return false;
+    final salt = generateProfilePinSalt();
+    final hash = await hashProfilePin(newPin, salt);
+    profiles = profiles.map((p) => p.id == Profile.defaultId ? p.copyWith(pinSalt: salt, pinHash: hash) : p).toList();
+    await _storage.saveProfiles(profiles);
+    profileUnlocked = true;
+    notifyListeners();
+    _markSyncDirty();
+    return true;
+  }
+
   /// Creates a new empty profile and makes it active. Owner-only (Main
   /// active and unlocked). Returns null if the name is blank or not allowed.
   Future<Profile?> addProfile(String rawName) async {

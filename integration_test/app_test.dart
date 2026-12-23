@@ -449,6 +449,8 @@ void main() {
     await _pumpUntil(tester, find.byKey(const Key('lock-pin-input')), timeout: const Duration(seconds: 25));
     expect(find.text('This profile is locked'), findsOneWidget);
     expect(find.text('Your shelf is empty'), findsNothing);
+    // Only Main offers account-password recovery; Kids' lock gate does not.
+    expect(find.byKey(const Key('lock-forgot-pin')), findsNothing);
 
     // Wrong PIN stays on the lock screen.
     await tester.enterText(find.byKey(const Key('lock-pin-input')), '1111');
@@ -463,5 +465,65 @@ void main() {
     final relaunched = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
     expect(relaunched.activeProfile.name, 'Kids');
     expect(relaunched.isActiveProfileLocked, isFalse);
+  });
+
+  testWidgets('Main PIN recovery: reset with account password on the lock gate', (tester) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    final accounts = AccountStore(prefs, iterations: 25);
+    await accounts.createAccount(email: 'recover-tester@example.com', name: 'Avery', password: 'password123');
+    await prefs.setBool('vela.onboarded.v1', true);
+
+    app.main();
+    await tester.pump();
+    await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 25));
+    final state = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
+    expect(await state.setProfilePin(Profile.defaultId, '1357'), isTrue);
+    await tester.pump(const Duration(milliseconds: 400));
+    final storedBefore = prefs.getString('vela.profiles.v1') ?? '';
+    expect(storedBefore, contains('"pinHash"'));
+    expect(storedBefore, isNot(contains('1357')));
+
+    // Relaunch: Main's lock gate offers account-password recovery.
+    await app.main();
+    await tester.pump();
+    await _pumpUntil(tester, find.byKey(const Key('lock-pin-input')), timeout: const Duration(seconds: 25));
+    expect(find.byKey(const Key('lock-forgot-pin')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('lock-forgot-pin')));
+    await _pumpUntil(tester, find.byKey(const Key('reset-pin-account-password')), timeout: const Duration(seconds: 10));
+
+    // Wrong account password is rejected and the app stays locked.
+    await tester.enterText(find.byKey(const Key('reset-pin-account-password')), 'wrongpass1');
+    await tester.enterText(find.byKey(const Key('reset-pin-new')), '2468');
+    await tester.enterText(find.byKey(const Key('reset-pin-confirm')), '2468');
+    await tester.tap(find.byKey(const Key('reset-pin-save')));
+    await _pumpUntil(tester, find.text('Wrong account password.'), timeout: const Duration(seconds: 10));
+    expect(find.byKey(const Key('reset-pin-save')), findsOneWidget);
+
+    // Correct account password + new PIN resets Main and unlocks.
+    await tester.enterText(find.byKey(const Key('reset-pin-account-password')), 'password123');
+    await tester.tap(find.byKey(const Key('reset-pin-save')));
+    await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 20));
+    final unlocked = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
+    expect(unlocked.activeProfile.name, 'Main');
+    expect(unlocked.isActiveProfileLocked, isFalse);
+    final storedAfter = prefs.getString('vela.profiles.v1') ?? '';
+    expect(storedAfter, isNot(storedBefore));
+    expect(storedAfter, contains('"pinHash"'));
+    expect(storedAfter, isNot(contains('2468')));
+    expect(storedAfter, isNot(contains('1357')));
+
+    // Relaunch again: the old PIN fails, the new PIN unlocks.
+    await app.main();
+    await tester.pump();
+    await _pumpUntil(tester, find.byKey(const Key('lock-pin-input')), timeout: const Duration(seconds: 25));
+    await tester.enterText(find.byKey(const Key('lock-pin-input')), '1357');
+    await tester.tap(find.byKey(const Key('lock-unlock-button')));
+    await _pumpUntil(tester, find.text('Wrong PIN. Try again.'), timeout: const Duration(seconds: 10));
+    await tester.enterText(find.byKey(const Key('lock-pin-input')), '2468');
+    await tester.tap(find.byKey(const Key('lock-unlock-button')));
+    await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 20));
+    final finalState = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
+    expect(finalState.isActiveProfileLocked, isFalse);
   });
 }

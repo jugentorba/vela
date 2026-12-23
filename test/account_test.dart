@@ -155,4 +155,16 @@ void main() {
       expect(bad.posterScale, 1.4);
     });
   });
+
+  test('verifyPassword checks the local password without changing the session', () async {
+    SharedPreferences.setMockInitialValues({});
+    final store = AccountStore(await SharedPreferences.getInstance(), iterations: 25);
+    await store.createAccount(email: 'a@b.co', name: 'Tester', password: 'password123');
+    await store.signOut();
+    expect(store.isSignedIn, isFalse);
+    expect(store.verifyPassword('password123'), isTrue);
+    expect(store.verifyPassword('wrongpass'), isFalse);
+    expect(store.verifyPassword(''), isFalse);
+    expect(store.isSignedIn, isFalse);
+  });
 }

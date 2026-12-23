@@ -50,6 +50,17 @@ class _ProfileLockScreenState extends State<ProfileLockScreen> {
     });
   }
 
+  Future<void> _openRecovery() async {
+    final recovered = await showDialog<bool>(
+      context: context,
+      builder: (_) => const _ResetMainPinDialog(),
+    );
+    if (recovered == true && mounted) {
+      _pin.clear();
+      setState(() => _error = null);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final name = widget.profile.name.trim().isEmpty ? 'Main' : widget.profile.name.trim();
@@ -147,7 +158,18 @@ class _ProfileLockScreenState extends State<ProfileLockScreen> {
                       onTap: _checking ? null : _unlock,
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  if (widget.profile.id == Profile.defaultId) ...[
+                    const SizedBox(height: 4),
+                    TextButton(
+                      key: const Key('lock-forgot-pin'),
+                      onPressed: _checking ? null : _openRecovery,
+                      child: Text(
+                        'Forgot PIN? Reset with account password',
+                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: VelaColors.accentText),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 6),
                   TextButton(
                     key: const Key('lock-sign-out'),
                     onPressed: _checking ? null : () => context.read<AppState>().signOut(),
@@ -159,6 +181,155 @@ class _ProfileLockScreenState extends State<ProfileLockScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+
+/// Recovery dialog shown on Main's lock gate: proves account ownership with
+/// the Vela account password, then sets a new 4-digit PIN for Main.
+class _ResetMainPinDialog extends StatefulWidget {
+  const _ResetMainPinDialog();
+
+  @override
+  State<_ResetMainPinDialog> createState() => _ResetMainPinDialogState();
+}
+
+class _ResetMainPinDialogState extends State<_ResetMainPinDialog> {
+  final TextEditingController _accountPassword = TextEditingController();
+  final TextEditingController _newPin = TextEditingController();
+  final TextEditingController _confirm = TextEditingController();
+  String? _error;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _accountPassword.dispose();
+    _newPin.dispose();
+    _confirm.dispose();
+    super.dispose();
+  }
+
+  void _clearError() {
+    if (_error != null) setState(() => _error = null);
+  }
+
+  Future<void> _submit() async {
+    if (_busy) return;
+    if (_accountPassword.text.isEmpty) {
+      setState(() => _error = 'Enter your Vela account password.');
+      return;
+    }
+    if (_newPin.text.length != 4) {
+      setState(() => _error = 'Enter a new 4-digit PIN.');
+      return;
+    }
+    if (_newPin.text != _confirm.text) {
+      setState(() => _error = 'PINs do not match.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final ok = await context.read<AppState>().resetMainPinWithPassword(
+          accountPassword: _accountPassword.text,
+          newPin: _newPin.text,
+        );
+    if (!mounted) return;
+    if (ok) {
+      Navigator.of(context).pop(true);
+      return;
+    }
+    setState(() {
+      _busy = false;
+      _error = 'Wrong account password.';
+    });
+  }
+
+  InputDecoration _decoration(String hint) => InputDecoration(
+        hintText: hint,
+        hintStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: VelaColors.muted),
+        counterText: '',
+        filled: true,
+        fillColor: VelaColors.surface2,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: VelaColors.border),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: VelaColors.border),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: VelaColors.accent, width: 1.5),
+        ),
+      );
+
+  Widget _pinInput({required Key key, required TextEditingController controller, required String hint}) {
+    return TextField(
+      key: key,
+      controller: controller,
+      obscureText: true,
+      keyboardType: TextInputType.number,
+      maxLength: 4,
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)],
+      textAlign: TextAlign.center,
+      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: 8),
+      textInputAction: TextInputAction.done,
+      onChanged: (_) => _clearError(),
+      decoration: _decoration(hint),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: VelaColors.surface,
+      title: const Text('Reset Main PIN', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Confirm it’s you with the Vela account password used to sign in on this device, then choose a new 4-digit PIN for Main. Only Main can be recovered here.',
+              style: TextStyle(fontSize: 13, height: 1.45, color: VelaColors.muted),
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              key: const Key('reset-pin-account-password'),
+              controller: _accountPassword,
+              autofocus: true,
+              obscureText: true,
+              textInputAction: TextInputAction.next,
+              onChanged: (_) => _clearError(),
+              decoration: _decoration('Vela account password'),
+            ),
+            const SizedBox(height: 10),
+            _pinInput(key: const Key('reset-pin-new'), controller: _newPin, hint: 'New 4-digit PIN'),
+            const SizedBox(height: 10),
+            _pinInput(key: const Key('reset-pin-confirm'), controller: _confirm, hint: 'Confirm new PIN'),
+            if (_error != null) ...[
+              const SizedBox(height: 10),
+              Text(
+                _error!,
+                key: const Key('reset-pin-error'),
+                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFFFF6B6B)),
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: _busy ? null : () => Navigator.of(context).pop(false), child: const Text('Cancel')),
+        TextButton(
+          key: const Key('reset-pin-save'),
+          onPressed: _busy ? null : _submit,
+          child: Text(_busy ? 'Checking…' : 'Reset PIN'),
+        ),
+      ],
     );
   }
 }

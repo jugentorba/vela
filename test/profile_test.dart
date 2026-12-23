@@ -300,4 +300,63 @@ void main() {
       reopened.dispose();
     });
   });
+
+    test('Main PIN can be recovered with the account password; non-Main cannot', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final accounts = AccountStore(prefs, iterations: 25);
+      await accounts.createAccount(email: 'recover@example.com', name: 'Tester', password: 'password123');
+      final state = AppState(Storage(prefs), accounts);
+      await state.init();
+
+      final kids = await state.addProfile('Kids');
+      expect(await state.switchProfile(Profile.defaultId), isTrue);
+      expect(await state.setProfilePin(kids!.id, '2468'), isTrue);
+      expect(await state.setProfilePin(Profile.defaultId, '1357'), isTrue);
+      final beforeHash = state.profiles.firstWhere((p) => p.id == Profile.defaultId).pinHash;
+
+      // Relaunch on Main: lock gate shown, recovery offered.
+      final locked = AppState(Storage(await SharedPreferences.getInstance()), accounts);
+      await locked.init();
+      expect(locked.activeProfileId, Profile.defaultId);
+      expect(locked.isActiveProfileLocked, isTrue);
+      expect(locked.canRecoverMainPin, isTrue);
+
+      // Wrong account password / invalid new PIN are rejected and it stays locked.
+      expect(await locked.resetMainPinWithPassword(accountPassword: 'wrongpass', newPin: '9999'), isFalse);
+      expect(await locked.resetMainPinWithPassword(accountPassword: 'password123', newPin: '12'), isFalse);
+      expect(locked.isActiveProfileLocked, isTrue);
+      expect(await locked.resetMainPinWithPassword(accountPassword: 'password123', newPin: '9999'), isTrue);
+      expect(locked.isActiveProfileLocked, isFalse);
+      expect(locked.canRecoverMainPin, isFalse);
+      final afterHash = locked.profiles.firstWhere((p) => p.id == Profile.defaultId).pinHash;
+      expect(afterHash, isNot(beforeHash));
+      expect(afterHash.contains('9999'), isFalse);
+
+      // Old Main PIN no longer works; the new PIN does on a fresh launch.
+      final relocked = AppState(Storage(await SharedPreferences.getInstance()), accounts);
+      await relocked.init();
+      expect(relocked.isActiveProfileLocked, isTrue);
+      expect(await relocked.unlockProfile('1357'), isFalse);
+      expect(relocked.isActiveProfileLocked, isTrue);
+      expect(await relocked.unlockProfile('9999'), isTrue);
+      expect(relocked.isActiveProfileLocked, isFalse);
+
+      // A locked non-Main profile cannot be recovered with the account password.
+      expect(await relocked.switchProfile(kids.id, pin: '2468'), isTrue);
+      final kidsLocked = AppState(Storage(await SharedPreferences.getInstance()), accounts);
+      await kidsLocked.init();
+      expect(kidsLocked.activeProfileId, kids.id);
+      expect(kidsLocked.isActiveProfileLocked, isTrue);
+      expect(kidsLocked.canRecoverMainPin, isFalse);
+      expect(await kidsLocked.resetMainPinWithPassword(accountPassword: 'password123', newPin: '1111'), isFalse);
+      expect(kidsLocked.isActiveProfileLocked, isTrue);
+      expect(await kidsLocked.unlockProfile('1111'), isFalse);
+      expect(await kidsLocked.unlockProfile('2468'), isTrue);
+
+      state.dispose();
+      locked.dispose();
+      relocked.dispose();
+      kidsLocked.dispose();
+    });
 }

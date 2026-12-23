@@ -155,6 +155,15 @@ class AccountStore {
 
   Future<void> signOut() => _prefs.remove(_kSession);
 
+  /// Checks [password] against the stored local account without changing the
+  /// signed-in session. Used for owner actions such as recovering Main's PIN.
+  bool verifyPassword(String password) {
+    final account = loadAccount();
+    if (account == null) return false;
+    final candidate = hashPassword(password, account.salt, account.iterations);
+    return _constantTimeEquals(candidate, account.passwordHash);
+  }
+
   Future<void> deleteAccount() async {
     await _prefs.remove(_kSession);
     await _prefs.remove(_kAccount);
