@@ -14,6 +14,7 @@ class Storage {
   static const _kPlaylists = 'vela.playlists.v1';
   static const _kChannelFavorites = 'vela.iptv.favorites.v1';
   static const _kXtreamAccounts = 'vela.xtream.v1';
+  static const _kSyncConfig = 'vela.sync.v1';
 
   final SharedPreferences _prefs;
 
@@ -136,6 +137,25 @@ class Storage {
   Future<void> saveXtreamAccounts(List<XtreamAccount> accounts) =>
       _prefs.setString(_kXtreamAccounts, jsonEncode(accounts.map((e) => e.toJson()).toList()));
 
+  // --- encrypted cloud sync config (local only; never included in synced data) ---
+  SyncConfig? loadSyncConfig() {
+    final raw = _prefs.getString(_kSyncConfig);
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      final json = jsonDecode(raw);
+      if (json is! Map) return null;
+      final config = SyncConfig.fromJson(Map<String, dynamic>.from(json));
+      if (config.serverUrl.isEmpty || config.keyBase64.isEmpty) return null;
+      return config;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> saveSyncConfig(SyncConfig config) => _prefs.setString(_kSyncConfig, jsonEncode(config.toJson()));
+
+  Future<void> clearSyncConfig() => _prefs.remove(_kSyncConfig);
+
   /// Removes all on-device media/library/settings data (used when deleting the
   /// local account). The account record itself is handled by AccountStore.
   Future<void> clearUserData() async {
@@ -147,5 +167,6 @@ class Storage {
     await _prefs.remove(_kPlaylists);
     await _prefs.remove(_kChannelFavorites);
     await _prefs.remove(_kXtreamAccounts);
+    await _prefs.remove(_kSyncConfig);
   }
 }

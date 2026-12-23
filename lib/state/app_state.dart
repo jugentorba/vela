@@ -1,4 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart' as crypto;
 
 import 'package:flutter/foundation.dart';
 
@@ -7,6 +10,8 @@ import '../core/m3u.dart';
 import '../core/xmltv.dart';
 import '../core/xtream_client.dart';
 import '../core/stream_ranker.dart';
+import '../core/sync_client.dart';
+import '../core/sync_crypto.dart';
 import '../data/account_store.dart';
 import '../data/storage.dart';
 import '../models/models.dart';
@@ -18,6 +23,7 @@ class AppState extends ChangeNotifier {
   final AccountStore _accounts;
   final AddonClient _client = AddonClient();
   final XtreamClient _xtreamClient = XtreamClient();
+  final SyncClient _syncHttpClient = SyncClient();
 
   bool ready = false;
   bool onboarded = false;
@@ -47,6 +53,11 @@ class AppState extends ChangeNotifier {
   final Map<String, String> xtreamErrors = {};
   bool xtreamLoading = false;
 
+  SyncConfig? syncConfig;
+  bool syncBusy = false;
+  String? syncError;
+  String? syncMessage;
+
   List<MediaItem> _library = [];
   Map<String, ProgressEntry> _progress = {};
   AppSettings settings = const AppSettings();
@@ -62,6 +73,7 @@ class AppState extends ChangeNotifier {
       unawaited(refreshSources());
       unawaited(refreshPlaylists());
       unawaited(refreshXtream());
+      _maybeAutoSync();
     }
   }
 
@@ -91,6 +103,10 @@ class AppState extends ChangeNotifier {
     _xtreamChannels.clear();
     xtreamErrors.clear();
     xtreamLoading = false;
+    syncConfig = _storage.loadSyncConfig();
+    syncBusy = false;
+    syncError = null;
+    syncMessage = null;
     catalogRows = [];
     manifests.clear();
     addonErrors.clear();
@@ -118,6 +134,10 @@ class AppState extends ChangeNotifier {
     _xtreamChannels.clear();
     xtreamErrors.clear();
     xtreamLoading = false;
+    syncConfig = null;
+    syncBusy = false;
+    syncError = null;
+    syncMessage = null;
   }
 
   // ------------------------------------------------------------------ account
@@ -134,6 +154,7 @@ class AppState extends ChangeNotifier {
     unawaited(refreshSources());
     unawaited(refreshPlaylists());
     unawaited(refreshXtream());
+    _maybeAutoSync();
   }
 
   Future<void> signIn({required String email, required String password}) async {
@@ -144,6 +165,7 @@ class AppState extends ChangeNotifier {
     unawaited(refreshSources());
     unawaited(refreshPlaylists());
     unawaited(refreshXtream());
+    _maybeAutoSync();
   }
 
   Future<void> signOut() async {
@@ -154,6 +176,21 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> deleteAccount() async {
+    final cfg = syncConfig;
+    final acct = account;
+    if (cfg != null && cfg.enabled && acct != null) {
+      // Best-effort: remove the encrypted cloud copy too before deleting local data.
+      try {
+        final keyBytes = base64Decode(cfg.keyBase64);
+        await _syncHttpClient.deleteRemote(
+          serverUrl: cfg.serverUrl,
+          accountId: syncAccountIdForEmail(acct.email),
+          authToken: syncAuthTokenForKey(keyBytes),
+        );
+      } catch (_) {
+        // The local key is erased below, so a leftover cloud blob stays unreadable.
+      }
+    }
     await _accounts.deleteAccount();
     await _storage.clearUserData();
     account = null;
@@ -763,6 +800,320 @@ class AppState extends ChangeNotifier {
 
   Future<void> refreshLiveSources() async {
     await Future.wait([refreshPlaylists(), refreshXtream()]);
+  }
+
+  // ------------------------------------------------------------- cloud sync
+
+  bool get syncEnabled => syncConfig?.enabled == true;
+
+  DateTime? get lastSyncedAt {
+    final ms = syncConfig?.lastSyncedAt ?? 0;
+    return ms > 0 ? DateTime.fromMillisecondsSinceEpoch(ms) : null;
+  }
+
+  void _maybeAutoSync() {
+    final cfg = syncConfig;
+    if (cfg != null && cfg.enabled && signedIn) {
+      unawaited(syncNow(silent: true));
+    }
+  }
+
+  String _deviceLabel() => '${defaultTargetPlatform.name} device';
+
+  String _hashSyncPayload(String payload) => crypto.sha256.convert(utf8.encode(payload)).toString();
+
+  /// Deterministic JSON snapshot of everything that syncs (no sync config/key,
+  /// no local account password hash).
+  String _encodeSyncPayload() {
+    final data = <String, dynamic>{
+      'version': 1,
+      'data': {
+        'addons': addons.map((a) => a.toJson()).toList(),
+        'playlists': playlists.map((p) => p.toJson()).toList(),
+        'xtreamAccounts': xtreamAccounts.map((a) => a.toJson()).toList(),
+        'library': _library.map((e) => e.toJson()).toList(),
+        'progress': _progress.map((key, value) => MapEntry(key, value.toJson())),
+        'settings': settings.toJson(),
+        'channelFavorites': _favoriteChannelIds,
+        'onboarded': true,
+      },
+    };
+    return jsonEncode(data);
+  }
+
+  void _clearLiveCaches() {
+    manifests.clear();
+    addonErrors.clear();
+    catalogRows = [];
+    _playlistChannels.clear();
+    playlistErrors.clear();
+    _xtreamChannels.clear();
+    xtreamErrors.clear();
+    epg = EpgData.empty;
+    epgLoading = false;
+    epgError = null;
+    playlistsLoading = false;
+    xtreamLoading = false;
+  }
+
+  /// Replaces the local data with a snapshot decrypted from the sync server.
+  Future<void> _applySyncData(Map<String, dynamic> root) async {
+    final rawData = root['data'];
+    if (rawData is! Map) throw const SyncException('Cloud data is not in a Vela sync format.');
+    final data = Map<String, dynamic>.from(rawData);
+
+    final newAddons = <AddonConfig>[];
+    for (final item in (data['addons'] as List? ?? const [])) {
+      if (item is! Map) continue;
+      var cfg = AddonConfig.fromJson(Map<String, dynamic>.from(item));
+      if (cfg.url.trim().isEmpty) continue;
+      try {
+        cfg = AddonConfig(url: AddonClient.normalizeBaseUrl(cfg.url), enabled: cfg.enabled);
+      } catch (_) {
+        continue;
+      }
+      newAddons.add(cfg);
+    }
+    final newPlaylists = <PlaylistConfig>[];
+    for (final item in (data['playlists'] as List? ?? const [])) {
+      if (item is! Map) continue;
+      final cfg = PlaylistConfig.fromJson(Map<String, dynamic>.from(item));
+      if (cfg.url.trim().isNotEmpty) newPlaylists.add(cfg);
+    }
+    final newXtream = <XtreamAccount>[];
+    for (final item in (data['xtreamAccounts'] as List? ?? const [])) {
+      if (item is! Map) continue;
+      final acct = XtreamAccount.fromJson(Map<String, dynamic>.from(item));
+      if (acct.server.trim().isNotEmpty && acct.username.trim().isNotEmpty) newXtream.add(acct);
+    }
+    final newLibrary = <MediaItem>[];
+    for (final item in (data['library'] as List? ?? const [])) {
+      if (item is! Map) continue;
+      final media = MediaItem.fromJson(Map<String, dynamic>.from(item));
+      if (media.id.isNotEmpty) newLibrary.add(media);
+    }
+    final newProgress = <String, ProgressEntry>{};
+    if (data['progress'] is Map) {
+      (data['progress'] as Map).forEach((key, value) {
+        if (value is Map) {
+          final entry = ProgressEntry.fromJson(Map<String, dynamic>.from(value));
+          if (entry.item.id.isNotEmpty) newProgress[key.toString()] = entry;
+        }
+      });
+    }
+    final newSettings = data['settings'] is Map
+        ? AppSettings.fromJson(Map<String, dynamic>.from(data['settings'] as Map))
+        : const AppSettings();
+    final newFavorites = <String>[
+      for (final f in (data['channelFavorites'] as List? ?? const [])) f.toString(),
+    ];
+
+    addons = newAddons;
+    playlists = newPlaylists;
+    xtreamAccounts = newXtream;
+    _library = newLibrary;
+    _progress = newProgress;
+    settings = newSettings;
+    _favoriteChannelIds = newFavorites;
+    onboarded = true;
+    _clearLiveCaches();
+
+    await _storage.saveAddons(addons);
+    await _storage.savePlaylists(playlists);
+    await _storage.saveXtreamAccounts(xtreamAccounts);
+    await _storage.saveLibrary(_library);
+    await _storage.saveProgress(_progress);
+    await _storage.saveSettings(settings);
+    await _storage.saveChannelFavorites(_favoriteChannelIds);
+    await _storage.setOnboarded(true);
+    notifyListeners();
+
+    unawaited(refreshSources());
+    unawaited(refreshPlaylists());
+    unawaited(refreshXtream());
+  }
+
+  /// Links this device to encrypted cloud sync. If the account already has
+  /// cloud data, it is decrypted and restored on this device; otherwise the
+  /// current local data is uploaded as the first encrypted backup.
+  Future<void> enableSync({required String serverUrl, required String passphrase}) async {
+    if (!signedIn || account == null) {
+      throw const SyncException('Sign in to your Vela account first.');
+    }
+    if (syncBusy) return;
+    syncBusy = true;
+    syncError = null;
+    syncMessage = null;
+    notifyListeners();
+    try {
+      final normalized = SyncClient.normalizeServer(serverUrl);
+      final keys = await deriveSyncKeys(email: account!.email, passphrase: passphrase);
+      final remote = await _syncHttpClient.pull(
+        serverUrl: normalized,
+        accountId: keys.accountId,
+        authToken: keys.authToken,
+      );
+      final now = DateTime.now().millisecondsSinceEpoch;
+      if (remote != null) {
+        final plain = await SyncPayloadCodec.decrypt(remote.blob, keys.keyBytes);
+        final decoded = jsonDecode(plain);
+        if (decoded is! Map) throw const SyncException('Cloud data is not in a Vela sync format.');
+        await _applySyncData(Map<String, dynamic>.from(decoded));
+        syncConfig = SyncConfig(
+          serverUrl: normalized,
+          keyBase64: base64Encode(keys.keyBytes),
+          lastRevision: remote.revision,
+          lastSyncedAt: remote.updatedAt > 0 ? remote.updatedAt : now,
+          lastSyncedHash: _hashSyncPayload(_encodeSyncPayload()),
+          enabled: true,
+        );
+        await _storage.saveSyncConfig(syncConfig!);
+        syncMessage = 'Restored your data from the cloud';
+      } else {
+        final localPayload = _encodeSyncPayload();
+        final blob = await SyncPayloadCodec.encrypt(localPayload, keys.keyBytes);
+        final pushed = await _syncHttpClient.push(
+          serverUrl: normalized,
+          accountId: keys.accountId,
+          authToken: keys.authToken,
+          blob: blob,
+          deviceName: _deviceLabel(),
+        );
+        syncConfig = SyncConfig(
+          serverUrl: normalized,
+          keyBase64: base64Encode(keys.keyBytes),
+          lastRevision: pushed.revision,
+          lastSyncedAt: pushed.updatedAt > 0 ? pushed.updatedAt : now,
+          lastSyncedHash: _hashSyncPayload(localPayload),
+          enabled: true,
+        );
+        await _storage.saveSyncConfig(syncConfig!);
+        syncMessage = 'Encrypted backup created in the cloud';
+      }
+    } on SyncCryptoException catch (e) {
+      syncError = e.message;
+      throw SyncException(e.message);
+    } on SyncException catch (e) {
+      syncError = e.message;
+      rethrow;
+    } on FormatException {
+      const message = 'Cloud data is damaged or not in a Vela sync format.';
+      syncError = message;
+      throw const SyncException(message);
+    } catch (_) {
+      const message = 'Could not turn on sync. Check the server URL and try again.';
+      syncError = message;
+      throw const SyncException(message);
+    } finally {
+      syncBusy = false;
+      notifyListeners();
+    }
+  }
+
+  /// Manual (silent=false) or automatic (silent=true) sync pass.
+  ///
+  /// Simple last-write-wins protocol:
+  /// - remote revision unchanged since our last sync → push local changes if any
+  /// - remote revision is newer → pull and apply the cloud snapshot
+  /// - no cloud copy yet → upload local snapshot
+  Future<void> syncNow({bool silent = false}) async {
+    final cfg = syncConfig;
+    final acct = account;
+    if (cfg == null || !cfg.enabled || acct == null || syncBusy) return;
+    syncBusy = true;
+    syncError = null;
+    if (!silent) syncMessage = null;
+    notifyListeners();
+    try {
+      final keyBytes = Uint8List.fromList(base64Decode(cfg.keyBase64));
+      final accountId = syncAccountIdForEmail(acct.email);
+      final authToken = syncAuthTokenForKey(keyBytes);
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final remote = await _syncHttpClient.pull(serverUrl: cfg.serverUrl, accountId: accountId, authToken: authToken);
+
+      if (remote == null) {
+        final localPayload = _encodeSyncPayload();
+        final blob = await SyncPayloadCodec.encrypt(localPayload, keyBytes);
+        final pushed = await _syncHttpClient.push(
+          serverUrl: cfg.serverUrl,
+          accountId: accountId,
+          authToken: authToken,
+          blob: blob,
+          deviceName: _deviceLabel(),
+        );
+        syncConfig = cfg.copyWith(
+          lastRevision: pushed.revision,
+          lastSyncedAt: pushed.updatedAt > 0 ? pushed.updatedAt : now,
+          lastSyncedHash: _hashSyncPayload(localPayload),
+        );
+        await _storage.saveSyncConfig(syncConfig!);
+        syncMessage = 'Synced to the cloud';
+      } else if (remote.revision == cfg.lastRevision) {
+        final localPayload = _encodeSyncPayload();
+        final localHash = _hashSyncPayload(localPayload);
+        if (localHash == cfg.lastSyncedHash) {
+          syncConfig = cfg.copyWith(lastSyncedAt: now);
+          await _storage.saveSyncConfig(syncConfig!);
+          syncMessage = 'Up to date';
+        } else {
+          final blob = await SyncPayloadCodec.encrypt(localPayload, keyBytes);
+          final pushed = await _syncHttpClient.push(
+            serverUrl: cfg.serverUrl,
+            accountId: accountId,
+            authToken: authToken,
+            blob: blob,
+            deviceName: _deviceLabel(),
+          );
+          syncConfig = cfg.copyWith(
+            lastRevision: pushed.revision,
+            lastSyncedAt: pushed.updatedAt > 0 ? pushed.updatedAt : now,
+            lastSyncedHash: localHash,
+          );
+          await _storage.saveSyncConfig(syncConfig!);
+          syncMessage = 'Synced to the cloud';
+        }
+      } else {
+        final plain = await SyncPayloadCodec.decrypt(remote.blob, keyBytes);
+        final decoded = jsonDecode(plain);
+        if (decoded is! Map) throw const SyncException('Cloud data is not in a Vela sync format.');
+        await _applySyncData(Map<String, dynamic>.from(decoded));
+        syncConfig = cfg.copyWith(
+          lastRevision: remote.revision,
+          lastSyncedAt: remote.updatedAt > 0 ? remote.updatedAt : now,
+          lastSyncedHash: _hashSyncPayload(_encodeSyncPayload()),
+        );
+        await _storage.saveSyncConfig(syncConfig!);
+        syncMessage = 'Updated from the cloud';
+      }
+    } on SyncCryptoException catch (e) {
+      syncError = e.message;
+      if (!silent) throw SyncException(e.message);
+    } on SyncException catch (e) {
+      syncError = e.message;
+      if (!silent) rethrow;
+    } on FormatException {
+      const message = 'Cloud data is damaged or not in a Vela sync format.';
+      syncError = message;
+      if (!silent) throw const SyncException(message);
+    } catch (_) {
+      const message = 'Could not sync right now. Check the sync server and your connection.';
+      syncError = message;
+      if (!silent) throw const SyncException(message);
+    } finally {
+      syncBusy = false;
+      notifyListeners();
+    }
+  }
+
+  /// Turns sync off on this device. The encrypted cloud copy is kept so other
+  /// devices (or this device after re-entering the passphrase) can restore it.
+  Future<void> disableSync() async {
+    await _storage.clearSyncConfig();
+    syncConfig = null;
+    syncBusy = false;
+    syncError = null;
+    syncMessage = null;
+    notifyListeners();
   }
 
   // --------------------------------------------------------- home customization

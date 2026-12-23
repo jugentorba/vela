@@ -1,0 +1,9 @@
+name = "vela-sync"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+# Create the KV namespace (free plan) and paste its id here:
+#   npx wrangler kv namespace create VELA_SYNC
+[[kv_namespaces]]
+binding = "VELA_SYNC"
+id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"

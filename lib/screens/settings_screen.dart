@@ -1,12 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../core/sync_client.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/add_playlist_sheet.dart';
 import '../widgets/add_source_sheet.dart';
 import '../widgets/add_xtream_sheet.dart';
+import '../widgets/enable_sync_sheet.dart';
 import '../widgets/common.dart';
 import 'customize_screen.dart';
 import 'legal_screen.dart';
@@ -25,6 +27,78 @@ class SettingsScreen extends StatelessWidget {
       final count = context.read<AppState>().countChannelsForPlaylist(cfg.url);
       showVelaSnack(context, 'Added ${cfg.name} · $count channels');
     }
+  }
+
+  Future<void> _enableSync(BuildContext context, AppState state) async {
+    final ok = await showEnableSyncSheet(context);
+    if (ok == true && context.mounted) {
+      showVelaSnack(context, state.syncMessage ?? 'Encrypted sync is on');
+    }
+  }
+
+  Future<void> _syncNow(BuildContext context, AppState state) async {
+    try {
+      await state.syncNow();
+      if (context.mounted) showVelaSnack(context, state.syncMessage ?? 'Synced');
+    } on SyncException catch (e) {
+      if (context.mounted) showVelaSnack(context, e.message);
+    } catch (_) {
+      if (context.mounted) showVelaSnack(context, 'Could not sync right now.');
+    }
+  }
+
+  Future<void> _turnOffSync(BuildContext context, AppState state) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: VelaColors.surface2,
+        title: const Text('Turn off sync on this device?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+        content: const Text(
+          'The encrypted cloud copy stays on the server so you can reconnect later with the same passphrase. This device stops syncing and removes its local sync key.',
+          style: velaMutedStyle,
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Turn off', style: TextStyle(color: VelaColors.accent2, fontWeight: FontWeight.w700)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await state.disableSync();
+      if (context.mounted) showVelaSnack(context, 'Sync turned off on this device');
+    }
+  }
+
+  String _syncStatus(AppState state) {
+    if (state.syncBusy) return 'Syncing…';
+    if (state.syncError != null) return 'Sync needs attention';
+    if (state.syncMessage != null && state.syncMessage!.isNotEmpty) return state.syncMessage!;
+    return 'Encrypted sync is on';
+  }
+
+  String _formatLastSync(DateTime dt) {
+    final local = dt.toLocal();
+    final now = DateTime.now();
+    final hh = local.hour.toString().padLeft(2, '0');
+    final mm = local.minute.toString().padLeft(2, '0');
+    final hm = '$hh:$mm';
+    if (local.year == now.year && local.month == now.month && local.day == now.day) return 'today $hm';
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return '${months[local.month - 1]} ${local.day}, $hm';
+  }
+
+  String _syncSubtitle(AppState state) {
+    final cfg = state.syncConfig;
+    final host = cfg == null ? null : Uri.tryParse(cfg.serverUrl)?.host;
+    final parts = <String>[
+      if (host != null && host.isNotEmpty) host,
+      if (state.lastSyncedAt != null) 'Last synced ${_formatLastSync(state.lastSyncedAt!)}',
+      'End-to-end encrypted',
+    ];
+    return parts.join(' · ');
   }
 
   Future<void> _addXtream(BuildContext context) async {
@@ -255,6 +329,91 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 24),
+          const _SectionLabel('Sync'),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 22),
+            child: _Panel(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: state.syncEnabled ? const Color(0x222FBF8F) : Colors.white.withValues(alpha: 0.05),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(
+                          state.syncEnabled ? Icons.cloud_done_rounded : Icons.cloud_off_outlined,
+                          size: 21,
+                          color: state.syncEnabled ? const Color(0xFF8FE3C0) : VelaColors.muted,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              state.syncEnabled ? _syncStatus(state) : 'Encrypted cloud sync',
+                              style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              state.syncEnabled
+                                  ? _syncSubtitle(state)
+                                  : 'Keep sources, library, progress and settings in sync across devices. End-to-end encrypted — the server can\'t read them.',
+                              style: const TextStyle(fontSize: 12, height: 1.4, color: VelaColors.muted),
+                            ),
+                            if (state.syncEnabled && state.syncError != null) ...[
+                              const SizedBox(height: 6),
+                              Text(state.syncError!, style: const TextStyle(fontSize: 11.5, height: 1.35, color: Color(0xFFFFA0A0))),
+                            ] else if (state.syncEnabled && state.syncMessage != null) ...[
+                              const SizedBox(height: 4),
+                              Text(state.syncMessage!, style: const TextStyle(fontSize: 11.5, color: Color(0xFF8FE3C0), fontWeight: FontWeight.w600)),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Divider(height: 1, indent: 14, endIndent: 14, color: VelaColors.divider),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                  child: state.syncEnabled
+                      ? Row(
+                          children: [
+                            Expanded(
+                              child: GhostButton(
+                                label: state.syncBusy ? 'Syncing…' : 'Sync now',
+                                icon: Icons.sync_rounded,
+                                onTap: state.syncBusy ? null : () => _syncNow(context, state),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: GhostButton(
+                                label: 'Turn off',
+                                icon: Icons.cloud_off_outlined,
+                                onTap: state.syncBusy ? null : () => _turnOffSync(context, state),
+                              ),
+                            ),
+                          ],
+                        )
+                      : GhostButton(
+                          label: 'Turn on encrypted sync',
+                          icon: Icons.cloud_upload_outlined,
+                          onTap: state.syncBusy ? null : () => _enableSync(context, state),
+                        ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
           const _SectionLabel('Sources'),
           if (state.addons.isEmpty)
             const Padding(
@@ -432,7 +591,7 @@ class SettingsScreen extends StatelessWidget {
                           children: [
                             const Text('Vela', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                             const SizedBox(height: 2),
-                            const Text('Version 1.4.0 (M5)', style: TextStyle(fontSize: 12, color: VelaColors.muted)),
+                            const Text('Version 1.5.0 (M6)', style: TextStyle(fontSize: 12, color: VelaColors.muted)),
                             const SizedBox(height: 8),
                             Text(
                               'A neutral media hub for your own sources. Nothing is preloaded and no content is hosted or provided.',
@@ -450,7 +609,7 @@ class SettingsScreen extends StatelessWidget {
                   onTap: () => showLicensePage(
                     context: context,
                     applicationName: 'Vela',
-                    applicationVersion: '1.4.0',
+                    applicationVersion: '1.5.0',
                     applicationLegalese: 'Vela is a neutral media player. It ships with no content or addons.',
                   ),
                 ),

@@ -677,6 +677,59 @@ class IptvChannel {
       );
 }
 
+class SyncConfig {
+  final String serverUrl;
+  final String keyBase64;
+  final int lastRevision;
+  final int lastSyncedAt;
+  final String lastSyncedHash;
+  final bool enabled;
+
+  const SyncConfig({
+    required this.serverUrl,
+    required this.keyBase64,
+    this.lastRevision = 0,
+    this.lastSyncedAt = 0,
+    this.lastSyncedHash = '',
+    this.enabled = true,
+  });
+
+  SyncConfig copyWith({
+    String? serverUrl,
+    String? keyBase64,
+    int? lastRevision,
+    int? lastSyncedAt,
+    String? lastSyncedHash,
+    bool? enabled,
+  }) =>
+      SyncConfig(
+        serverUrl: serverUrl ?? this.serverUrl,
+        keyBase64: keyBase64 ?? this.keyBase64,
+        lastRevision: lastRevision ?? this.lastRevision,
+        lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
+        lastSyncedHash: lastSyncedHash ?? this.lastSyncedHash,
+        enabled: enabled ?? this.enabled,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'serverUrl': serverUrl,
+        'keyBase64': keyBase64,
+        'lastRevision': lastRevision,
+        'lastSyncedAt': lastSyncedAt,
+        'lastSyncedHash': lastSyncedHash,
+        'enabled': enabled,
+      };
+
+  factory SyncConfig.fromJson(Map<String, dynamic> json) => SyncConfig(
+        serverUrl: (json['serverUrl'] ?? '').toString(),
+        keyBase64: (json['keyBase64'] ?? '').toString(),
+        lastRevision: (json['lastRevision'] as num?)?.toInt() ?? 0,
+        lastSyncedAt: (json['lastSyncedAt'] as num?)?.toInt() ?? 0,
+        lastSyncedHash: (json['lastSyncedHash'] ?? '').toString(),
+        enabled: json['enabled'] != false,
+      );
+}
+
 class AddonException implements Exception {
   final String message;
   const AddonException(this.message);

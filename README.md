@@ -2,20 +2,20 @@
 
 A neutral, empty-by-default media hub. Vela ships with no content, no addons, no channels, and no credentials. The user creates an account first, then adds their own sources — starting with Stremio-compatible addon manifest links — and Vela turns them into one library with fast, automatic playback.
 
-> **Status:** M5 (1.4.0). Verified on the Android emulator and the iOS Simulator on this Mac — 34 unit tests plus 3 automated integration tests (first-run addon flow, M3U/Live TV/EPG guide flow, Xtream flow) pass on both. Physical iPhone install and cloud sync are next. $0 spent on development.
+> **Status:** M6 (1.5.0). Verified on the Android emulator and the iOS Simulator on this Mac — 43 unit tests plus 6 automated integration tests (3 app flows + 3 encrypted-sync flows across two simulated devices) pass on both. Physical iPhone install is next. $0 spent on development.
 > Working title and contact details are placeholders; do a trademark check and legal review before publishing.
 
 ## Download (GitHub Releases)
 
 Builds are attached to GitHub Releases: https://github.com/jugentorba/vela/releases
 
-- **Android:** `Vela-1.4.0-m5-android.apk` — release build (dev-signed with the Flutter debug keystore, for sideloading/testing; not a Play Store upload). Enable "Install unknown apps" on the phone and open the APK.
-- **iOS:** `Vela-1.4.0-m5-ios-unsigned.ipa` — **unsigned** release build for sideloading/re-signing with your own signing tool/certificate (for example Sideloadly, AltStore, ESign or a signing service). It will not install on a stock iPhone as-is.
-- `SHA256SUMS-m5.txt` — checksums for both files.
+- **Android:** `Vela-1.5.0-m6-android.apk` — release build (dev-signed with the Flutter debug keystore, for sideloading/testing; not a Play Store upload). Enable "Install unknown apps" on the phone and open the APK.
+- **iOS:** `Vela-1.5.0-m6-ios-unsigned.ipa` — **unsigned** release build for sideloading/re-signing with your own signing tool/certificate (for example Sideloadly, AltStore, ESign or a signing service). It will not install on a stock iPhone as-is.
+- `SHA256SUMS-m6.txt` — checksums for both files.
 
 The app ships empty by design — after installing, create an account, then add your own addon manifest URL, M3U playlist link, or Xtream-compatible account on the onboarding screen.
 
-## What works in M5
+## What works in M6
 
 ### Account first
 
@@ -56,6 +56,19 @@ The app ships empty by design — after installing, create an account, then add 
 - **Everywhere:** Xtream channels join the Live TV list, search, groups, favourites, TV guide and the live player (LIVE strip, no resume/history) alongside M3U channels. The header shows counts like `6 channels · 1 playlist · 1 account`.
 - **Manage:** Settings → Sources lists Xtream accounts (avatar badge, channel count, `username@host`), with enable/disable and remove (confirmation; saved credentials deleted). Live TV's + menu and empty state offer Add M3U playlist / Add Xtream account.
 - Errors while loading (e.g. account disabled or expired) show per-account messages in Settings and the Live TV retry state.
+
+### Cloud sync (end-to-end encrypted)
+
+- **Settings → Sync**: Turn on encrypted sync, see status/last-synced/server host (and any error), **Sync now**, or **Turn off** (removes the local sync key; encrypted cloud copy stays for reconnecting later).
+- **Setup**: enter the sync server URL + a sync passphrase (≥ 8 characters). Email + passphrase derive a 256-bit AES key with PBKDF2-HMAC-SHA256 (60,000 iterations in this prototype) and an HMAC-SHA256 auth token. The passphrase and derived key never leave the device.
+- **What syncs** (inside one AES-256-GCM encrypted JSON snapshot): addon manifest URLs, M3U playlist configs (incl. EPG links), Xtream accounts, library, watch progress, channel favourites, all settings/customization and onboarding state. Sync config/key and the local account password hash are never included.
+- **Server sees only**: an opaque 64-hex account id (SHA-256 of lowercased email), an auth-token hash (proves knowledge of the passphrase without revealing it), and the ciphertext blob + revision counter. No plaintext fields are uploaded.
+- **Device linking**: if the account already has cloud data, enabling sync on a new device (same email + passphrase) **restores that snapshot** and replaces local data; otherwise the current local data becomes the first encrypted backup. Enabled devices auto-sync on app launch; manual **Sync now** pushes local changes or pulls newer cloud revisions.
+- **Protocol (last-write-wins)**: remote revision unchanged since our last sync → upload local snapshot only if its hash differs from the last synced hash; remote revision newer → download, decrypt and apply cloud snapshot; no cloud copy → create revision 1. A wrong passphrase / mismatched key is rejected by the server (401) and never overwrites the cloud copy.
+- **Deleting the account** best-effort deletes the encrypted cloud copy before erasing local data and sync config.
+- **Backends in `server/`**:
+  - `server/node/server.mjs` — zero-dependency Node server (JSON file storage) for local/self-hosting; endpoints `GET /health`, `GET/PUT/DELETE /v1/sync/:accountId` with `X-Vela-Auth`, 4 MB body limit.
+  - `server/cloudflare/worker.js` + `wrangler.toml` — Cloudflare Workers + KV version (free plan) for permanent public HTTPS deployment; see `server/README.md` (`npx wrangler login`, `npx wrangler kv namespace create VELA_SYNC`, paste id, `npx wrangler deploy`).
 
 ### Customization
 
@@ -126,6 +139,14 @@ For **Live TV** testing it also serves a dev M3U playlist and a locally generate
 
 Add it from onboarding's **M3U playlist** card or from Live TV → Add M3U playlist. The playlist has 6 channels across News / Sports / Movies / Documentary / Kids / Music, all pointing to a 24s HLS test pattern with locally generated poster logos. Its `#EXTM3U` header includes `x-tvg-url="…/epg.xml"`, so Now/Next and the TV guide fill in automatically; the dev server generates 48 programme listings around the current time (8 one-hour slots per channel, so there is always a current and next programme).
 
+For **cloud sync** testing, run the dev sync server in another terminal:
+
+```bash
+node server/node/server.mjs          # http://127.0.0.1:8787, emulator: http://10.0.2.2:8787
+```
+
+Then in Vela → Settings → Sync, enter that URL and a passphrase. For a permanent public HTTPS endpoint, deploy `server/cloudflare` to your own free Cloudflare account (steps in `server/README.md`). For a temporary public URL without an account, `cloudflared tunnel --url http://127.0.0.1:8787 --protocol http2` prints a `https://*.trycloudflare.com` URL while cloudflared + the Node server stay running.
+
 The dev server also has a **mock Xtream-compatible API** for testing (not a real provider):
 
 - Server URL: `http://<computer-or-emulator-address>:8899` (no path)
@@ -149,7 +170,7 @@ On first launch: **Create your account** → onboarding → **Add your first sou
 
 ```bash
 flutter analyze     # clean
-flutter test        # 34 unit tests: manifest parsing, URL normalization, ranking + preference filters, subtitles, M3U parser + EPG header, XMLTV parser/timezones/guide lookups, Xtream URL normalization/API/stream URL builders, account hashing/sign-in, settings round-trip
+flutter test        # 43 unit tests: addon manifest parsing, URL normalization, stream ranking + preference filters, subtitles, M3U parser + EPG header, XMLTV parser/timezones/guide lookups, Xtream URL/API/stream builders, sync key derivation + AES-GCM encryption/tamper/wrong-key, sync client (pull/push/delete/401/404), account hashing/sign-in, settings round-trip
 ```
 
 ### 4. iOS Simulator build
@@ -163,9 +184,9 @@ xcrun simctl install booted build/ios/iphonesimulator/Runner.app
 xcrun simctl launch booted app.vela.vela
 ```
 
-### 5. End-to-end integration test
+### 5. End-to-end integration tests
 
-Requires the test addon server running. Three integration tests run:
+Requires the test addon server running. Three app-flow integration tests run:
 
 1. **First-run addon flow** (cleared preferences): Create account (login gate before onboarding) → onboarding → add addon with rights confirmation → Home catalogs → movie detail → Play (auto-pick + fast-start) → player initialized → Subtitles → English SRT loaded.
 2. **Live TV + EPG flow**: seeded signed-in account → Live TV tab → Add M3U playlist (`/playlist.m3u` on the test server) with rights confirmation → 6 channels load with groups → EPG auto-detected from the playlist header → `Now · …` / `Next · …` appear → favourite a channel and verify the Favourites filter → open the **TV guide** timeline and verify it renders → back to channel list → play a channel → HLS stream initializes in the live player (`LIVE` strip present).
@@ -182,6 +203,24 @@ flutter test integration_test/app_test.dart -d emulator-5554 \
 ```
 
 Last run: **All tests passed (3/3)** on both (iOS Simulator ~21s, Android emulator ~34s).
+
+Encrypted sync integration tests (separate file, 3 tests: device A enables sync & uploads; device B with fresh prefs + same email/passphrase restores data/settings and addon catalogs; wrong passphrase is rejected). Start a fresh sync server first:
+
+```bash
+rm -f /tmp/vela-sync-test.json
+DATA_FILE=/tmp/vela-sync-test.json PORT=8787 node server/node/server.mjs
+
+# iOS Simulator
+PATH="$PWD/tools/devbin:$PATH" DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
+  flutter test integration_test/sync_test.dart -d 2DB0C503-F6B3-4F18-838E-A9F25C4C1BAA
+
+# Android emulator
+flutter test integration_test/sync_test.dart -d emulator-5554 \
+  --dart-define=VELA_TEST_ADDON=http://10.0.2.2:8899 \
+  --dart-define=VELA_SYNC_SERVER=http://10.0.2.2:8787
+```
+
+Last run: **All tests passed (3/3)** on both (Android emulator ~23s, iOS Simulator ~14s).
 
 > Note: `flutter test integration_test` installs a test-entrypoint APK/Runner. Rebuild/reinstall the normal app (`flutter build apk --debug` + `adb install -r`) before launching it manually.
 
@@ -200,19 +239,24 @@ lib/
   core/m3u.dart             M3U / M3U8 playlist parser + x-tvg-url detection
   core/xmltv.dart           XMLTV EPG parser, timezone handling, Now/Next + guide lookups
   core/xtream_client.dart   Xtream API client (account check, live categories/streams, stream + XMLTV URLs)
+  core/sync_crypto.dart     PBKDF2 key derivation, HMAC auth token, AES-256-GCM snapshot encryption
+  core/sync_client.dart     sync backend HTTP client (pull/push/delete with X-Vela-Auth)
   state/app_state.dart      ChangeNotifier: account, sources, catalogs, library, progress, settings, layout
   screens/                  auth, onboarding, root shell, home, live TV, search, detail, player, library, settings, customize, legal
-  widgets/                  shared UI, add-source/add-playlist/add-xtream sheets, source picker sheet
+  widgets/                  shared UI, add-source/add-playlist/add-xtream/enable-sync sheets, source picker sheet
 tools/test_addon/           dev-only Node addon server + generated media/posters/subtitles
 tools/devbin/xcrun          local Xcode SDK wrapper for iOS builds without sudo xcode-select
-integration_test/           first-run end-to-end smoke test (both platforms)
-test/                       unit tests (core, account, m3u, xmltv, xtream)
+integration_test/           app_test.dart (first-run, M3U/EPG, Xtream) + sync_test.dart (E2EE cloud sync)
+server/                     sync backend: Node dev/self-host server + Cloudflare Worker/KV + README
+test/                       unit tests (core, account, m3u, xmltv, xtream, sync)
 screenshots/                real Android + iOS screenshots (mockups/ = original design mockups)
 ```
 
 ## Known limitations
 
-- **Account is local to one device** and there is one local account per device. No password reset/recovery (delete the account and its data to start over); no cloud sync yet. Local library/progress files are not encrypted at rest; only the password is hashed.
+- **Account is local to one device** and there is one local account per device. No password reset/recovery (delete the account and its data to start over); syncing uses a separate encryption passphrase. Local library/progress files are not encrypted at rest (the cloud copy is).
+- Sync is **last-write-wins** (no per-item merge): if two devices change data while offline, the later upload wins; the pull side replaces local data with the cloud snapshot. Sync runs on launch/turn-on/Sync now — no background or push sync while the app sits open. Sync KDF is 60,000 PBKDF2 iterations in this prototype and the derived sync key is stored in the app's local preferences (not yet OS Keychain/Keystore). Server auth is an HMAC token derived from that key (no server-side user database/email verification yet). A production hardening pass should raise KDF iterations, move keys to secure storage, and add per-item merge/conflict handling.
+- The Node sync server stores data in a local JSON file (no backups/rate limits); the Cloudflare Worker needs your own free Cloudflare account + KV namespace to deploy permanently.
 - Sign-in/create account is intentionally before onboarding, so clearing app data returns to account creation.
 - Xtream support is **live TV only** (no Xtream VOD/series endpoints yet), always requests `.m3u8` HLS live URLs (providers that only allow `.ts` are not supported yet), and accounts cannot be edited in place (remove and re-add). Usernames/passwords are stored in the app's local preferences on this device (not yet in the OS keychain/keystore) and are sent only to your provider — a hardening pass should move them to secure storage before release.
 - Live TV has no local M3U file picker, no channel-number zapping, no recording/timeshift/catch-up, and no reminder notifications. Live sources + EPG reload on launch/refresh (no background refresh while the app sits open).
