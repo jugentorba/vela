@@ -124,6 +124,13 @@ void main() {
       expect(restored.homeSections.last.visible, isFalse);
     });
 
+    test('autoplay next episode defaults on and round-trips off', () {
+      expect(const AppSettings().autoplayNext, isTrue);
+      expect(const AppSettings().toJson()['autoplayNext'], isTrue);
+      final off = AppSettings.fromJson(const AppSettings(autoplayNext: false).toJson());
+      expect(off.autoplayNext, isFalse);
+    });
+
     test('old or invalid persisted settings fall back safely', () {
       final old = AppSettings.fromJson({'autoPickBestSource': false});
       expect(old.preferredQuality, 'best');

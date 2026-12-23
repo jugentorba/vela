@@ -1,8 +1,11 @@
+import 'dart:convert';
+
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vela/data/account_store.dart';
 import 'package:vela/main.dart' as app;
+import 'package:vela/widgets/common.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:video_player/video_player.dart';
 
@@ -211,5 +214,56 @@ void main() {
     await _pumpUntil(tester, find.byType(VideoPlayer), timeout: const Duration(seconds: 30));
     expect(find.byType(VideoPlayer), findsOneWidget);
     expect(find.text('LIVE'), findsWidgets);
+  });
+
+  testWidgets('series episode ends -> Up next card -> auto-switches to next episode', (tester) async {
+    const addonBase = String.fromEnvironment('VELA_TEST_ADDON', defaultValue: 'http://127.0.0.1:8899');
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    final accounts = AccountStore(prefs, iterations: 25);
+    await accounts.createAccount(email: 'autoplay-tester@example.com', name: 'Autoplay Tester', password: 'password123');
+    await prefs.setBool('vela.onboarded.v1', true);
+    await prefs.setString('vela.addons.v1', jsonEncode([
+      {'url': addonBase, 'enabled': true},
+    ]));
+
+    app.main();
+    await tester.pump();
+    await _pumpUntil(tester, find.text('Vela Test Films'), timeout: const Duration(seconds: 25));
+
+    // Open search and find the test series.
+    await tester.tap(find.byTooltip('Search'));
+    await tester.pump(const Duration(milliseconds: 500));
+    await _pumpUntil(tester, find.byType(TextField), timeout: const Duration(seconds: 10));
+    await tester.enterText(find.byType(TextField), 'Vela Test Show');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await _pumpUntil(tester, find.byType(PosterCard), timeout: const Duration(seconds: 15));
+    final showResult = find.descendant(of: find.byType(PosterCard), matching: find.text('Vela Test Show'));
+    expect(showResult, findsOneWidget);
+    await tester.tap(showResult);
+    await _pumpUntil(tester, find.text('Pilot'), timeout: const Duration(seconds: 15));
+    expect(find.text('Episodes'), findsOneWidget);
+
+    // Play episode 1 (test addon serves a 4-second clip for series episodes).
+    await tester.tap(find.text('Play'));
+    await _pumpUntil(tester, find.byType(VideoPlayer), timeout: const Duration(seconds: 30));
+
+    // Episode ends → Up next card for episode 2 appears with countdown.
+    await _pumpUntil(tester, find.text('UP NEXT'), timeout: const Duration(seconds: 20));
+    expect(find.textContaining('Playing automatically in'), findsOneWidget);
+    expect(find.textContaining('S01E02'), findsOneWidget);
+
+    // Without tapping anything, the player switches to episode 2.
+    final end = DateTime.now().add(const Duration(seconds: 35));
+    var switched = false;
+    while (DateTime.now().isBefore(end)) {
+      await tester.pump(const Duration(milliseconds: 500));
+      if (find.text('UP NEXT').evaluate().isEmpty && find.textContaining('S01E02').evaluate().isNotEmpty) {
+        switched = true;
+        break;
+      }
+    }
+    expect(switched, isTrue);
+    expect(find.textContaining('S01E02'), findsWidgets);
   });
 }

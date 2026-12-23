@@ -392,6 +392,10 @@ function streamsFor(base, type, id) {
   const epParts = id.match(/:(\d+):(\d+)$/);
   const epTag = epParts ? ` S${String(epParts[1]).padStart(2, '0')}E${String(epParts[2]).padStart(2, '0')}` : '';
   const slug = id.replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '');
+  // Series test episodes use a 4-second clip so auto-next can be tested quickly;
+  // films keep the full 24-second test clips.
+  const media1080 = isSeries ? `${base}/media/vela-short.mp4` : `${base}/media/vela-orbit-1080.mp4`;
+  const media720 = isSeries ? `${base}/media/vela-short.mp4` : `${base}/media/vela-orbit-720.mp4`;
   const streams = [];
 
   // Failover test: a high-ranked "2160p REMUX" link that is intentionally dead.
@@ -414,7 +418,7 @@ function streamsFor(base, type, id) {
     name: 'Vela Test\n1080p',
     title: `Vela Test Clip 1080p WEB-DL${epTag}`,
     description: 'Local test pattern · H.264 + AAC · seekable MP4',
-    url: `${base}/media/vela-orbit-1080.mp4`,
+    url: media1080,
     behaviorHints: {
       filename: `vela.test.${slug}.1080p.web-dl.mp4`,
       videoSize: SIZE_1080,
@@ -426,7 +430,7 @@ function streamsFor(base, type, id) {
     name: 'Vela Test\n720p',
     title: `Vela Test Clip 720p WEB${epTag}`,
     description: 'Local test pattern · lighter stream',
-    url: `${base}/media/vela-orbit-720.mp4`,
+    url: media720,
     behaviorHints: {
       filename: `vela.test.${slug}.720p.web.mp4`,
       videoSize: SIZE_720,

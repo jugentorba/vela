@@ -496,6 +496,7 @@ class AppSettings {
   /// 'best', '1080p' or '720p'.
   final String preferredQuality;
   final bool allowCamSources;
+  final bool autoplayNext;
   final bool showHeroSpotlight;
   final double posterScale;
   final List<HomeSectionPref> homeSections;
@@ -505,6 +506,7 @@ class AppSettings {
     this.fastStart = true,
     this.preferredQuality = 'best',
     this.allowCamSources = false,
+    this.autoplayNext = true,
     this.showHeroSpotlight = true,
     this.posterScale = 1.0,
     this.homeSections = const [],
@@ -515,6 +517,7 @@ class AppSettings {
     bool? fastStart,
     String? preferredQuality,
     bool? allowCamSources,
+    bool? autoplayNext,
     bool? showHeroSpotlight,
     double? posterScale,
     List<HomeSectionPref>? homeSections,
@@ -524,6 +527,7 @@ class AppSettings {
         fastStart: fastStart ?? this.fastStart,
         preferredQuality: preferredQuality ?? this.preferredQuality,
         allowCamSources: allowCamSources ?? this.allowCamSources,
+        autoplayNext: autoplayNext ?? this.autoplayNext,
         showHeroSpotlight: showHeroSpotlight ?? this.showHeroSpotlight,
         posterScale: posterScale ?? this.posterScale,
         homeSections: homeSections ?? this.homeSections,
@@ -534,6 +538,7 @@ class AppSettings {
         'fastStart': fastStart,
         'preferredQuality': preferredQuality,
         'allowCamSources': allowCamSources,
+        'autoplayNext': autoplayNext,
         'showHeroSpotlight': showHeroSpotlight,
         'posterScale': posterScale,
         'homeSections': homeSections.map((s) => s.toJson()).toList(),
@@ -557,6 +562,7 @@ class AppSettings {
       fastStart: json['fastStart'] != false,
       preferredQuality: const ['best', '1080p', '720p'].contains(quality) ? quality : 'best',
       allowCamSources: json['allowCamSources'] == true,
+      autoplayNext: json['autoplayNext'] != false,
       showHeroSpotlight: json['showHeroSpotlight'] != false,
       posterScale: scale < 0.7 ? 0.7 : (scale > 1.4 ? 1.4 : scale),
       homeSections: sections,
@@ -728,6 +734,14 @@ class SyncConfig {
         lastSyncedHash: (json['lastSyncedHash'] ?? '').toString(),
         enabled: json['enabled'] != false,
       );
+}
+
+class PlaybackTarget {
+  final String streamId;
+  final String displayTitle;
+  final MediaItem item;
+
+  const PlaybackTarget({required this.streamId, required this.displayTitle, required this.item});
 }
 
 class AddonException implements Exception {

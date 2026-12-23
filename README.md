@@ -2,20 +2,20 @@
 
 A neutral, empty-by-default media hub. Vela ships with no content, no addons, no channels, and no credentials. The user creates an account first, then adds their own sources — starting with Stremio-compatible addon manifest links — and Vela turns them into one library with fast, automatic playback.
 
-> **Status:** M6.1 (1.5.1). Verified on the Android emulator and the iOS Simulator on this Mac — 43 unit tests plus 6 automated integration tests (3 app flows + 3 encrypted-sync flows across two simulated devices, now including automatic push without pressing Sync now) pass on both. Physical iPhone install is next. $0 spent on development.
+> **Status:** M7 (1.6.0). Verified on the Android emulator and the iOS Simulator on this Mac — 44 unit tests plus 7 automated integration tests (4 app flows incl. Up next / autoplay-next + 3 encrypted-sync flows across two simulated devices) pass on both. Physical iPhone install is next. $0 spent on development.
 > Working title and contact details are placeholders; do a trademark check and legal review before publishing.
 
 ## Download (GitHub Releases)
 
 Builds are attached to GitHub Releases: https://github.com/jugentorba/vela/releases
 
-- **Android:** `Vela-1.5.1-android.apk` — release build (dev-signed with the Flutter debug keystore, for sideloading/testing; not a Play Store upload). Enable "Install unknown apps" on the phone and open the APK.
-- **iOS:** `Vela-1.5.1-ios-unsigned.ipa` — **unsigned** release build for sideloading/re-signing with your own signing tool/certificate (for example Sideloadly, AltStore, ESign or a signing service). It will not install on a stock iPhone as-is.
-- `SHA256SUMS-1.5.1.txt` — checksums for both files.
+- **Android:** `Vela-1.6.0-m7-android.apk` — release build (dev-signed with the Flutter debug keystore, for sideloading/testing; not a Play Store upload). Enable "Install unknown apps" on the phone and open the APK.
+- **iOS:** `Vela-1.6.0-m7-ios-unsigned.ipa` — **unsigned** release build for sideloading/re-signing with your own signing tool/certificate (for example Sideloadly, AltStore, ESign or a signing service). It will not install on a stock iPhone as-is.
+- `SHA256SUMS-m7.txt` — checksums for both files.
 
 The app ships empty by design — after installing, create an account, then add your own addon manifest URL, M3U playlist link, or Xtream-compatible account on the onboarding screen.
 
-## What works in M6
+## What works in M7
 
 ### Account first
 
@@ -75,6 +75,15 @@ The app ships empty by design — after installing, create an account, then add 
   - `server/node/server.mjs` — zero-dependency Node server (JSON file storage) for local/self-hosting; endpoints `GET /health`, `GET/PUT/DELETE /v1/sync/:accountId` with `X-Vela-Auth`, 4 MB body limit.
   - `server/cloudflare/worker.js` + `wrangler.toml` — Cloudflare Workers + KV version (free plan) for permanent public HTTPS deployment; see `server/README.md` (`npx wrangler login`, `npx wrangler kv namespace create VELA_SYNC`, paste id, `npx wrangler deploy`).
 
+### Up next & autoplay next episode
+
+- Series detail passes an ordered episode queue to the player. When an episode ends, the player saves progress and shows an **UP NEXT** card with the next episode's title and **Cancel / Play now** buttons.
+- **Autoplay next episode** (Settings → Playback, default **on**, synced): with auto source picking also on, the card counts down from **8 seconds** and then automatically switches to the next episode inside the same player — fetching that episode's streams with the normal auto-pick + fast-start logic, saving the previous episode's progress and resetting subtitles. Manual seek/play or **Cancel** dismisses the card; pressing play at the end does too.
+- If autoplay next is off, the card appears without a countdown and **Play next** starts it when tapped. If auto source picking is off, **Play next** opens the Sources picker for the next episode first.
+- No card appears after the last episode in the queue or for movies/live TV.
+- Series **Play** on the detail page now waits for the episode list to load (briefly disabled) so it always starts the first/resume episode instead of the bare series id.
+- Dev test addon now serves a **4-second test clip** for series episodes so autoplay can be tested quickly (films keep the 24-second clips).
+
 ### Customization
 
 - **Settings → Customization → Home layout, posters & sections**
@@ -88,6 +97,7 @@ The app ships empty by design — after installing, create an account, then add 
 - **Settings → Playback**
   - Auto-play best source (on/off).
   - Fast start: try the top two sources at once (on/off).
+  - Autoplay next episode (on/off, default on): 8-second Up next countdown and automatic switch for series.
   - Preferred quality: Best available / Up to 1080p / Up to 720p. Higher-quality sources above the cap get a large auto-pick penalty but remain selectable manually in Sources.
   - Allow CAM/TS rips (off by default; when off they appear greyed out as unsupported with a clear reason).
 
@@ -175,7 +185,7 @@ On first launch: **Create your account** → onboarding → **Add your first sou
 
 ```bash
 flutter analyze     # clean
-flutter test        # 43 unit tests: addon manifest parsing, URL normalization, stream ranking + preference filters, subtitles, M3U parser + EPG header, XMLTV parser/timezones/guide lookups, Xtream URL/API/stream builders, sync key derivation + AES-GCM encryption/tamper/wrong-key, sync client (pull/push/delete/401/404), account hashing/sign-in, settings round-trip
+flutter test        # 44 unit tests: addon manifest parsing, URL normalization, stream ranking + preference filters, subtitles, M3U parser + EPG header, XMLTV parser/timezones/guide lookups, Xtream URL/API/stream builders, sync key derivation + AES-GCM encryption/tamper/wrong-key, sync client (pull/push/delete/401/404), account hashing/sign-in, settings round-trip incl. autoplayNext defaults
 ```
 
 ### 4. iOS Simulator build
@@ -191,11 +201,12 @@ xcrun simctl launch booted app.vela.vela
 
 ### 5. End-to-end integration tests
 
-Requires the test addon server running. Three app-flow integration tests run:
+Requires the test addon server running. Four app-flow integration tests run:
 
 1. **First-run addon flow** (cleared preferences): Create account (login gate before onboarding) → onboarding → add addon with rights confirmation → Home catalogs → movie detail → Play (auto-pick + fast-start) → player initialized → Subtitles → English SRT loaded.
 2. **Live TV + EPG flow**: seeded signed-in account → Live TV tab → Add M3U playlist (`/playlist.m3u` on the test server) with rights confirmation → 6 channels load with groups → EPG auto-detected from the playlist header → `Now · …` / `Next · …` appear → favourite a channel and verify the Favourites filter → open the **TV guide** timeline and verify it renders → back to channel list → play a channel → HLS stream initializes in the live player (`LIVE` strip present).
 3. **Xtream flow**: signed-in account → Live TV → Add Xtream account (`http://<server>`, username `demo`, password `secret` on the dev test server) with rights confirmation → verification + 6 channels load (`6 channels · 1 account`) → EPG arrives via `xmltv.php` (`Now · …` / `Next · …`) → play a channel → stream initializes via the Xtream `/live/...m3u8` URL (`LIVE` strip present).
+4. **Autoplay-next flow**: seeded addon → Search "Vela Test Show" → series detail waits for episodes → Play episode 1 (4s test clip) → **UP NEXT** card appears with S01E02 and a countdown → with no taps, the player switches itself to episode 2 (S01E02 title replaces the card).
 
 ```bash
 # iOS Simulator
@@ -207,7 +218,7 @@ flutter test integration_test/app_test.dart -d emulator-5554 \
   --dart-define=VELA_TEST_ADDON=http://10.0.2.2:8899
 ```
 
-Last run: **All tests passed (3/3)** on both (iOS Simulator ~21s, Android emulator ~34s).
+Last run: **All tests passed (4/4)** on both (iOS Simulator ~38s incl. build/startup, Android emulator ~54s).
 
 Encrypted sync integration tests (separate file, 3 tests: device A enables sync & uploads then changes a setting which is auto-pushed without pressing Sync now; device B with fresh prefs + same email/passphrase restores data/settings and addon catalogs; wrong passphrase is rejected). Start a fresh sync server first:
 

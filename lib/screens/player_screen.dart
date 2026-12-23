@@ -10,6 +10,7 @@ import '../models/models.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/source_picker_sheet.dart';
 
 class PlayerScreen extends StatefulWidget {
   const PlayerScreen({
@@ -20,6 +21,8 @@ class PlayerScreen extends StatefulWidget {
     required this.displayTitle,
     this.preCandidates,
     this.isLive = false,
+    this.queue,
+    this.queueIndex = 0,
   });
 
   /// Item used to store watch progress. For an episode its id is the episode stream id.
@@ -34,6 +37,10 @@ class PlayerScreen extends StatefulWidget {
   /// Live TV channels never resume, never save watch progress, and show a LIVE strip.
   final bool isLive;
 
+  /// Optional ordered episode queue (series) used for Up next / autoplay.
+  final List<PlaybackTarget>? queue;
+  final int queueIndex;
+
   @override
   State<PlayerScreen> createState() => _PlayerScreenState();
 }
@@ -45,11 +52,23 @@ class _PlayerScreenState extends State<PlayerScreen> {
   VideoPlayerController? _controller;
   StreamCandidate? _winner;
 
+  late MediaItem _item;
+  late String _type;
+  late String _streamId;
+  late String _displayTitle;
+  List<StreamCandidate>? _manualCandidates;
+  int _queueIndex = 0;
+
   _Phase _phase = _Phase.loading;
   String? _error;
   List<StreamCandidate> _allCandidates = const [];
 
   bool _disposed = false;
+  bool _switching = false;
+  bool _endHandled = false;
+  PlaybackTarget? _upNextTarget;
+  int _upNextSeconds = 0;
+  Timer? _upNextTimer;
 
   // Controls
   bool _showControls = true;
@@ -74,9 +93,15 @@ class _PlayerScreenState extends State<PlayerScreen> {
   void initState() {
     super.initState();
     _state = context.read<AppState>();
+    _item = widget.item;
+    _type = widget.type;
+    _streamId = widget.streamId;
+    _displayTitle = widget.displayTitle;
+    _manualCandidates = widget.preCandidates;
+    _queueIndex = widget.queueIndex;
     SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-    _start();
+    _start(manualCandidates: _manualCandidates);
   }
 
   @override
@@ -85,6 +110,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _saveProgress();
     _hideTimer?.cancel();
     _resumeTimer?.cancel();
+    _upNextTimer?.cancel();
     for (final c in _controllers.toList()) {
       _disposeQuietly(c);
     }
@@ -99,18 +125,25 @@ class _PlayerScreenState extends State<PlayerScreen> {
     unawaited(controller.dispose().catchError((_) {}));
   }
 
-  Future<void> _start() async {
-    setState(() {
-      _phase = _Phase.loading;
-      _error = null;
-    });
+  Future<void> _start({List<StreamCandidate>? manualCandidates}) async {
+    _upNextTimer?.cancel();
+    _upNextTimer = null;
+    _endHandled = false;
+    if (mounted) {
+      setState(() {
+        _phase = _Phase.loading;
+        _error = null;
+        _upNextTarget = null;
+        _upNextSeconds = 0;
+      });
+    }
 
     List<StreamCandidate> candidates;
-    if (widget.preCandidates != null) {
-      candidates = widget.preCandidates!;
+    if (manualCandidates != null) {
+      candidates = manualCandidates;
     } else {
       try {
-        candidates = await _state.fetchStreams(widget.type, widget.streamId);
+        candidates = await _state.fetchStreams(_type, _streamId);
       } catch (_) {
         candidates = const [];
       }
@@ -123,7 +156,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       return;
     }
 
-    final fastStart = widget.preCandidates == null && _state.settings.fastStart;
+    final fastStart = manualCandidates == null && _state.settings.fastStart;
     final batchSize = fastStart ? 2 : 1;
     var index = 0;
     while (index < playable.length && mounted && !_disposed) {
@@ -184,7 +217,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final controller = result.controller;
     _controller = controller;
     _winner = result.candidate;
-    final saved = widget.isLive ? null : _state.progressFor(widget.item.key);
+    final saved = widget.isLive ? null : _state.progressFor(_item.key);
     int? resumeMs;
     if (saved != null && saved.positionMs > 3000 && saved.durationMs > 0 && saved.positionMs < saved.durationMs * 0.96) {
       resumeMs = saved.positionMs;
@@ -225,6 +258,17 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _positionMs = value.position.inMilliseconds;
     _durationMs = value.duration.inMilliseconds;
 
+    if (!_switching && _phase == _Phase.ready && _durationMs > 0) {
+      final nearEnd = _positionMs >= _durationMs - 400 && (!value.isPlaying || value.isCompleted);
+      if (!_endHandled && nearEnd) {
+        _endHandled = true;
+        _handlePlaybackEnded();
+      } else if (_endHandled && value.isPlaying && _positionMs < _durationMs - 1200) {
+        _endHandled = false;
+        _dismissUpNext();
+      }
+    }
+
     final cue = _cues.isEmpty ? null : activeCueAt(_cues, _positionMs);
     final newCueText = cue?.text;
     var shouldRebuild = false;
@@ -246,6 +290,114 @@ class _PlayerScreenState extends State<PlayerScreen> {
     if (shouldRebuild) setState(() {});
   }
 
+  void _handlePlaybackEnded() {
+    _saveProgress();
+    final queue = widget.queue;
+    final next = (queue != null && _queueIndex + 1 < queue.length) ? queue[_queueIndex + 1] : null;
+    if (next == null) return;
+    final auto = _state.settings.autoplayNext && _state.settings.autoPickBestSource;
+    _upNextTimer?.cancel();
+    if (!mounted) return;
+    setState(() {
+      _upNextTarget = next;
+      _upNextSeconds = auto ? 8 : 0;
+    });
+    if (auto) {
+      _upNextTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+        if (!mounted || _upNextTarget == null) {
+          timer.cancel();
+          return;
+        }
+        if (_upNextSeconds <= 1) {
+          timer.cancel();
+          _playNext();
+        } else {
+          setState(() => _upNextSeconds--);
+        }
+      });
+    }
+  }
+
+  void _dismissUpNext() {
+    _upNextTimer?.cancel();
+    _upNextTimer = null;
+    if (mounted && _upNextTarget != null) {
+      setState(() {
+        _upNextTarget = null;
+        _upNextSeconds = 0;
+      });
+    }
+  }
+
+  Future<void> _playNext() async {
+    if (_switching) return;
+    final queue = widget.queue;
+    final next = _upNextTarget ?? ((queue != null && _queueIndex + 1 < queue.length) ? queue[_queueIndex + 1] : null);
+    if (next == null) return;
+    if (!_state.settings.autoPickBestSource) {
+      _upNextTimer?.cancel();
+      final picked = await showSourcePickerSheet(
+        context,
+        item: next.item,
+        streamId: next.streamId,
+        title: next.displayTitle,
+      );
+      if (picked == null || !mounted) return;
+      await _switchToNext(next, manualCandidates: [picked]);
+    } else {
+      await _switchToNext(next);
+    }
+  }
+
+  Future<void> _switchToNext(PlaybackTarget next, {List<StreamCandidate>? manualCandidates}) async {
+    if (_switching) return;
+    _switching = true;
+    _upNextTimer?.cancel();
+    _hideTimer?.cancel();
+    _resumeTimer?.cancel();
+    _saveProgress();
+    final oldController = _controller;
+    _controller = null;
+    if (oldController != null) {
+      oldController.removeListener(_onTick);
+      try {
+        await oldController.dispose();
+      } catch (_) {}
+    }
+    for (final c in _controllers.toList()) {
+      _disposeQuietly(c);
+    }
+    _controllers.clear();
+    if (!mounted) {
+      _switching = false;
+      return;
+    }
+    setState(() {
+      _queueIndex = _queueIndex + 1;
+      _item = next.item;
+      _type = next.item.type;
+      _streamId = next.streamId;
+      _displayTitle = next.displayTitle;
+      _manualCandidates = manualCandidates;
+      _winner = null;
+      _error = null;
+      _phase = _Phase.loading;
+      _cues = const [];
+      _subtitleLang = null;
+      _subtitleAddon = null;
+      _visibleCueText = null;
+      _endHandled = false;
+      _upNextTarget = null;
+      _upNextSeconds = 0;
+      _positionMs = 0;
+      _durationMs = 0;
+      _showResumeHint = false;
+      _showControls = true;
+    });
+    await _start(manualCandidates: manualCandidates);
+    _switching = false;
+  }
+
   void _saveProgress() {
     if (widget.isLive) return;
     final controller = _controller;
@@ -253,7 +405,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final duration = controller.value.duration.inMilliseconds;
     if (duration <= 0) return;
     final position = controller.value.position.inMilliseconds;
-    unawaited(_state.recordProgress(widget.item, position, duration));
+    unawaited(_state.recordProgress(_item, position, duration));
   }
 
   void _scheduleHide() {
@@ -305,7 +457,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   Future<void> _openSubtitles() async {
     _wakeControls();
-    final future = _state.fetchSubtitles(widget.type, widget.streamId);
+    final future = _state.fetchSubtitles(_type, _streamId);
     await showModalBottomSheet<void>(
       context: context,
       useSafeArea: true,
@@ -362,6 +514,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
         children: [
           if (_phase == _Phase.ready && _controller != null) _buildVideo() else _buildStatus(),
           if (_phase == _Phase.ready) _buildOverlay(),
+          if (_phase == _Phase.ready && _upNextTarget != null) _buildUpNextOverlay(),
         ],
       ),
     );
@@ -397,7 +550,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
               ),
               const SizedBox(height: 6),
               Text(
-                widget.displayTitle,
+                _displayTitle,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
@@ -442,7 +595,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                         }
                         _controllers.clear();
                         _controller = null;
-                        _start();
+                        _start(manualCandidates: _manualCandidates);
                       },
                     ),
                   ],
@@ -457,6 +610,78 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   ),
                 ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildUpNextOverlay() {
+    final next = _upNextTarget!;
+    final auto = _upNextSeconds > 0;
+    final hint = auto
+        ? 'Playing automatically in ${_upNextSeconds}s'
+        : (!_state.settings.autoplayNext
+            ? 'Autoplay next episode is off'
+            : (_state.settings.autoPickBestSource ? 'Ready for the next episode' : 'Pick a source to continue'));
+    return Positioned(
+      left: 16,
+      right: 16,
+      bottom: 96,
+      child: SafeArea(
+        top: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 540),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(16, 11, 10, 11),
+              decoration: BoxDecoration(
+                color: const Color(0xF21B1D27),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.5), blurRadius: 24, offset: const Offset(0, 8))],
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text(
+                          'UP NEXT',
+                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.4, color: Color(0xFFFFB597)),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          next.displayTitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: -0.2),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          hint,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 11.5, color: VelaColors.muted),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  GhostButton(label: 'Cancel', height: 38, onTap: _dismissUpNext),
+                  const SizedBox(width: 8),
+                  GhostButton(
+                    label: auto ? 'Play now' : 'Play next',
+                    icon: Icons.play_arrow_rounded,
+                    filled: true,
+                    height: 38,
+                    onTap: _playNext,
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -578,7 +803,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Text(
-                                    widget.displayTitle,
+                                    _displayTitle,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, letterSpacing: -0.2),

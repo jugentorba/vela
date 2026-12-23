@@ -1310,6 +1310,13 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     _markSyncDirty();
   }
 
+  Future<void> setAutoplayNext(bool value) async {
+    settings = settings.copyWith(autoplayNext: value);
+    await _storage.saveSettings(settings);
+    notifyListeners();
+    _markSyncDirty();
+  }
+
   Future<void> setShowHeroSpotlight(bool value) async {
     settings = settings.copyWith(showHeroSpotlight: value);
     await _storage.saveSettings(settings);

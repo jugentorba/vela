@@ -84,7 +84,7 @@ class _DetailScreenState extends State<DetailScreen> {
     return videos.first;
   }
 
-  _PlayTarget _targetFor(MediaMeta meta, {MediaVideo? video}) {
+  PlaybackTarget _targetFor(MediaMeta meta, {MediaVideo? video}) {
     if (meta.isSeries) {
       final chosen = video ?? _nextVideo(meta);
       if (chosen != null) {
@@ -97,7 +97,7 @@ class _DetailScreenState extends State<DetailScreen> {
           if (chosen.title.isNotEmpty && chosen.title != meta.name) chosen.title,
         ];
         final displayTitle = parts.join(' · ');
-        return _PlayTarget(
+        return PlaybackTarget(
           streamId: streamId,
           displayTitle: displayTitle,
           item: MediaItem(
@@ -111,18 +111,32 @@ class _DetailScreenState extends State<DetailScreen> {
         );
       }
     }
-    return _PlayTarget(
+    return PlaybackTarget(
       streamId: meta.id,
       displayTitle: meta.name,
       item: _asItem(meta),
     );
   }
 
-  Future<void> _play(MediaMeta meta, {MediaVideo? video}) async {
+  List<PlaybackTarget> _queueFor(MediaMeta meta) {
+    if (!meta.isSeries) return const [];
+    return [for (final v in _sortedVideos(meta)) _targetFor(meta, video: v)];
+  }
+
+  (PlaybackTarget, List<PlaybackTarget>, int) _playContext(MediaMeta meta, {MediaVideo? video}) {
+    final queue = _queueFor(meta);
     final target = _targetFor(meta, video: video);
+    if (queue.isEmpty) return (target, queue, 0);
+    var index = queue.indexWhere((t) => t.streamId == target.streamId);
+    if (index < 0) index = 0;
+    return (target, queue, index);
+  }
+
+  Future<void> _play(MediaMeta meta, {MediaVideo? video}) async {
+    final (target, queue, index) = _playContext(meta, video: video);
     final state = context.read<AppState>();
     if (!state.settings.autoPickBestSource) {
-      await _chooseSourceFor(target);
+      await _chooseSourceFor(target, queue: queue, queueIndex: index);
       return;
     }
     if (!mounted) return;
@@ -132,11 +146,13 @@ class _DetailScreenState extends State<DetailScreen> {
         type: target.item.type,
         streamId: target.streamId,
         displayTitle: target.displayTitle,
+        queue: queue.isEmpty ? null : queue,
+        queueIndex: index,
       ),
     ));
   }
 
-  Future<void> _chooseSourceFor(_PlayTarget target) async {
+  Future<void> _chooseSourceFor(PlaybackTarget target, {required List<PlaybackTarget> queue, required int queueIndex}) async {
     final picked = await showSourcePickerSheet(
       context,
       item: target.item,
@@ -150,13 +166,16 @@ class _DetailScreenState extends State<DetailScreen> {
         type: target.item.type,
         streamId: target.streamId,
         displayTitle: target.displayTitle,
+        queue: queue.isEmpty ? null : queue,
+        queueIndex: queueIndex,
         preCandidates: [picked],
       ),
     ));
   }
 
   Future<void> _chooseSource(MediaMeta meta, {MediaVideo? video}) async {
-    await _chooseSourceFor(_targetFor(meta, video: video));
+    final (target, queue, index) = _playContext(meta, video: video);
+    await _chooseSourceFor(target, queue: queue, queueIndex: index);
   }
 
   @override
@@ -170,6 +189,9 @@ class _DetailScreenState extends State<DetailScreen> {
           final meta = snapshot.data ?? MediaMeta.fromItem(widget.item);
           final inLibrary = state.isInLibrary(meta.key);
           final videos = meta.isSeries ? _sortedVideos(meta) : const <MediaVideo>[];
+          // Wait for the episode list before starting a series so Play targets
+          // the first episode rather than the series id itself.
+          final metaLoading = meta.isSeries && videos.isEmpty && snapshot.connectionState != ConnectionState.done;
 
           return SingleChildScrollView(
             padding: const EdgeInsets.only(bottom: 56),
@@ -271,7 +293,7 @@ class _DetailScreenState extends State<DetailScreen> {
                             icon: Icons.play_arrow_rounded,
                             filled: true,
                             height: 50,
-                            onTap: () => _play(meta),
+                            onTap: metaLoading ? null : () => _play(meta),
                           ),
                           const SizedBox(width: 10),
                           GhostButton(
@@ -378,14 +400,6 @@ class _DetailScreenState extends State<DetailScreen> {
     }
     return widgets;
   }
-}
-
-class _PlayTarget {
-  final String streamId;
-  final String displayTitle;
-  final MediaItem item;
-
-  const _PlayTarget({required this.streamId, required this.displayTitle, required this.item});
 }
 
 class _MetaRow extends StatelessWidget {

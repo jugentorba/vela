@@ -530,6 +530,12 @@ class SettingsScreen extends StatelessWidget {
                   value: state.settings.fastStart,
                   onChanged: (v) => state.setFastStart(v),
                 ),
+                _SwitchRow(
+                  title: 'Autoplay next episode',
+                  subtitle: 'When an episode ends, show an Up next card and start the next episode automatically after an 8-second countdown.',
+                  value: state.settings.autoplayNext,
+                  onChanged: (v) => state.setAutoplayNext(v),
+                ),
                 _QualityBlock(
                   value: state.settings.preferredQuality,
                   onChanged: (v) => state.setPreferredQuality(v),
@@ -591,7 +597,7 @@ class SettingsScreen extends StatelessWidget {
                           children: [
                             const Text('Vela', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                             const SizedBox(height: 2),
-                            const Text('Version 1.5.1 (M6.1)', style: TextStyle(fontSize: 12, color: VelaColors.muted)),
+                            const Text('Version 1.6.0 (M7)', style: TextStyle(fontSize: 12, color: VelaColors.muted)),
                             const SizedBox(height: 8),
                             Text(
                               'A neutral media hub for your own sources. Nothing is preloaded and no content is hosted or provided.',
@@ -609,7 +615,7 @@ class SettingsScreen extends StatelessWidget {
                   onTap: () => showLicensePage(
                     context: context,
                     applicationName: 'Vela',
-                    applicationVersion: '1.5.1',
+                    applicationVersion: '1.6.0',
                     applicationLegalese: 'Vela is a neutral media player. It ships with no content or addons.',
                   ),
                 ),
