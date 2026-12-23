@@ -374,4 +374,82 @@ void main() {
     expect(state.library, isEmpty);
     expect(find.descendant(of: find.byKey(const Key('home-avatar')).first, matching: find.text('M')), findsOneWidget);
   });
+
+  testWidgets('profile PIN: lock Kids, wrong PIN rejected, right PIN switches, lock screen on relaunch', (tester) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    final accounts = AccountStore(prefs, iterations: 25);
+    await accounts.createAccount(email: 'pin-tester@example.com', name: 'Avery', password: 'password123');
+    await prefs.setBool('vela.onboarded.v1', true);
+
+    app.main();
+    await tester.pump();
+    await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 25));
+
+    final state = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
+    final kids = await state.addProfile('Kids');
+    expect(kids, isNotNull);
+    await tester.pump(const Duration(milliseconds: 400));
+    // Go back to Main so switching to Kids will cross the lock.
+    expect(await state.switchProfile(Profile.defaultId), isTrue);
+    await tester.pump(const Duration(milliseconds: 400));
+
+    // Avatar -> Profiles -> lock icon on Kids.
+    await tester.tap(find.byKey(const Key('home-avatar')).first);
+    await _pumpUntil(tester, find.text('New profile'), timeout: const Duration(seconds: 10));
+    await tester.tap(find.byKey(ValueKey('pin-profile-${kids!.id}')));
+    await _pumpUntil(tester, find.text('Set profile PIN'), timeout: const Duration(seconds: 10));
+    await tester.enterText(find.byKey(const Key('profile-pin-new')), '2468');
+    await tester.enterText(find.byKey(const Key('profile-pin-confirm')), '2468');
+    await tester.tap(find.byKey(const Key('profile-pin-save')));
+    final pinSaved = DateTime.now().add(const Duration(seconds: 10));
+    while (DateTime.now().isBefore(pinSaved) && find.byKey(const Key('profile-pin-save')).evaluate().isNotEmpty) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.byKey(const Key('profile-pin-save')), findsNothing);
+    final lockedKids = state.profiles.firstWhere((p) => p.id == kids.id);
+    expect(lockedKids.hasPin, isTrue);
+    expect(prefs.getString('vela.profiles.v1'), contains('"pinHash"'));
+    expect(prefs.getString('vela.profiles.v1'), isNot(contains('2468')));
+
+    // Tapping the locked Kids tile asks for the PIN.
+    await tester.tap(find.byKey(ValueKey('profile-tile-${kids.id}')));
+    await _pumpUntil(tester, find.byKey(const Key('profile-pin-verify-input')), timeout: const Duration(seconds: 10));
+    expect(find.text('Enter PIN'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('profile-pin-verify-input')), '0000');
+    await tester.tap(find.byKey(const Key('profile-pin-verify-button')));
+    await _pumpUntil(tester, find.text('Wrong PIN. Try again.'), timeout: const Duration(seconds: 10));
+    expect(state.activeProfileId, Profile.defaultId);
+
+    // Correct PIN switches to Kids and returns Home with the K avatar.
+    await tester.enterText(find.byKey(const Key('profile-pin-verify-input')), '2468');
+    await tester.tap(find.byKey(const Key('profile-pin-verify-button')));
+    await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 15));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(state.activeProfileId, kids.id);
+    expect(state.activeProfile.name, 'Kids');
+    expect(state.isActiveProfileLocked, isFalse);
+    expect(find.descendant(of: find.byKey(const Key('home-avatar')).first, matching: find.text('K')), findsOneWidget);
+
+    // Relaunch the app: the active profile (Kids) is locked until the PIN is entered.
+    await app.main();
+    await tester.pump();
+    await _pumpUntil(tester, find.byKey(const Key('lock-pin-input')), timeout: const Duration(seconds: 25));
+    expect(find.text('This profile is locked'), findsOneWidget);
+    expect(find.text('Your shelf is empty'), findsNothing);
+
+    // Wrong PIN stays on the lock screen.
+    await tester.enterText(find.byKey(const Key('lock-pin-input')), '1111');
+    await tester.tap(find.byKey(const Key('lock-unlock-button')));
+    await _pumpUntil(tester, find.text('Wrong PIN. Try again.'), timeout: const Duration(seconds: 10));
+    expect(find.byKey(const Key('lock-pin-input')), findsOneWidget);
+
+    // Correct PIN unlocks and shows the app again.
+    await tester.enterText(find.byKey(const Key('lock-pin-input')), '2468');
+    await tester.tap(find.byKey(const Key('lock-unlock-button')));
+    await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 15));
+    final relaunched = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
+    expect(relaunched.activeProfile.name, 'Kids');
+    expect(relaunched.isActiveProfileLocked, isFalse);
+  });
 }

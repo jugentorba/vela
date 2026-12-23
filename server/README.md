@@ -75,7 +75,9 @@ Limits: body ≤ 4 MB, encrypted blob ≤ 3.5 MB.
 
 The encrypted payload is JSON `{version: 2, data: {...}}`: shared sources (addons,
 M3U playlists, Xtream accounts, onboarding), the list of viewer profiles
-(`profiles`: id/name/createdAt) and `profilesData` keyed by profile id — each with
+(`profiles`: id/name/createdAt plus optional `pinSalt`/`pinHash` when a profile
+has a 4-digit PIN; the PIN itself is never stored or sent) and `profilesData`
+keyed by profile id — each with
 its own `library`, `progress`, `settings` and `channelFavorites`. The active
 profile selection stays local to each device and is not synced. Legacy version 1
 single-profile snapshots are still accepted and applied to the default "Main"

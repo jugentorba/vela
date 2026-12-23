@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:vela/core/profile_pin.dart';
 import 'package:vela/data/account_store.dart';
 import 'package:vela/data/storage.dart';
 import 'package:vela/models/models.dart';
@@ -159,6 +160,97 @@ void main() {
       expect(reopened.profiles.length, 1);
       expect(await reopened.addProfile('   '), isNull);
       expect(reopened.profiles.length, 1);
+
+      state.dispose();
+      reopened.dispose();
+    });
+  });
+
+  group('profile PIN', () {
+    test('validates 4-digit PINs and hashes with a per-salt PBKDF2 hash', () async {
+      expect(isValidProfilePin('1234'), isTrue);
+      expect(isValidProfilePin('0000'), isTrue);
+      expect(isValidProfilePin('123'), isFalse);
+      expect(isValidProfilePin('12345'), isFalse);
+      expect(isValidProfilePin('12a4'), isFalse);
+      expect(isValidProfilePin(' 1234'), isFalse);
+
+      final saltA = generateProfilePinSalt();
+      final saltB = generateProfilePinSalt();
+      expect(saltA, isNot(saltB));
+      final hashA = await hashProfilePin('2468', saltA);
+      expect(hashA, isNot(contains('2468')));
+      expect(await hashProfilePin('2468', saltA), hashA);
+      expect(await hashProfilePin('2468', saltB), isNot(hashA));
+      expect(await verifyProfilePin('2468', salt: saltA, hash: hashA), isTrue);
+      expect(await verifyProfilePin('1357', salt: saltA, hash: hashA), isFalse);
+      expect(await verifyProfilePin('2468', salt: '', hash: hashA), isFalse);
+      expect(await verifyProfilePin('2468', salt: saltA, hash: ''), isFalse);
+      expect(await verifyProfilePin('12', salt: saltA, hash: hashA), isFalse);
+    });
+
+    test('Profile with a PIN round-trips through JSON and clears the PIN with empty strings', () async {
+      final salt = generateProfilePinSalt();
+      final hash = await hashProfilePin('2468', salt);
+      final locked = Profile(id: 'kids', name: 'Kids', createdAt: 5, pinSalt: salt, pinHash: hash);
+      expect(locked.hasPin, isTrue);
+      final parsed = Profile.fromJson(locked.toJson());
+      expect(parsed.hasPin, isTrue);
+      expect(parsed.pinSalt, salt);
+      expect(parsed.pinHash, hash);
+      final renamed = parsed.copyWith(name: 'Little Ones');
+      expect(renamed.name, 'Little Ones');
+      expect(renamed.pinHash, hash);
+      final unlocked = parsed.copyWith(pinSalt: '', pinHash: '');
+      expect(unlocked.hasPin, isFalse);
+      expect(unlocked.toJson().containsKey('pinHash'), isFalse);
+      expect(const Profile(id: 'main', name: 'Main', createdAt: 0).hasPin, isFalse);
+    });
+
+    test('AppState requires the PIN to switch into a locked profile and to change/remove it', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final accounts = AccountStore(prefs, iterations: 25);
+      await accounts.createAccount(email: 'pin@example.com', name: 'Tester', password: 'password123');
+      final state = AppState(Storage(prefs), accounts);
+      await state.init();
+
+      final kids = await state.addProfile('Kids');
+      expect(kids, isNotNull);
+      expect(await state.setProfilePin(kids!.id, '12'), isFalse);
+      expect(await state.setProfilePin('missing', '1234'), isFalse);
+      expect(await state.setProfilePin(kids.id, '2468'), isTrue);
+      expect(state.profiles.firstWhere((p) => p.id == kids.id).hasPin, isTrue);
+      expect(state.profiles.firstWhere((p) => p.id == kids.id).pinHash.contains('2468'), isFalse);
+
+      // Switch to Main (no PIN), then try to come back to locked Kids.
+      expect(await state.switchProfile(Profile.defaultId), isTrue);
+      expect(state.activeProfileId, Profile.defaultId);
+      expect(await state.switchProfile(kids.id), isFalse);
+      expect(state.activeProfileId, Profile.defaultId);
+      expect(await state.switchProfile(kids.id, pin: '0000'), isFalse);
+      expect(state.activeProfileId, Profile.defaultId);
+      expect(await state.switchProfile(kids.id, pin: '2468'), isTrue);
+      expect(state.activeProfileId, kids.id);
+
+      // A locked active profile starts locked after a relaunch until unlocked.
+      final reopened = AppState(Storage(await SharedPreferences.getInstance()), accounts);
+      await reopened.init();
+      expect(reopened.activeProfileId, kids.id);
+      expect(reopened.isActiveProfileLocked, isTrue);
+      expect(await reopened.unlockProfile('1111'), isFalse);
+      expect(reopened.isActiveProfileLocked, isTrue);
+      expect(await reopened.unlockProfile('2468'), isTrue);
+      expect(reopened.isActiveProfileLocked, isFalse);
+
+      // Changing or removing the PIN requires the current PIN.
+      expect(await reopened.setProfilePin(kids.id, '9999'), isFalse);
+      expect(await reopened.setProfilePin(kids.id, '9999', currentPin: '0000'), isFalse);
+      expect(await reopened.setProfilePin(kids.id, '9999', currentPin: '2468'), isTrue);
+      expect(await reopened.removeProfilePin(kids.id, currentPin: '2468'), isFalse);
+      expect(await reopened.removeProfilePin(kids.id, currentPin: '9999'), isTrue);
+      expect(reopened.profiles.firstWhere((p) => p.id == kids.id).hasPin, isFalse);
+      expect(reopened.isActiveProfileLocked, isFalse);
 
       state.dispose();
       reopened.dispose();

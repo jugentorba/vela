@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 
 import '../core/addon_client.dart';
 import '../core/m3u.dart';
+import '../core/profile_pin.dart';
 import '../core/xmltv.dart';
 import '../core/xtream_client.dart';
 import '../core/stream_ranker.dart';
@@ -44,6 +45,11 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     return profiles.isNotEmpty ? profiles.first : const Profile(id: Profile.defaultId, name: 'Main', createdAt: 0);
   }
   bool get hasMultipleProfiles => profiles.length > 1;
+
+  /// Session-only unlock flag for the active profile. A PIN-locked profile
+  /// starts locked on app launch / restore until its PIN is verified.
+  bool profileUnlocked = true;
+  bool get isActiveProfileLocked => activeProfile.hasPin && !profileUnlocked;
   bool get hasLocalAccount => _accounts.hasAccount;
   String? get knownAccountEmail => _accounts.knownEmail;
 
@@ -116,6 +122,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     }
     final savedProfileId = _storage.loadActiveProfileId();
     activeProfileId = profiles.any((p) => p.id == savedProfileId) ? savedProfileId! : profiles.first.id;
+    profileUnlocked = !activeProfile.hasPin;
     _library = _storage.loadLibrary(profileId: activeProfileId);
     _progress = _storage.loadProgress(profileId: activeProfileId);
     settings = _storage.loadSettings(profileId: activeProfileId);
@@ -145,6 +152,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     onboarded = false;
     profiles = [];
     activeProfileId = Profile.defaultId;
+    profileUnlocked = true;
     addons = [];
     manifests.clear();
     addonErrors.clear();
@@ -256,12 +264,93 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Switches the active viewer profile and reloads its library, progress,
   /// channel favourites and settings. Sources stay shared across profiles.
-  Future<void> switchProfile(String id) async {
-    if (id == activeProfileId || !profiles.any((p) => p.id == id)) return;
+  ///
+  /// Returns false (and changes nothing) when the target profile has a PIN
+  /// and [pin] is missing or wrong. Returns true when the target is active
+  /// after the call.
+  Future<bool> switchProfile(String id, {String? pin}) async {
+    if (id == activeProfileId) return true;
+    Profile? target;
+    for (final p in profiles) {
+      if (p.id == id) {
+        target = p;
+        break;
+      }
+    }
+    if (target == null) return false;
+    if (target.hasPin) {
+      if (pin == null) return false;
+      final ok = await verifyProfilePin(pin, salt: target.pinSalt, hash: target.pinHash);
+      if (!ok) return false;
+    }
     activeProfileId = id;
+    profileUnlocked = true;
     await _storage.saveActiveProfileId(id);
     _loadActiveProfileData();
     notifyListeners();
+    return true;
+  }
+
+  /// Verifies [pin] against the active locked profile and unlocks this
+  /// session. Returns false on a wrong PIN.
+  Future<bool> unlockProfile(String pin) async {
+    final profile = activeProfile;
+    if (!profile.hasPin) {
+      profileUnlocked = true;
+      notifyListeners();
+      return true;
+    }
+    final ok = await verifyProfilePin(pin, salt: profile.pinSalt, hash: profile.pinHash);
+    if (!ok) return false;
+    profileUnlocked = true;
+    notifyListeners();
+    return true;
+  }
+
+  /// Sets a 4-digit PIN on [profileId]. If the profile already has a PIN,
+  /// [currentPin] must match it first. Returns false for invalid input or a
+  /// wrong current PIN.
+  Future<bool> setProfilePin(String profileId, String pin, {String? currentPin}) async {
+    if (!isValidProfilePin(pin)) return false;
+    Profile? target;
+    for (final p in profiles) {
+      if (p.id == profileId) {
+        target = p;
+        break;
+      }
+    }
+    if (target == null) return false;
+    if (target.hasPin) {
+      final ok = currentPin != null && await verifyProfilePin(currentPin, salt: target.pinSalt, hash: target.pinHash);
+      if (!ok) return false;
+    }
+    final salt = generateProfilePinSalt();
+    final hash = await hashProfilePin(pin, salt);
+    profiles = profiles.map((p) => p.id == profileId ? p.copyWith(pinSalt: salt, pinHash: hash) : p).toList();
+    await _storage.saveProfiles(profiles);
+    notifyListeners();
+    _markSyncDirty();
+    return true;
+  }
+
+  /// Removes the PIN from [profileId] after verifying [currentPin].
+  Future<bool> removeProfilePin(String profileId, {required String currentPin}) async {
+    Profile? target;
+    for (final p in profiles) {
+      if (p.id == profileId) {
+        target = p;
+        break;
+      }
+    }
+    if (target == null || !target.hasPin) return false;
+    final ok = await verifyProfilePin(currentPin, salt: target.pinSalt, hash: target.pinHash);
+    if (!ok) return false;
+    profiles = profiles.map((p) => p.id == profileId ? p.copyWith(pinSalt: '', pinHash: '') : p).toList();
+    await _storage.saveProfiles(profiles);
+    if (profileId == activeProfileId) profileUnlocked = true;
+    notifyListeners();
+    _markSyncDirty();
+    return true;
   }
 
   /// Creates a new empty profile and makes it active. Returns null if the
@@ -279,6 +368,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     await _storage.saveProfiles(profiles);
     activeProfileId = id;
     await _storage.saveActiveProfileId(id);
+    profileUnlocked = true;
     // A brand new profile starts with defaults; its storage keys are empty.
     _loadActiveProfileData();
     notifyListeners();
@@ -302,6 +392,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     await _storage.removeProfileData(id);
     if (activeProfileId == id) {
       activeProfileId = profiles.first.id;
+      profileUnlocked = !activeProfile.hasPin;
       await _storage.saveActiveProfileId(activeProfileId);
       _loadActiveProfileData();
     }
@@ -1024,7 +1115,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
         'playlists': playlists.map((p) => p.toJson()).toList(),
         'xtreamAccounts': xtreamAccounts.map((a) => a.toJson()).toList(),
         'onboarded': true,
-        'profiles': profileList.map((p) => {'id': p.id, 'name': p.name, 'createdAt': p.createdAt}).toList(),
+        'profiles': profileList.map((p) => p.toJson()).toList(),
         'profilesData': {
           for (final p in profileList) p.id: _profileDataFor(p.id),
         },
@@ -1153,6 +1244,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
         }
         await _storage.saveProfiles(profiles);
         await _storage.saveActiveProfileId(activeProfileId);
+        profileUnlocked = !activeProfile.hasPin;
         _loadActiveProfileData();
         onboarded = true;
         await _storage.setOnboarded(true);
@@ -1172,6 +1264,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     }
     profiles = [const Profile(id: Profile.defaultId, name: 'Main', createdAt: 0)];
     activeProfileId = Profile.defaultId;
+    profileUnlocked = true;
     await _storage.saveProfiles(profiles);
     await _storage.saveActiveProfileId(activeProfileId);
 

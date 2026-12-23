@@ -6,6 +6,7 @@ import '../theme.dart';
 import 'home_screen.dart';
 import 'library_screen.dart';
 import 'live_tv_screen.dart';
+import 'profile_lock_screen.dart';
 import 'settings_screen.dart';
 
 class RootShell extends StatefulWidget {
@@ -38,6 +39,12 @@ class _RootShellState extends State<RootShell> {
 
   @override
   Widget build(BuildContext context) {
+    final state = context.watch<AppState>();
+    // A PIN-locked profile asks for its PIN before any tab is shown (also on
+    // every app launch/restore until unlocked for this session).
+    if (state.isActiveProfileLocked) {
+      return ProfileLockScreen(profile: state.activeProfile);
+    }
     return Scaffold(
       extendBody: true,
       body: IndexedStack(index: _index, children: _pages),

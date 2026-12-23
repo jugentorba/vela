@@ -118,6 +118,8 @@ void main() {
     final kids = await state.addProfile('Kids');
     expect(kids, isNotNull);
     await state.setAccent('violet');
+    // Also lock the Kids profile with a PIN; the salted hash syncs with the profile.
+    expect(await state.setProfilePin(kids!.id, '2468'), isTrue);
     final pushDeadline = DateTime.now().add(const Duration(seconds: 20));
     while (DateTime.now().isBefore(pushDeadline)) {
       await tester.pump(const Duration(milliseconds: 400));
@@ -128,7 +130,10 @@ void main() {
     expect(state.activeProfile.name, 'Kids');
     expect(state.profiles.length, 2);
     expect(state.settings.accent, 'violet');
-    expect(prefs.getString('vela.settings.v1.${kids!.id}'), contains('"accent":"violet"'));
+    expect(prefs.getString('vela.settings.v1.${kids.id}'), contains('"accent":"violet"'));
+    expect(state.profiles.firstWhere((p) => p.id == kids.id).hasPin, isTrue);
+    expect(prefs.getString('vela.profiles.v1'), contains('"pinHash"'));
+    expect(prefs.getString('vela.profiles.v1'), isNot(contains('2468')));
 
     // Stop this device's runtime timer before the next simulated device starts.
     await state.disableSync();
@@ -182,7 +187,14 @@ void main() {
     expect(stateB.settings.accent, 'ember');
     expect(prefs.getString('vela.profiles.v1'), contains('Kids'));
     final kidsB = stateB.profiles.firstWhere((p) => p.name == 'Kids');
-    await stateB.switchProfile(kidsB.id);
+    // Kids was synced with a PIN: switching needs the right PIN.
+    expect(kidsB.hasPin, isTrue);
+    expect(prefs.getString('vela.profiles.v1'), contains('"pinHash"'));
+    expect(prefs.getString('vela.profiles.v1'), isNot(contains('2468')));
+    expect(await stateB.switchProfile(kidsB.id), isFalse);
+    expect(await stateB.switchProfile(kidsB.id, pin: '0000'), isFalse);
+    expect(stateB.activeProfile.name, 'Main');
+    expect(await stateB.switchProfile(kidsB.id, pin: '2468'), isTrue);
     await tester.pump(const Duration(milliseconds: 400));
     expect(stateB.activeProfile.name, 'Kids');
     expect(stateB.settings.accent, 'violet');

@@ -497,18 +497,46 @@ class Profile {
   final String name;
   final int createdAt;
 
-  const Profile({required this.id, required this.name, required this.createdAt});
+  /// Salted hash of the optional 4-digit profile PIN. Empty when unlocked.
+  final String pinSalt;
+  final String pinHash;
+
+  const Profile({
+    required this.id,
+    required this.name,
+    required this.createdAt,
+    this.pinSalt = '',
+    this.pinHash = '',
+  });
 
   static const defaultId = 'main';
 
-  Profile copyWith({String? name}) => Profile(id: id, name: name ?? this.name, createdAt: createdAt);
+  /// True when the profile asks for a PIN before it can be watched.
+  bool get hasPin => pinHash.isNotEmpty && pinSalt.isNotEmpty;
 
-  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'createdAt': createdAt};
+  /// Pass empty strings to [pinSalt]/[pinHash] to remove the PIN.
+  Profile copyWith({String? name, String? pinSalt, String? pinHash}) => Profile(
+        id: id,
+        name: name ?? this.name,
+        createdAt: createdAt,
+        pinSalt: pinSalt ?? this.pinSalt,
+        pinHash: pinHash ?? this.pinHash,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'createdAt': createdAt,
+        if (hasPin) 'pinSalt': pinSalt,
+        if (hasPin) 'pinHash': pinHash,
+      };
 
   factory Profile.fromJson(Map<String, dynamic> json) => Profile(
         id: (json['id'] ?? '').toString(),
         name: (json['name'] ?? '').toString().trim(),
         createdAt: (json['createdAt'] as num?)?.toInt() ?? 0,
+        pinSalt: (json['pinSalt'] ?? '').toString(),
+        pinHash: (json['pinHash'] ?? '').toString(),
       );
 }
 

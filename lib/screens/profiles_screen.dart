@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../models/models.dart';
@@ -6,16 +7,26 @@ import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 
-/// Viewer profiles: switch who is watching, add profiles, rename or delete.
-/// Sources are shared for the whole account; library, progress, channel
-/// favourites and settings are separate per profile.
+/// Viewer profiles: switch who is watching, add profiles, rename, delete and
+/// optionally lock a profile with a 4-digit PIN. Sources are shared for the
+/// whole account; library, progress, channel favourites and settings are
+/// separate per profile.
 class ProfilesScreen extends StatelessWidget {
   const ProfilesScreen({super.key});
 
-  Future<void> _switchAndClose(BuildContext context, String id) async {
+  Future<void> _openProfile(BuildContext context, Profile profile) async {
     final state = context.read<AppState>();
-    await state.switchProfile(id);
-    if (context.mounted) Navigator.of(context).pop();
+    if (profile.id == state.activeProfileId) return;
+    if (!profile.hasPin) {
+      await state.switchProfile(profile.id);
+      if (context.mounted) Navigator.of(context).pop();
+      return;
+    }
+    final switched = await showDialog<bool>(
+      context: context,
+      builder: (_) => _PinSwitchDialog(profile: profile),
+    );
+    if (switched == true && context.mounted) Navigator.of(context).pop();
   }
 
   Future<void> _add(BuildContext context) async {
@@ -30,6 +41,16 @@ class ProfilesScreen extends StatelessWidget {
     final name = await showProfileNameDialog(context, existing: profile);
     if (name == null || !context.mounted) return;
     await context.read<AppState>().renameProfile(profile.id, name);
+  }
+
+  Future<void> _managePin(BuildContext context, Profile profile) async {
+    final result = await showDialog<String>(
+      context: context,
+      builder: (_) => _PinManageDialog(profile: profile),
+    );
+    if (result != null && context.mounted) {
+      showVelaSnack(context, result == 'removed' ? 'Profile PIN removed' : 'Profile PIN saved');
+    }
   }
 
   Future<void> _delete(BuildContext context, Profile profile) async {
@@ -96,7 +117,8 @@ class ProfilesScreen extends StatelessWidget {
                       profile: profile,
                       active: profile.id == state.activeProfileId,
                       canDelete: profiles.length > 1,
-                      onTap: profile.id == state.activeProfileId ? null : () => _switchAndClose(context, profile.id),
+                      onTap: profile.id == state.activeProfileId ? null : () => _openProfile(context, profile),
+                      onPin: () => _managePin(context, profile),
                       onRename: () => _rename(context, profile),
                       onDelete: () => _delete(context, profile),
                     ),
@@ -112,7 +134,7 @@ class ProfilesScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 14),
                   const Text(
-                    'Tap another profile to switch to it. A new profile starts empty with default settings.',
+                    'Tap another profile to switch to it. A new profile starts empty with default settings. Use the lock icon to require a 4-digit PIN when opening a profile — including after restarting the app.',
                     style: TextStyle(fontSize: 11.5, height: 1.45, color: VelaColors.faint),
                   ),
                 ],
@@ -132,6 +154,7 @@ class _ProfileTile extends StatelessWidget {
     required this.active,
     required this.canDelete,
     required this.onTap,
+    required this.onPin,
     required this.onRename,
     required this.onDelete,
   });
@@ -140,12 +163,14 @@ class _ProfileTile extends StatelessWidget {
   final bool active;
   final bool canDelete;
   final VoidCallback? onTap;
+  final VoidCallback onPin;
   final VoidCallback onRename;
   final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
     final initial = profile.name.trim().isEmpty ? '?' : profile.name.trim().characters.first.toUpperCase();
+    final subtitle = active ? 'Watching now' : (profile.hasPin ? 'Locked · PIN required to switch' : 'Tap to switch');
     return Material(
       color: active ? VelaColors.accent.withValues(alpha: 0.12) : VelaColors.surface,
       shape: RoundedRectangleBorder(
@@ -156,7 +181,7 @@ class _ProfileTile extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
+          padding: const EdgeInsets.fromLTRB(14, 12, 4, 12),
           child: Row(
             children: [
               Container(
@@ -192,7 +217,9 @@ class _ProfileTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      active ? 'Watching now' : 'Tap to switch',
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 11.5,
                         fontWeight: active ? FontWeight.w600 : FontWeight.w400,
@@ -204,9 +231,20 @@ class _ProfileTile extends StatelessWidget {
               ),
               if (active)
                 Padding(
-                  padding: const EdgeInsets.only(right: 4),
+                  padding: const EdgeInsets.only(right: 2),
                   child: Icon(Icons.check_circle_rounded, size: 20, color: VelaColors.accent),
                 ),
+              IconButton(
+                key: ValueKey('pin-profile-${profile.id}'),
+                tooltip: profile.hasPin ? 'Change or remove PIN' : 'Set PIN',
+                visualDensity: VisualDensity.compact,
+                icon: Icon(
+                  profile.hasPin ? Icons.lock_rounded : Icons.lock_open_outlined,
+                  size: 18,
+                  color: profile.hasPin ? VelaColors.accentText : VelaColors.muted,
+                ),
+                onPressed: onPin,
+              ),
               IconButton(
                 key: ValueKey('rename-profile-${profile.id}'),
                 tooltip: 'Rename profile',
@@ -226,6 +264,297 @@ class _ProfileTile extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+Widget _pinField({
+  required Key key,
+  required TextEditingController controller,
+  required String label,
+  bool autofocus = false,
+  ValueChanged<String>? onChanged,
+  ValueChanged<String>? onSubmitted,
+}) {
+  return TextField(
+    key: key,
+    controller: controller,
+    autofocus: autofocus,
+    obscureText: true,
+    keyboardType: TextInputType.number,
+    maxLength: 4,
+    inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)],
+    textAlign: TextAlign.center,
+    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: 8),
+    textInputAction: TextInputAction.done,
+    onChanged: onChanged,
+    onSubmitted: onSubmitted,
+    decoration: InputDecoration(
+      hintText: label,
+      hintStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, letterSpacing: 0, color: VelaColors.muted),
+      counterText: '',
+      filled: true,
+      fillColor: VelaColors.surface2,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: VelaColors.border),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: VelaColors.border),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: VelaColors.accent, width: 1.5),
+      ),
+    ),
+  );
+}
+
+/// Asks for the PIN of a locked profile when switching to it.
+class _PinSwitchDialog extends StatefulWidget {
+  const _PinSwitchDialog({required this.profile});
+
+  final Profile profile;
+
+  @override
+  State<_PinSwitchDialog> createState() => _PinSwitchDialogState();
+}
+
+class _PinSwitchDialogState extends State<_PinSwitchDialog> {
+  final TextEditingController _pin = TextEditingController();
+  String? _error;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _pin.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_busy) return;
+    final pin = _pin.text;
+    if (pin.length != 4) {
+      setState(() => _error = 'Enter the 4-digit PIN.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final ok = await context.read<AppState>().switchProfile(widget.profile.id, pin: pin);
+    if (!mounted) return;
+    if (ok) {
+      Navigator.of(context).pop(true);
+      return;
+    }
+    setState(() {
+      _busy = false;
+      _error = 'Wrong PIN. Try again.';
+      _pin.clear();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: VelaColors.surface,
+      title: const Text('Enter PIN', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            '${widget.profile.name} is locked. Enter its 4-digit PIN to switch.',
+            style: const TextStyle(fontSize: 13, height: 1.45, color: VelaColors.muted),
+          ),
+          const SizedBox(height: 14),
+          _pinField(
+            key: const Key('profile-pin-verify-input'),
+            controller: _pin,
+            label: '4-digit PIN',
+            autofocus: true,
+            onChanged: (_) {
+              if (_error != null) setState(() => _error = null);
+            },
+            onSubmitted: (_) => _submit(),
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: 8),
+            Text(_error!, key: const Key('profile-pin-error'), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFFFF6B6B))),
+          ],
+        ],
+      ),
+      actions: [
+        TextButton(onPressed: _busy ? null : () => Navigator.of(context).pop(false), child: const Text('Cancel')),
+        TextButton(
+          key: const Key('profile-pin-verify-button'),
+          onPressed: _busy ? null : _submit,
+          child: Text(_busy ? 'Checking…' : 'Unlock'),
+        ),
+      ],
+    );
+  }
+}
+
+/// Sets, changes or removes the optional 4-digit PIN of a profile.
+class _PinManageDialog extends StatefulWidget {
+  const _PinManageDialog({required this.profile});
+
+  final Profile profile;
+
+  @override
+  State<_PinManageDialog> createState() => _PinManageDialogState();
+}
+
+class _PinManageDialogState extends State<_PinManageDialog> {
+  final TextEditingController _current = TextEditingController();
+  final TextEditingController _newPin = TextEditingController();
+  final TextEditingController _confirm = TextEditingController();
+  String? _error;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _current.dispose();
+    _newPin.dispose();
+    _confirm.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_busy) return;
+    final hasPin = widget.profile.hasPin;
+    if (hasPin && _current.text.length != 4) {
+      setState(() => _error = 'Enter the current PIN.');
+      return;
+    }
+    if (_newPin.text.length != 4) {
+      setState(() => _error = 'Enter a new 4-digit PIN.');
+      return;
+    }
+    if (_newPin.text != _confirm.text) {
+      setState(() => _error = 'PINs do not match.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final ok = await context.read<AppState>().setProfilePin(
+          widget.profile.id,
+          _newPin.text,
+          currentPin: hasPin ? _current.text : null,
+        );
+    if (!mounted) return;
+    if (ok) {
+      Navigator.of(context).pop('saved');
+      return;
+    }
+    setState(() {
+      _busy = false;
+      _error = 'Wrong current PIN. Try again.';
+      _current.clear();
+    });
+  }
+
+  Future<void> _remove() async {
+    if (_busy) return;
+    if (_current.text.length != 4) {
+      setState(() => _error = 'Enter the current PIN to remove the lock.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final ok = await context.read<AppState>().removeProfilePin(widget.profile.id, currentPin: _current.text);
+    if (!mounted) return;
+    if (ok) {
+      Navigator.of(context).pop('removed');
+      return;
+    }
+    setState(() {
+      _busy = false;
+      _error = 'Wrong current PIN. Try again.';
+      _current.clear();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hasPin = widget.profile.hasPin;
+    return AlertDialog(
+      backgroundColor: VelaColors.surface,
+      title: Text(
+        hasPin ? 'Profile PIN' : 'Set profile PIN',
+        style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
+      ),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              hasPin
+                  ? 'Change the 4-digit PIN for ${widget.profile.name}, or remove the lock. The current PIN is required.'
+                  : 'A 4-digit PIN will be required to open ${widget.profile.name}, including after restarting the app.',
+              style: const TextStyle(fontSize: 13, height: 1.45, color: VelaColors.muted),
+            ),
+            const SizedBox(height: 14),
+            if (hasPin) ...[
+              _pinField(
+                key: const Key('profile-pin-current'),
+                controller: _current,
+                label: 'Current PIN',
+                onChanged: (_) {
+                  if (_error != null) setState(() => _error = null);
+                },
+              ),
+              const SizedBox(height: 10),
+            ],
+            _pinField(
+              key: const Key('profile-pin-new'),
+              controller: _newPin,
+              label: 'New 4-digit PIN',
+              autofocus: !hasPin,
+              onChanged: (_) {
+                if (_error != null) setState(() => _error = null);
+              },
+            ),
+            const SizedBox(height: 10),
+            _pinField(
+              key: const Key('profile-pin-confirm'),
+              controller: _confirm,
+              label: 'Confirm new PIN',
+              onChanged: (_) {
+                if (_error != null) setState(() => _error = null);
+              },
+              onSubmitted: (_) => _save(),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 10),
+              Text(_error!, key: const Key('profile-pin-error'), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFFFF6B6B))),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        if (hasPin)
+          TextButton(
+            key: const Key('profile-pin-remove'),
+            onPressed: _busy ? null : _remove,
+            child: const Text('Remove PIN', style: TextStyle(color: Color(0xFFFF8A8A))),
+          )
+        else
+          TextButton(onPressed: _busy ? null : () => Navigator.of(context).pop(), child: const Text('Cancel')),
+        TextButton(
+          key: const Key('profile-pin-save'),
+          onPressed: _busy ? null : _save,
+          child: Text(_busy ? 'Working…' : 'Save'),
+        ),
+      ],
     );
   }
 }
