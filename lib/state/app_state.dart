@@ -213,6 +213,18 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     _maybeAutoSync();
   }
 
+  /// Device-local account recovery: resets the password when [email] matches
+  /// the account on this device, then signs in with the new password.
+  Future<void> resetPasswordWithEmail({required String email, required String newPassword}) async {
+    account = await _accounts.resetPasswordWithEmail(email: email, newPassword: newPassword);
+    _readLocalUserData();
+    notifyListeners();
+    unawaited(refreshSources());
+    unawaited(refreshPlaylists());
+    unawaited(refreshXtream());
+    _maybeAutoSync();
+  }
+
   Future<void> signOut() async {
     await _accounts.signOut();
     account = null;
@@ -371,6 +383,46 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
     _markSyncDirty();
     return true;
+  }
+
+  /// Moves to the Main profile gate without requiring its PIN. If Main has a
+  /// PIN it stays locked (lock gate); if Main has no PIN it unlocks. Used
+  /// from a non-Main lock gate so a forgotten PIN can be reset from Main.
+  Future<bool> switchToMainForRecovery() async {
+    if (!profiles.any((p) => p.id == Profile.defaultId)) return false;
+    activeProfileId = Profile.defaultId;
+    profileUnlocked = !activeProfile.hasPin;
+    await _storage.saveActiveProfileId(activeProfileId);
+    _loadActiveProfileData();
+    notifyListeners();
+    return true;
+  }
+
+  /// Last-resort recovery on Main's lock gate: proves account ownership with
+  /// the account email on this device, sets a new Vela account password and a
+  /// new 4-digit Main PIN, and unlocks the session.
+  Future<void> recoverMainAccessWithEmail({
+    required String email,
+    required String newAccountPassword,
+    required String newPin,
+  }) async {
+    if (activeProfileId != Profile.defaultId || !activeProfile.hasPin) {
+      throw const AuthException('PIN recovery is only available on the Main lock screen.');
+    }
+    if (!isValidProfilePin(newPin)) {
+      throw const AuthException('Choose a new 4-digit PIN.');
+    }
+    // Validates the email against the stored account and the new password
+    // length; throws AuthException with a friendly message on failure.
+    await _accounts.resetPasswordWithEmail(email: email, newPassword: newAccountPassword);
+    account = _accounts.signedInAccount ?? account;
+    final salt = generateProfilePinSalt();
+    final hash = await hashProfilePin(newPin, salt);
+    profiles = profiles.map((p) => p.id == Profile.defaultId ? p.copyWith(pinSalt: salt, pinHash: hash) : p).toList();
+    await _storage.saveProfiles(profiles);
+    profileUnlocked = true;
+    notifyListeners();
+    _markSyncDirty();
   }
 
   /// Creates a new empty profile and makes it active. Owner-only (Main

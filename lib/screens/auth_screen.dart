@@ -82,6 +82,14 @@ class _AuthScreenState extends State<AuthScreen> {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => LegalScreen(doc: doc)));
   }
 
+  Future<void> _openResetPassword() async {
+    FocusScope.of(context).unfocus();
+    await showDialog<void>(
+      context: context,
+      builder: (_) => _ResetPasswordDialog(initialEmail: _email.text),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final headline = _isCreate ? 'Create your\naccount.' : 'Welcome\nback.';
@@ -201,6 +209,20 @@ class _AuthScreenState extends State<AuthScreen> {
                                   onTap: _busy ? null : _submit,
                                   height: 54,
                                 ),
+                                if (!_isCreate) ...[
+                                  const SizedBox(height: 4),
+                                  Align(
+                                    alignment: Alignment.centerRight,
+                                    child: TextButton(
+                                      key: const Key('forgot-password-button'),
+                                      onPressed: _busy ? null : _openResetPassword,
+                                      child: Text(
+                                        'Forgot password?',
+                                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: VelaColors.accentText),
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ],
                             ),
                           ),
@@ -252,6 +274,176 @@ class _AuthScreenState extends State<AuthScreen> {
         label,
         style: TextStyle(fontSize: 11.5, color: VelaColors.accent2, fontWeight: FontWeight.w600),
       ),
+    );
+  }
+}
+
+
+/// Forgot-password dialog: resets the local account password when the email
+/// matches the account stored on this device, then signs in with the new one.
+class _ResetPasswordDialog extends StatefulWidget {
+  const _ResetPasswordDialog({required this.initialEmail});
+
+  final String initialEmail;
+
+  @override
+  State<_ResetPasswordDialog> createState() => _ResetPasswordDialogState();
+}
+
+class _ResetPasswordDialogState extends State<_ResetPasswordDialog> {
+  late final TextEditingController _email = TextEditingController(text: widget.initialEmail.trim());
+  final TextEditingController _newPassword = TextEditingController();
+  final TextEditingController _confirm = TextEditingController();
+  String? _error;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _newPassword.dispose();
+    _confirm.dispose();
+    super.dispose();
+  }
+
+  void _clearError() {
+    if (_error != null) setState(() => _error = null);
+  }
+
+  Future<void> _submit() async {
+    if (_busy) return;
+    final email = _email.text.trim();
+    final password = _newPassword.text;
+    if (email.isEmpty) {
+      setState(() => _error = 'Enter your account email.');
+      return;
+    }
+    if (password.length < 8) {
+      setState(() => _error = 'Use at least 8 characters for your new password.');
+      return;
+    }
+    if (password != _confirm.text) {
+      setState(() => _error = 'Passwords do not match.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await context.read<AppState>().resetPasswordWithEmail(email: email, newPassword: password);
+      if (!mounted) return;
+      Navigator.of(context).pop();
+    } on AuthException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = e.message;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = 'Something went wrong. Please try again.';
+      });
+    }
+  }
+
+  InputDecoration _decoration({required String hint, IconData? icon}) => InputDecoration(
+        labelText: hint,
+        prefixIcon: icon == null ? null : Icon(icon, size: 19, color: VelaColors.faint),
+        filled: true,
+        fillColor: VelaColors.surface2,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: VelaColors.border),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: VelaColors.border),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: VelaColors.accent, width: 1.5),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: VelaColors.surface,
+      title: const Text('Reset account password', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Enter the email for the account on this device and choose a new password. Recovery is device-local: no email is sent in this version.',
+              style: TextStyle(fontSize: 13, height: 1.45, color: VelaColors.muted),
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              key: const Key('reset-email'),
+              controller: _email,
+              enabled: !_busy,
+              keyboardType: TextInputType.emailAddress,
+              autocorrect: false,
+              enableSuggestions: false,
+              textInputAction: TextInputAction.next,
+              onChanged: (_) => _clearError(),
+              style: const TextStyle(fontSize: 14.5),
+              decoration: _decoration(hint: 'Account email', icon: Icons.alternate_email_rounded),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              key: const Key('reset-new-password'),
+              controller: _newPassword,
+              enabled: !_busy,
+              obscureText: true,
+              textInputAction: TextInputAction.next,
+              onChanged: (_) => _clearError(),
+              style: const TextStyle(fontSize: 14.5),
+              decoration: _decoration(hint: 'New password (8+ characters)', icon: Icons.lock_outline_rounded),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              key: const Key('reset-confirm-password'),
+              controller: _confirm,
+              enabled: !_busy,
+              obscureText: true,
+              textInputAction: TextInputAction.done,
+              onChanged: (_) => _clearError(),
+              onSubmitted: (_) => _submit(),
+              style: const TextStyle(fontSize: 14.5),
+              decoration: _decoration(hint: 'Confirm new password', icon: Icons.lock_outline_rounded),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: const Color(0x1FFF5A5A),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0x33FF5A5A)),
+                ),
+                child: Text(
+                  _error!,
+                  key: const Key('reset-password-error'),
+                  style: const TextStyle(fontSize: 12.5, color: Color(0xFFFF9B9B), height: 1.35),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: _busy ? null : () => Navigator.of(context).pop(), child: const Text('Cancel')),
+        TextButton(
+          key: const Key('reset-password-submit'),
+          onPressed: _busy ? null : _submit,
+          child: Text(_busy ? 'Resetting…' : 'Reset password'),
+        ),
+      ],
     );
   }
 }

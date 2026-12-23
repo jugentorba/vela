@@ -155,6 +155,39 @@ class AccountStore {
 
   Future<void> signOut() => _prefs.remove(_kSession);
 
+  /// Device-local password recovery: resets the account password when [email]
+  /// matches the account stored on this device, then signs it in with the new
+  /// password. Nothing is emailed in this prototype (there is no server yet).
+  Future<LocalAccount> resetPasswordWithEmail({
+    required String email,
+    required String newPassword,
+  }) async {
+    final account = loadAccount();
+    if (account == null) {
+      throw const AuthException('No account exists on this device yet. Create one first.');
+    }
+    final normalized = _normalizeEmail(email);
+    if (normalized != account.email) {
+      throw const AuthException('That email doesn’t match the account on this device.');
+    }
+    if (newPassword.length < 8) {
+      throw const AuthException('Use at least 8 characters for your new password.');
+    }
+    final salt = _newSalt();
+    final hash = hashPassword(newPassword, salt, iterations);
+    final updated = LocalAccount(
+      email: account.email,
+      name: account.name,
+      salt: salt,
+      passwordHash: hash,
+      iterations: iterations,
+      createdAt: account.createdAt,
+    );
+    await _saveAccount(updated);
+    await _prefs.setString(_kSession, updated.email);
+    return updated;
+  }
+
   /// Checks [password] against the stored local account without changing the
   /// signed-in session. Used for owner actions such as recovering Main's PIN.
   bool verifyPassword(String password) {

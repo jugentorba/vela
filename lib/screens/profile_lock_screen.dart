@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../data/account_store.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
@@ -59,6 +60,22 @@ class _ProfileLockScreenState extends State<ProfileLockScreen> {
       _pin.clear();
       setState(() => _error = null);
     }
+  }
+
+  Future<void> _openEmailRecovery() async {
+    final initialEmail = context.read<AppState>().knownAccountEmail ?? '';
+    final recovered = await showDialog<bool>(
+      context: context,
+      builder: (_) => _EmailRecoverMainDialog(initialEmail: initialEmail),
+    );
+    if (recovered == true && mounted) {
+      _pin.clear();
+      setState(() => _error = null);
+    }
+  }
+
+  Future<void> _goToMain() async {
+    await context.read<AppState>().switchToMainForRecovery();
   }
 
   @override
@@ -165,6 +182,24 @@ class _ProfileLockScreenState extends State<ProfileLockScreen> {
                       onPressed: _checking ? null : _openRecovery,
                       child: Text(
                         'Forgot PIN? Reset with account password',
+                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: VelaColors.accentText),
+                      ),
+                    ),
+                    TextButton(
+                      key: const Key('lock-recover-email'),
+                      onPressed: _checking ? null : _openEmailRecovery,
+                      child: Text(
+                        'Forgot PIN & password? Recover with account email',
+                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: VelaColors.accentText),
+                      ),
+                    ),
+                  ] else ...[
+                    const SizedBox(height: 4),
+                    TextButton(
+                      key: const Key('lock-go-main'),
+                      onPressed: _checking ? null : _goToMain,
+                      child: Text(
+                        'Forgot this PIN? Go to Main to reset it',
                         style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: VelaColors.accentText),
                       ),
                     ),
@@ -328,6 +363,189 @@ class _ResetMainPinDialogState extends State<_ResetMainPinDialog> {
           key: const Key('reset-pin-save'),
           onPressed: _busy ? null : _submit,
           child: Text(_busy ? 'Checking…' : 'Reset PIN'),
+        ),
+      ],
+    );
+  }
+}
+
+
+/// Last-resort recovery shown on Main's lock gate when both the Vela account
+/// password and Main's PIN are forgotten: confirms the account email stored on
+/// this device, sets a new account password and a new Main PIN, and unlocks.
+class _EmailRecoverMainDialog extends StatefulWidget {
+  const _EmailRecoverMainDialog({required this.initialEmail});
+
+  final String initialEmail;
+
+  @override
+  State<_EmailRecoverMainDialog> createState() => _EmailRecoverMainDialogState();
+}
+
+class _EmailRecoverMainDialogState extends State<_EmailRecoverMainDialog> {
+  late final TextEditingController _email = TextEditingController(text: widget.initialEmail.trim());
+  final TextEditingController _newPassword = TextEditingController();
+  final TextEditingController _newPin = TextEditingController();
+  final TextEditingController _confirmPin = TextEditingController();
+  String? _error;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _newPassword.dispose();
+    _newPin.dispose();
+    _confirmPin.dispose();
+    super.dispose();
+  }
+
+  void _clearError() {
+    if (_error != null) setState(() => _error = null);
+  }
+
+  Future<void> _submit() async {
+    if (_busy) return;
+    final email = _email.text.trim();
+    if (email.isEmpty) {
+      setState(() => _error = 'Enter your account email.');
+      return;
+    }
+    if (_newPassword.text.length < 8) {
+      setState(() => _error = 'Use at least 8 characters for your new account password.');
+      return;
+    }
+    if (_newPin.text.length != 4) {
+      setState(() => _error = 'Choose a new 4-digit PIN.');
+      return;
+    }
+    if (_newPin.text != _confirmPin.text) {
+      setState(() => _error = 'PINs do not match.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await context.read<AppState>().recoverMainAccessWithEmail(
+            email: email,
+            newAccountPassword: _newPassword.text,
+            newPin: _newPin.text,
+          );
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+    } on AuthException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = e.message;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = 'Could not reset access. Check the email and try again.';
+      });
+    }
+  }
+
+  InputDecoration _decoration(String hint, {IconData? icon}) => InputDecoration(
+        hintText: hint,
+        hintStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: VelaColors.muted),
+        prefixIcon: icon == null ? null : Icon(icon, size: 18, color: VelaColors.faint),
+        counterText: '',
+        filled: true,
+        fillColor: VelaColors.surface2,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: VelaColors.border),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: VelaColors.border),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: VelaColors.accent, width: 1.5),
+        ),
+      );
+
+  Widget _pinInput({required Key key, required TextEditingController controller, required String hint}) {
+    return TextField(
+      key: key,
+      controller: controller,
+      enabled: !_busy,
+      obscureText: true,
+      keyboardType: TextInputType.number,
+      maxLength: 4,
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)],
+      textAlign: TextAlign.center,
+      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: 8),
+      textInputAction: TextInputAction.done,
+      onChanged: (_) => _clearError(),
+      decoration: _decoration(hint),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: VelaColors.surface,
+      title: const Text('Recover Main access', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Forgot both? Confirm the account email stored on this device, then choose a new Vela account password and a new 4-digit PIN for Main. Recovery is device-local — no email is sent in this version.',
+              style: TextStyle(fontSize: 13, height: 1.45, color: VelaColors.muted),
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              key: const Key('recover-email'),
+              controller: _email,
+              enabled: !_busy,
+              keyboardType: TextInputType.emailAddress,
+              autocorrect: false,
+              enableSuggestions: false,
+              textInputAction: TextInputAction.next,
+              onChanged: (_) => _clearError(),
+              style: const TextStyle(fontSize: 14.5),
+              decoration: _decoration('Account email', icon: Icons.alternate_email_rounded),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              key: const Key('recover-new-password'),
+              controller: _newPassword,
+              enabled: !_busy,
+              obscureText: true,
+              textInputAction: TextInputAction.next,
+              onChanged: (_) => _clearError(),
+              style: const TextStyle(fontSize: 14.5),
+              decoration: _decoration('New account password (8+ characters)', icon: Icons.lock_outline_rounded),
+            ),
+            const SizedBox(height: 10),
+            _pinInput(key: const Key('recover-new-pin'), controller: _newPin, hint: 'New 4-digit PIN for Main'),
+            const SizedBox(height: 10),
+            _pinInput(key: const Key('recover-confirm-pin'), controller: _confirmPin, hint: 'Confirm new PIN'),
+            if (_error != null) ...[
+              const SizedBox(height: 10),
+              Text(
+                _error!,
+                key: const Key('recover-error'),
+                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFFFF6B6B)),
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: _busy ? null : () => Navigator.of(context).pop(false), child: const Text('Cancel')),
+        TextButton(
+          key: const Key('recover-submit'),
+          onPressed: _busy ? null : _submit,
+          child: Text(_busy ? 'Recovering…' : 'Reset password & PIN'),
         ),
       ],
     );

@@ -449,8 +449,10 @@ void main() {
     await _pumpUntil(tester, find.byKey(const Key('lock-pin-input')), timeout: const Duration(seconds: 25));
     expect(find.text('This profile is locked'), findsOneWidget);
     expect(find.text('Your shelf is empty'), findsNothing);
-    // Only Main offers account-password recovery; Kids' lock gate does not.
+    // Only Main offers password/email recovery; Kids' lock gate can only route to Main.
     expect(find.byKey(const Key('lock-forgot-pin')), findsNothing);
+    expect(find.byKey(const Key('lock-recover-email')), findsNothing);
+    expect(find.byKey(const Key('lock-go-main')), findsOneWidget);
 
     // Wrong PIN stays on the lock screen.
     await tester.enterText(find.byKey(const Key('lock-pin-input')), '1111');
@@ -489,6 +491,7 @@ void main() {
     await tester.pump();
     await _pumpUntil(tester, find.byKey(const Key('lock-pin-input')), timeout: const Duration(seconds: 25));
     expect(find.byKey(const Key('lock-forgot-pin')), findsOneWidget);
+    expect(find.byKey(const Key('lock-recover-email')), findsOneWidget);
     await tester.tap(find.byKey(const Key('lock-forgot-pin')));
     await _pumpUntil(tester, find.byKey(const Key('reset-pin-account-password')), timeout: const Duration(seconds: 10));
 
@@ -525,5 +528,126 @@ void main() {
     await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 20));
     final finalState = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
     expect(finalState.isActiveProfileLocked, isFalse);
+  });
+
+  testWidgets('forgot password: reset account password with email on sign-in screen', (tester) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    final accounts = AccountStore(prefs, iterations: 25);
+    await accounts.createAccount(email: 'forgot-tester@example.com', name: 'Avery', password: 'password123');
+    await accounts.signOut();
+
+    app.main();
+    await tester.pump();
+    await _pumpUntil(tester, find.byKey(const Key('auth-submit')), timeout: const Duration(seconds: 15));
+    expect(find.textContaining('Welcome'), findsOneWidget);
+    expect(find.byKey(const Key('forgot-password-button')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('forgot-password-button')));
+    await _pumpUntil(tester, find.byKey(const Key('reset-email')), timeout: const Duration(seconds: 10));
+    expect(find.textContaining('no email is sent'), findsOneWidget);
+
+    // Wrong email is rejected.
+    await tester.enterText(find.byKey(const Key('reset-email')), 'someone-else@example.com');
+    await tester.enterText(find.byKey(const Key('reset-new-password')), 'newpass456');
+    await tester.enterText(find.byKey(const Key('reset-confirm-password')), 'newpass456');
+    await tester.tap(find.byKey(const Key('reset-password-submit')));
+    await _pumpUntil(tester, find.textContaining('match the account'), timeout: const Duration(seconds: 10));
+    expect(find.byKey(const Key('reset-email')), findsOneWidget);
+
+    // Mismatched confirmation is rejected locally.
+    await tester.enterText(find.byKey(const Key('reset-email')), 'forgot-tester@example.com');
+    await tester.enterText(find.byKey(const Key('reset-new-password')), 'newpass456');
+    await tester.enterText(find.byKey(const Key('reset-confirm-password')), 'different99');
+    await tester.tap(find.byKey(const Key('reset-password-submit')));
+    await _pumpUntil(tester, find.text('Passwords do not match.'), timeout: const Duration(seconds: 10));
+
+    // Correct email + matching new password resets and signs in.
+    await tester.enterText(find.byKey(const Key('reset-confirm-password')), 'newpass456');
+    await tester.tap(find.byKey(const Key('reset-password-submit')));
+    await _pumpUntil(tester, find.text('Add your first source'), timeout: const Duration(seconds: 20));
+    await tester.pump(const Duration(milliseconds: 700));
+    final state = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
+    expect(state.signedIn, isTrue);
+    expect(state.account?.email, 'forgot-tester@example.com');
+    expect(find.byKey(const Key('auth-submit')), findsNothing);
+    await prefs.reload();
+    final stored = prefs.getString('vela.account.v1') ?? '';
+    expect(stored, isNot(contains('newpass456')));
+    expect(stored, isNot(contains('password123')));
+
+    // Old password no longer works; the new one does.
+    final fresh = AccountStore(prefs, iterations: 25);
+    await expectLater(
+      fresh.signIn(email: 'forgot-tester@example.com', password: 'password123'),
+      throwsA(isA<AuthException>()),
+    );
+    final signed = await fresh.signIn(email: 'forgot-tester@example.com', password: 'newpass456');
+    expect(signed.email, 'forgot-tester@example.com');
+  });
+
+  testWidgets('forgot PIN & password: Main recovered with account email on lock gate', (tester) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    final accounts = AccountStore(prefs, iterations: 25);
+    await accounts.createAccount(email: 'recover-pin@example.com', name: 'Avery', password: 'password123');
+    await prefs.setBool('vela.onboarded.v1', true);
+
+    app.main();
+    await tester.pump();
+    await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 25));
+    final state = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
+    expect(await state.setProfilePin(Profile.defaultId, '1357'), isTrue);
+    await tester.pump(const Duration(milliseconds: 400));
+
+    // Relaunch: Main's lock gate offers email recovery too.
+    await app.main();
+    await tester.pump();
+    await _pumpUntil(tester, find.byKey(const Key('lock-pin-input')), timeout: const Duration(seconds: 25));
+    expect(find.byKey(const Key('lock-recover-email')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('lock-recover-email')));
+    await _pumpUntil(tester, find.byKey(const Key('recover-email')), timeout: const Duration(seconds: 10));
+    expect(find.textContaining('no email is sent'), findsOneWidget);
+
+    // Wrong email is rejected and nothing changes.
+    await tester.enterText(find.byKey(const Key('recover-email')), 'wrong@example.com');
+    await tester.enterText(find.byKey(const Key('recover-new-password')), 'newpass456');
+    await tester.enterText(find.byKey(const Key('recover-new-pin')), '2468');
+    await tester.enterText(find.byKey(const Key('recover-confirm-pin')), '2468');
+    await tester.tap(find.byKey(const Key('recover-submit')));
+    await _pumpUntil(tester, find.textContaining('match the account'), timeout: const Duration(seconds: 10));
+    expect(find.byKey(const Key('recover-submit')), findsOneWidget);
+
+    // Correct email + new password + matching new PIN recovers Main and unlocks.
+    await tester.enterText(find.byKey(const Key('recover-email')), 'recover-pin@example.com');
+    await tester.tap(find.byKey(const Key('recover-submit')));
+    await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 20));
+    final unlocked = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
+    expect(unlocked.isActiveProfileLocked, isFalse);
+    await prefs.reload();
+    final storedAccount = prefs.getString('vela.account.v1') ?? '';
+    expect(storedAccount, isNot(contains('newpass456')));
+    expect(storedAccount, isNot(contains('password123')));
+    final storedProfiles = prefs.getString('vela.profiles.v1') ?? '';
+    expect(storedProfiles, contains('"pinHash"'));
+    expect(storedProfiles, isNot(contains('2468')));
+    expect(storedProfiles, isNot(contains('1357')));
+
+    // Relaunch: old PIN fails, new PIN unlocks; the account password changed too.
+    await app.main();
+    await tester.pump();
+    await _pumpUntil(tester, find.byKey(const Key('lock-pin-input')), timeout: const Duration(seconds: 25));
+    await tester.enterText(find.byKey(const Key('lock-pin-input')), '1357');
+    await tester.tap(find.byKey(const Key('lock-unlock-button')));
+    await _pumpUntil(tester, find.text('Wrong PIN. Try again.'), timeout: const Duration(seconds: 10));
+    await tester.enterText(find.byKey(const Key('lock-pin-input')), '2468');
+    await tester.tap(find.byKey(const Key('lock-unlock-button')));
+    await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 20));
+    final fresh = AccountStore(prefs, iterations: 25);
+    await expectLater(
+      fresh.signIn(email: 'recover-pin@example.com', password: 'password123'),
+      throwsA(isA<AuthException>()),
+    );
+    final signed = await fresh.signIn(email: 'recover-pin@example.com', password: 'newpass456');
+    expect(signed.email, 'recover-pin@example.com');
   });
 }

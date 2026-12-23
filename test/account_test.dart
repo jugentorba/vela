@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vela/data/account_store.dart';
+import 'package:vela/data/storage.dart';
 import 'package:vela/models/models.dart';
+import 'package:vela/state/app_state.dart';
 import 'package:vela/theme.dart';
 
 void main() {
@@ -166,5 +168,62 @@ void main() {
     expect(store.verifyPassword('wrongpass'), isFalse);
     expect(store.verifyPassword(''), isFalse);
     expect(store.isSignedIn, isFalse);
+  });
+
+  test('resetPasswordWithEmail requires the stored email and replaces the password', () async {
+    SharedPreferences.setMockInitialValues({});
+    final store = AccountStore(await SharedPreferences.getInstance(), iterations: 25);
+    await store.createAccount(email: 'owner@example.com', name: 'Owner', password: 'password123');
+    final oldHash = store.loadAccount()!.passwordHash;
+    await store.signOut();
+    await expectLater(
+      store.resetPasswordWithEmail(email: 'other@example.com', newPassword: 'newpass456'),
+      throwsA(isA<AuthException>()),
+    );
+    await expectLater(
+      store.resetPasswordWithEmail(email: 'owner@example.com', newPassword: 'short'),
+      throwsA(isA<AuthException>()),
+    );
+    expect(store.isSignedIn, isFalse);
+    final updated = await store.resetPasswordWithEmail(email: '  OWNER@example.com ', newPassword: 'newpass456');
+    expect(updated.email, 'owner@example.com');
+    expect(updated.name, 'Owner');
+    expect(updated.passwordHash, isNot(oldHash));
+    expect(updated.passwordHash.contains('newpass456'), isFalse);
+    expect(store.isSignedIn, isTrue);
+    await store.signOut();
+    await expectLater(
+      store.signIn(email: 'owner@example.com', password: 'password123'),
+      throwsA(isA<AuthException>()),
+    );
+    final signed = await store.signIn(email: 'owner@example.com', password: 'newpass456');
+    expect(signed.email, 'owner@example.com');
+  });
+
+  test('AppState.resetPasswordWithEmail rejects wrong email, resets and signs in', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final accounts = AccountStore(prefs, iterations: 25);
+    final state = AppState(Storage(prefs), accounts);
+    await state.createAccount(email: 'owner@example.com', name: 'Owner', password: 'password123');
+    await state.signOut();
+    expect(state.signedIn, isFalse);
+    await expectLater(
+      state.resetPasswordWithEmail(email: 'wrong@example.com', newPassword: 'newpass456'),
+      throwsA(isA<AuthException>()),
+    );
+    expect(state.signedIn, isFalse);
+    await state.resetPasswordWithEmail(email: 'owner@example.com', newPassword: 'newpass456');
+    expect(state.signedIn, isTrue);
+    expect(state.account?.email, 'owner@example.com');
+    await state.signOut();
+    await expectLater(
+      state.signIn(email: 'owner@example.com', password: 'password123'),
+      throwsA(isA<AuthException>()),
+    );
+    await state.signIn(email: 'owner@example.com', password: 'newpass456');
+    expect(state.signedIn, isTrue);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    state.dispose();
   });
 }

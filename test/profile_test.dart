@@ -359,4 +359,79 @@ void main() {
       relocked.dispose();
       kidsLocked.dispose();
     });
+
+    test('forgot-PIN routing: non-Main lock gate moves to Main; Main email recovery resets password + PIN', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final accounts = AccountStore(prefs, iterations: 25);
+      await accounts.createAccount(email: 'recover2@example.com', name: 'Owner', password: 'password123');
+      final state = AppState(Storage(prefs), accounts);
+      await state.init();
+
+      // Kids active; Main has no PIN -> going to Main lands unlocked.
+      final kids = await state.addProfile('Kids');
+      expect(kids, isNotNull);
+      expect(state.canManageProfiles, isFalse);
+      expect(await state.switchToMainForRecovery(), isTrue);
+      expect(state.activeProfileId, Profile.defaultId);
+      expect(state.isActiveProfileLocked, isFalse);
+
+      // Lock both profiles (Main owner sets pins).
+      expect(await state.setProfilePin(kids!.id, '2468'), isTrue);
+      expect(await state.setProfilePin(Profile.defaultId, '1357'), isTrue);
+      expect(await state.switchProfile(kids.id, pin: '2468'), isTrue);
+
+      // Relaunch on locked Kids.
+      final kidsLocked = AppState(Storage(await SharedPreferences.getInstance()), accounts);
+      await kidsLocked.init();
+      expect(kidsLocked.activeProfileId, kids.id);
+      expect(kidsLocked.isActiveProfileLocked, isTrue);
+
+      // Email recovery is refused on a non-Main lock gate and changes nothing.
+      await expectLater(
+        kidsLocked.recoverMainAccessWithEmail(email: 'recover2@example.com', newAccountPassword: 'newpass456', newPin: '1111'),
+        throwsA(isA<AuthException>()),
+      );
+      expect(accounts.verifyPassword('password123'), isTrue);
+      expect(accounts.verifyPassword('newpass456'), isFalse);
+
+      // The non-Main lock gate can move to Main's lock gate (Main stays locked by its PIN).
+      expect(await kidsLocked.switchToMainForRecovery(), isTrue);
+      expect(kidsLocked.activeProfileId, Profile.defaultId);
+      expect(kidsLocked.isActiveProfileLocked, isTrue);
+      expect(kidsLocked.canRecoverMainPin, isTrue);
+
+      // Main email recovery: wrong email / invalid PIN rejected, nothing changes.
+      await expectLater(
+        kidsLocked.recoverMainAccessWithEmail(email: 'wrong@example.com', newAccountPassword: 'newpass456', newPin: '2468'),
+        throwsA(isA<AuthException>()),
+      );
+      await expectLater(
+        kidsLocked.recoverMainAccessWithEmail(email: 'recover2@example.com', newAccountPassword: 'newpass456', newPin: '12'),
+        throwsA(isA<AuthException>()),
+      );
+      expect(kidsLocked.isActiveProfileLocked, isTrue);
+      expect(accounts.verifyPassword('password123'), isTrue);
+
+      // Correct email + new password + new PIN resets both and unlocks Main.
+      await kidsLocked.recoverMainAccessWithEmail(email: 'RECOVER2@example.com', newAccountPassword: 'newpass456', newPin: '2468');
+      expect(kidsLocked.isActiveProfileLocked, isFalse);
+      expect(kidsLocked.account?.email, 'recover2@example.com');
+      expect(kidsLocked.account?.name, 'Owner');
+      expect(accounts.verifyPassword('password123'), isFalse);
+      expect(accounts.verifyPassword('newpass456'), isTrue);
+
+      // Fresh launch on Main: old PIN fails, new PIN unlocks; account has the new password.
+      final relocked = AppState(Storage(await SharedPreferences.getInstance()), accounts);
+      await relocked.init();
+      expect(relocked.activeProfileId, Profile.defaultId);
+      expect(relocked.isActiveProfileLocked, isTrue);
+      expect(await relocked.unlockProfile('1357'), isFalse);
+      expect(await relocked.unlockProfile('2468'), isTrue);
+      expect(relocked.isActiveProfileLocked, isFalse);
+
+      state.dispose();
+      kidsLocked.dispose();
+      relocked.dispose();
+    });
 }
