@@ -68,4 +68,27 @@ http://example.com/one/two.m3u8
       expect(parseM3u('not a playlist'), isEmpty);
     });
   });
+
+  group('M3U EPG link detection', () {
+    test('reads x-tvg-url and url-tvg from the EXT M3U header', () {
+      expect(
+        parseM3uEpgUrl('#EXTM3U x-tvg-url="http://example.com/epg.xml"\n#EXTINF:-1,A\nhttp://a'),
+        'http://example.com/epg.xml',
+      );
+      expect(
+        parseM3uEpgUrl('\uFEFF#EXTM3U url-tvg="https://example.com/guide.xml" tvg-shift=0\n'),
+        'https://example.com/guide.xml',
+      );
+      expect(
+        parseM3uEpgUrl('#EXTM3U x-tvg-url="https://a.example/e1.xml,https://b.example/e2.xml"'),
+        'https://a.example/e1.xml',
+      );
+    });
+
+    test('ignores missing, non-http or non-header EPG links', () {
+      expect(parseM3uEpgUrl('#EXTM3U\n#EXTINF:-1,A\nhttp://a'), isNull);
+      expect(parseM3uEpgUrl('#EXTM3U x-tvg-url="ftp://example.com/epg.xml"'), isNull);
+      expect(parseM3uEpgUrl('#EXTM3U\n#EXTINF:-1,x-tvg-url="http://example.com/epg.xml",A\nhttp://a'), isNull);
+    });
+  });
 }

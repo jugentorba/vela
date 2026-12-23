@@ -26,6 +26,7 @@ class _AddPlaylistSheet extends StatefulWidget {
 class _AddPlaylistSheetState extends State<_AddPlaylistSheet> {
   final _name = TextEditingController();
   final _url = TextEditingController();
+  final _epg = TextEditingController();
   bool _accepted = false;
   bool _busy = false;
   String? _error;
@@ -34,6 +35,7 @@ class _AddPlaylistSheetState extends State<_AddPlaylistSheet> {
   void dispose() {
     _name.dispose();
     _url.dispose();
+    _epg.dispose();
     super.dispose();
   }
 
@@ -52,7 +54,7 @@ class _AddPlaylistSheetState extends State<_AddPlaylistSheet> {
       _error = null;
     });
     try {
-      final cfg = await context.read<AppState>().addPlaylist(_url.text, name: _name.text);
+      final cfg = await context.read<AppState>().addPlaylist(_url.text, name: _name.text, epgUrl: _epg.text);
       if (!mounted) return;
       Navigator.of(context).pop(cfg);
     } on PlaylistException catch (e) {
@@ -144,6 +146,25 @@ class _AddPlaylistSheetState extends State<_AddPlaylistSheet> {
               decoration: const InputDecoration(
                 hintText: 'https://example.com/playlist.m3u',
                 prefixIcon: Icon(Icons.link_rounded, size: 20, color: VelaColors.faint),
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              key: const Key('playlist-epg-url'),
+              controller: _epg,
+              enabled: !_busy,
+              keyboardType: TextInputType.url,
+              textInputAction: TextInputAction.done,
+              autocorrect: false,
+              enableSuggestions: false,
+              onSubmitted: (_) => _submit(),
+              style: const TextStyle(fontSize: 14, color: VelaColors.text),
+              decoration: const InputDecoration(
+                hintText: 'EPG / XMLTV link (optional)',
+                helperText: 'Adds Now & Next and the TV guide. Taken from the playlist header if left empty.',
+                helperStyle: TextStyle(fontSize: 11, color: VelaColors.faint, height: 1.3),
+                helperMaxLines: 2,
+                prefixIcon: Icon(Icons.calendar_month_outlined, size: 20, color: VelaColors.faint),
               ),
             ),
             const SizedBox(height: 14),

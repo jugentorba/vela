@@ -120,9 +120,9 @@ class AddonClient {
     return result;
   }
 
-  Future<String> fetchText(String url) async {
+  Future<String> fetchText(String url, {Duration? requestTimeout}) async {
     try {
-      final response = await http.get(Uri.parse(url)).timeout(timeout);
+      final response = await http.get(Uri.parse(url)).timeout(requestTimeout ?? timeout);
       if (response.statusCode < 200 || response.statusCode >= 300) {
         throw AddonException('Request failed (${response.statusCode}).');
       }

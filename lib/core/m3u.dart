@@ -128,6 +128,23 @@ List<IptvChannel> parseM3u(String content) {
   return channels;
 }
 
+/// Extracts an EPG URL from an M3U header such as
+/// `#EXTM3U x-tvg-url="https://example.com/epg.xml"` or `url-tvg="..."`.
+String? parseM3uEpgUrl(String content) {
+  final text = content.replaceFirst('\uFEFF', '');
+  for (final rawLine in text.split(RegExp(r'\r?\n'))) {
+    final line = rawLine.trim();
+    if (line.isEmpty) continue;
+    if (!line.startsWith('#EXTM3U')) break;
+    final match = RegExp(r'(?:x-tvg-url|url-tvg)\s*=\s*"([^"]+)"', caseSensitive: false).firstMatch(line);
+    if (match == null) continue;
+    final first = match.group(1)!.split(',').first.trim();
+    final uri = Uri.tryParse(first);
+    if (uri != null && uri.host.isNotEmpty && (uri.scheme == 'http' || uri.scheme == 'https')) return first;
+  }
+  return null;
+}
+
 String _fnv1a(String value) {
   var hash = 0x811c9dc5;
   for (final byte in utf8.encode(value)) {

@@ -233,6 +233,47 @@ function handleMeta(pathname, base, res) {
   return sendJson(res, { meta });
 }
 
+function xmltvTime(date) {
+  const p = (n) => String(n).padStart(2, '0');
+  return `${date.getUTCFullYear()}${p(date.getUTCMonth() + 1)}${p(date.getUTCDate())}${p(date.getUTCHours())}${p(date.getUTCMinutes())}${p(date.getUTCSeconds())} +0000`;
+}
+
+// Dev-only XMLTV guide generated around the current time so "Now" and "Next"
+// always have listings when testing Live TV.
+function testEpg() {
+  const channelDefs = [
+    ['aurora-news', 'Aurora News', ['Evening Briefing', 'World Tonight', 'Late Desk', 'Morning Report']],
+    ['sport-one', 'Sport One', ['Matchday Live', 'Post-Match', 'Classic Finals', 'Training Day']],
+    ['cinema-plus', 'Cinema Plus', ['The Quiet Orbit', 'Ember Coast', 'Paper Moons', 'After Hours']],
+    ['deep-science', 'Deep Science', ['Cosmos', 'Ocean Floor', 'Deep Time', 'Night Sky']],
+    ['kids-island', 'Kids Island', ['Treehouse', 'Paper Boats', 'Moon Garden', 'Story Corner']],
+    ['music-box', 'Music Box', ['Live Sessions', 'Top 20 Countdown', 'Unplugged', 'Late Mix']],
+  ];
+  const now = new Date();
+  const slotMs = 60 * 60 * 1000;
+  const startMs = Math.floor(now.getTime() / (30 * 60 * 1000)) * 30 * 60 * 1000 - 2 * slotMs + 15 * 60 * 1000;
+  const lines = ['<?xml version="1.0" encoding="UTF-8"?>', '<tv generator-info-name="Vela Test Addon">'];
+  for (const [id, name] of channelDefs) {
+    lines.push(`  <channel id="${id}"><display-name>${name}</display-name></channel>`);
+  }
+  for (const [id, , titles] of channelDefs) {
+    for (let i = 0; i < 8; i++) {
+      const start = new Date(startMs + i * slotMs);
+      const stop = new Date(start.getTime() + slotMs);
+      const title = titles[i % titles.length];
+      lines.push(
+        `  <programme start="${xmltvTime(start)}" stop="${xmltvTime(stop)}" channel="${id}">` +
+          `<title>${title}</title>` +
+          `<desc>Locally generated test listing for ${title}.</desc>` +
+          `<category>Test</category>` +
+          `</programme>`,
+      );
+    }
+  }
+  lines.push('</tv>');
+  return lines.join('\n') + '\n';
+}
+
 function streamsFor(base, type, id) {
   const isSeries = type === 'series';
   const known = isSeries ? id === 'vela-show' || id.startsWith('vela-show:') : Boolean(MOVIES[id]);
@@ -402,7 +443,7 @@ function testPlaylist(base) {
     ['kids-island', 'Kids Island', 'Kids', 'orbit.jpg'],
     ['music-box', 'Music Box', 'Music', 'ember.jpg'],
   ];
-  const lines = ['#EXTM3U'];
+  const lines = [`#EXTM3U x-tvg-url="${base}/epg.xml"`];
   for (const [id, name, group, poster] of channels) {
     lines.push(
       `#EXTINF:-1 tvg-id="${id}" tvg-name="${name}" tvg-logo="${base}/posters/${poster}" group-title="${group}",${name}`,
@@ -434,6 +475,16 @@ const server = http.createServer((req, res) => {
   console.log(`${req.method} ${pathname}`);
 
   if (pathname === '/manifest.json') return sendJson(res, manifest(base));
+  if (pathname === '/epg.xml') {
+    const body = testEpg();
+    res.writeHead(200, {
+      'Content-Type': 'application/xml; charset=utf-8',
+      'Content-Length': Buffer.byteLength(body),
+      'Access-Control-Allow-Origin': '*',
+      'Cache-Control': 'no-store',
+    });
+    return res.end(body);
+  }
   if (pathname === '/playlist.m3u') {
     const body = testPlaylist(base);
     res.writeHead(200, {
@@ -475,6 +526,7 @@ server.listen(PORT, HOST, () => {
   console.log(`  Android emulator manifest URL : http://10.0.2.2:${PORT}/manifest.json`);
   console.log(`  This Mac / iOS Simulator URL  : http://127.0.0.1:${PORT}/manifest.json`);
   console.log(`  Android emulator M3U playlist: http://10.0.2.2:${PORT}/playlist.m3u`);
+  console.log(`  EPG (auto in playlist header): http://10.0.2.2:${PORT}/epg.xml`);
   console.log(`  This Mac M3U playlist        : http://127.0.0.1:${PORT}/playlist.m3u`);
   console.log(`  LAN (physical device)         : http://<this-mac-LAN-ip>:${PORT}/manifest.json`);
   console.log('');

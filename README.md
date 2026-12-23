@@ -2,20 +2,20 @@
 
 A neutral, empty-by-default media hub. Vela ships with no content, no addons, no channels, and no credentials. The user creates an account first, then adds their own sources — starting with Stremio-compatible addon manifest links — and Vela turns them into one library with fast, automatic playback.
 
-> **Status:** M3 (1.2.0). Verified on the Android emulator and the iOS Simulator on this Mac — 21 unit tests plus 2 automated integration tests (first-run addon flow, M3U/Live TV flow) pass on both. Physical iPhone install, EPG/Xtream, and cloud sync are next. $0 spent on development.
+> **Status:** M4 (1.3.0). Verified on the Android emulator and the iOS Simulator on this Mac — 29 unit tests plus 2 automated integration tests (first-run addon flow, M3U/Live TV/EPG guide flow) pass on both. Physical iPhone install, Xtream accounts, and cloud sync are next. $0 spent on development.
 > Working title and contact details are placeholders; do a trademark check and legal review before publishing.
 
 ## Download (GitHub Releases)
 
 Builds are attached to GitHub Releases: https://github.com/jugentorba/vela/releases
 
-- **Android:** `Vela-1.2.0-m3-android.apk` — release build (dev-signed with the Flutter debug keystore, for sideloading/testing; not a Play Store upload). Enable "Install unknown apps" on the phone and open the APK.
-- **iOS:** `Vela-1.2.0-m3-ios-unsigned.ipa` — **unsigned** release build for sideloading/re-signing with your own signing tool/certificate (for example Sideloadly, AltStore, ESign or a signing service). It will not install on a stock iPhone as-is.
-- `SHA256SUMS-m3.txt` — checksums for both files.
+- **Android:** `Vela-1.3.0-m4-android.apk` — release build (dev-signed with the Flutter debug keystore, for sideloading/testing; not a Play Store upload). Enable "Install unknown apps" on the phone and open the APK.
+- **iOS:** `Vela-1.3.0-m4-ios-unsigned.ipa` — **unsigned** release build for sideloading/re-signing with your own signing tool/certificate (for example Sideloadly, AltStore, ESign or a signing service). It will not install on a stock iPhone as-is.
+- `SHA256SUMS-m4.txt` — checksums for both files.
 
 The app ships empty by design — after installing, create an account, then add your own addon manifest URL or M3U playlist link on the onboarding screen.
 
-## What works in M3
+## What works in M4
 
 ### Account first
 
@@ -34,14 +34,17 @@ The app ships empty by design — after installing, create an account, then add 
 - Home: hero spotlight, Continue Watching, Your Library, one row per addon catalog (deterministic addon + catalog order).
 - Search across addon catalogs that support search plus local matches.
 
-### Live TV (M3U)
+### Live TV (M3U) + EPG guide (XMLTV)
 
-- **Live TV tab** is now real: header with channel/playlist count, search, Add M3U playlist button.
+- **Live TV tab**: header with channel/playlist count, **List / TV Guide toggle**, search, Add M3U playlist button.
 - **Groups & favourites**: All / ★ Favourites chips plus each playlist group (News, Sports, Movies, Documentary, Kids, Music…). Star channels to pin them to Favourites (saved locally).
-- **Channel list**: playlist logos with generated-art fallback, channel name, `Group · playlist name`, favourite star, play button. Search filters channels, groups and playlist names.
-- **Live playback**: tapping a channel opens the fullscreen player in live mode — HLS streams (`.m3u8`) play through the platform engine (ExoPlayer on Android, AVPlayer on iOS). Shows a red **LIVE** strip with the playlist name instead of the scrubber; no resume, no watch progress saved, and live channels never appear in Continue Watching/History.
-- **M3U parser**: `#EXTINF` attributes (`tvg-id`, `tvg-name`, `tvg-logo`, `group-title`), display names containing commas, `#EXTGRP`, `#EXTVLCOPT` (User-Agent / Referer / Origin headers), URL-derived names, CRLF/BOM handling, deduplication, and non-http entries skipped with pending state reset.
-- **Empty/loading/error states**: no playlists yet → Add M3U playlist; loading indicator; load errors with Try again; per-playlist error shown in Settings.
+- **Channel list with Now & Next**: each channel row shows `Now · <programme>` (accent), `Next · <programme>`, a thin progress bar for the current programme, plus group/playlist, favourite star and play button. Tap the Now block to open programme details.
+- **TV Guide timeline**: 24-hour grid with a fixed channel column, horizontally scrollable timeline starting 30 minutes before the current half-hour (so "now" sits near the left and upcoming hours are visible), hour labels, coloured programme blocks, past programmes dimmed, current programme highlighted, and an orange "now" line. Tap any programme block for a detail sheet (title, channel, time range, category, description, **Watch channel**). Guide respects the current group/favourites/search filter and renders up to 200 channels.
+- **EPG links**: add an optional **EPG / XMLTV link** when adding a playlist, or leave it empty and the app automatically uses `x-tvg-url` / `url-tvg` from the `#EXTM3U` header. EPG failures never block channels. Multiple playlists' EPG data is merged. Channels match programmes by `tvg-id` → channel id → XMLTV `<display-name>` alias.
+- **XMLTV parser** (`xml` package): channels/display-name aliases, programmes with `start`/`stop` timezone offsets converted to UTC, title/description/category, invalid/zero-length programmes skipped, sorted listings, merged guides. `parseXmltvTime` handles `YYYYMMDDHHmm[ss] ±HHMM`.
+- **Live playback**: tapping a channel opens the fullscreen player in live mode — HLS (`.m3u8`) via the platform engine (ExoPlayer/AVPlayer). Red **LIVE** strip with playlist name instead of the scrubber; no resume, no watch progress saved, channels never appear in Continue Watching/History.
+- **M3U parser**: `#EXTINF` attributes (`tvg-id`, `tvg-name`, `tvg-logo`, `group-title`), display names with commas, `#EXTGRP`, `#EXTVLCOPT` (User-Agent / Referer / Origin), URL-derived names, CRLF/BOM, dedupe, non-http entries skipped with pending reset.
+- **Empty/loading/error states**: no playlists → Add M3U playlist; loading indicators; channel load errors with Try again; guide loading/no-data states (with EPG error or hint); per-playlist error in Settings.
 
 ### Customization
 
@@ -110,7 +113,7 @@ For **Live TV** testing it also serves a dev M3U playlist and a locally generate
 - iOS Simulator / this Mac: `http://127.0.0.1:8899/playlist.m3u`
 - Physical phone on same Wi-Fi: `http://<your-mac-LAN-ip>:8899/playlist.m3u`
 
-Add it from onboarding's **M3U playlist** card or from Live TV → Add M3U playlist. The playlist has 6 channels across News / Sports / Movies / Documentary / Kids / Music, all pointing to a 24s HLS test pattern with locally generated poster logos.
+Add it from onboarding's **M3U playlist** card or from Live TV → Add M3U playlist. The playlist has 6 channels across News / Sports / Movies / Documentary / Kids / Music, all pointing to a 24s HLS test pattern with locally generated poster logos. Its `#EXTM3U` header includes `x-tvg-url="…/epg.xml"`, so Now/Next and the TV guide fill in automatically; the dev server generates 48 programme listings around the current time (8 one-hour slots per channel, so there is always a current and next programme).
 
 ### 2. Run the app
 
@@ -128,7 +131,7 @@ On first launch: **Create your account** → onboarding → **Add your first sou
 
 ```bash
 flutter analyze     # clean
-flutter test        # 21 unit tests: manifest parsing, URL normalization, ranking + preference filters, subtitles, M3U parser, account hashing/sign-in, settings round-trip
+flutter test        # 29 unit tests: manifest parsing, URL normalization, ranking + preference filters, subtitles, M3U parser + EPG header, XMLTV parser/timezones/guide lookups, account hashing/sign-in, settings round-trip
 ```
 
 ### 4. iOS Simulator build
@@ -147,7 +150,7 @@ xcrun simctl launch booted app.vela.vela
 Requires the test addon server running. Two integration tests run:
 
 1. **First-run addon flow** (cleared preferences): Create account (login gate before onboarding) → onboarding → add addon with rights confirmation → Home catalogs → movie detail → Play (auto-pick + fast-start) → player initialized → Subtitles → English SRT loaded.
-2. **Live TV flow**: seeded signed-in account → Live TV tab → Add M3U playlist (`/playlist.m3u` on the test server) with rights confirmation → 6 channels load with groups → favourite a channel and verify the Favourites filter → play a channel → HLS stream initializes in the live player (`LIVE` strip present).
+2. **Live TV + EPG flow**: seeded signed-in account → Live TV tab → Add M3U playlist (`/playlist.m3u` on the test server) with rights confirmation → 6 channels load with groups → EPG auto-detected from the playlist header → `Now · …` / `Next · …` appear → favourite a channel and verify the Favourites filter → open the **TV guide** timeline and verify it renders → back to channel list → play a channel → HLS stream initializes in the live player (`LIVE` strip present).
 
 ```bash
 # iOS Simulator
@@ -175,14 +178,15 @@ lib/
   core/addon_client.dart    addon HTTP client (manifest/catalog/meta/stream/subtitles)
   core/stream_ranker.dart   quality detection, source ranking, preference filters
   core/subtitles.dart       SRT/WebVTT parser + active-cue lookup
-  core/m3u.dart             M3U / M3U8 playlist parser (EXTINF attrs, EXTGRP, EXTVLC headers)
+  core/m3u.dart             M3U / M3U8 playlist parser + x-tvg-url detection
+  core/xmltv.dart           XMLTV EPG parser, timezone handling, Now/Next + guide lookups
   state/app_state.dart      ChangeNotifier: account, sources, catalogs, library, progress, settings, layout
   screens/                  auth, onboarding, root shell, home, live TV, search, detail, player, library, settings, customize, legal
   widgets/                  shared UI, add-source sheet, add-playlist sheet, source picker sheet
 tools/test_addon/           dev-only Node addon server + generated media/posters/subtitles
 tools/devbin/xcrun          local Xcode SDK wrapper for iOS builds without sudo xcode-select
 integration_test/           first-run end-to-end smoke test (both platforms)
-test/                       unit tests (core, account, m3u)
+test/                       unit tests (core, account, m3u, xmltv)
 screenshots/                real Android + iOS screenshots (mockups/ = original design mockups)
 ```
 
@@ -190,7 +194,8 @@ screenshots/                real Android + iOS screenshots (mockups/ = original 
 
 - **Account is local to one device** and there is one local account per device. No password reset/recovery (delete the account and its data to start over); no cloud sync yet. Local library/progress files are not encrypted at rest; only the password is hashed.
 - Sign-in/create account is intentionally before onboarding, so clearing app data returns to account creation.
-- Live TV is M3U-link only: no XMLTV EPG guide yet (channel list + groups + favourites + search only), no Xtream accounts, no local M3U file picker, no channel-number zapping, no recording/timeshift, no catch-up. Playlists reload on launch/refresh.
+- Live TV is M3U-link only: no Xtream accounts yet, no local M3U file picker, no channel-number zapping, no recording/timeshift/catch-up, no reminder notifications. Playlists + EPG reload on launch/refresh (no background refresh while the app sits open).
+- EPG must be XMLTV (URL or `x-tvg-url`/`url-tvg` in the M3U header); no support for provider-specific EPG APIs yet. The guide shows a 24-hour window from 30 minutes before the current half-hour and renders up to 200 channels from the current filter. Whole XMLTV is held in memory (large guides may use significant RAM).
 - Live streams play via the platform HLS support (ExoPlayer/AVPlayer). Unsupported formats show the normal player error/retry. Channel favourites are matched by channel id (tvg-id or generated hash of name+URL).
 - Local files and media servers (Jellyfin/Emby/WebDAV) are not wired yet.
 - iOS uses AVPlayer through `video_player`; no libmpv fallback yet (MKV/HEVC limited on iOS). Embedded subtitle tracks and ASS styling are not rendered.

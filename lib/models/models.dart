@@ -575,18 +575,20 @@ class PlaylistConfig {
   final String url;
   final String name;
   final bool enabled;
+  final String epgUrl;
 
-  const PlaylistConfig({required this.url, required this.name, this.enabled = true});
+  const PlaylistConfig({required this.url, required this.name, this.enabled = true, this.epgUrl = ''});
 
-  PlaylistConfig copyWith({String? name, bool? enabled}) =>
-      PlaylistConfig(url: url, name: name ?? this.name, enabled: enabled ?? this.enabled);
+  PlaylistConfig copyWith({String? name, bool? enabled, String? epgUrl}) =>
+      PlaylistConfig(url: url, name: name ?? this.name, enabled: enabled ?? this.enabled, epgUrl: epgUrl ?? this.epgUrl);
 
-  Map<String, dynamic> toJson() => {'url': url, 'name': name, 'enabled': enabled};
+  Map<String, dynamic> toJson() => {'url': url, 'name': name, 'enabled': enabled, 'epgUrl': epgUrl};
 
   factory PlaylistConfig.fromJson(Map<String, dynamic> json) => PlaylistConfig(
         url: (json['url'] ?? '').toString(),
         name: (json['name'] ?? '').toString(),
         enabled: json['enabled'] != false,
+        epgUrl: (json['epgUrl'] ?? '').toString(),
       );
 }
 

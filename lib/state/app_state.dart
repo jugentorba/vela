@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../core/addon_client.dart';
 import '../core/m3u.dart';
+import '../core/xmltv.dart';
 import '../core/stream_ranker.dart';
 import '../data/account_store.dart';
 import '../data/storage.dart';
@@ -35,6 +36,9 @@ class AppState extends ChangeNotifier {
   final Map<String, String> playlistErrors = {};
   List<String> _favoriteChannelIds = [];
   bool playlistsLoading = false;
+  EpgData epg = EpgData.empty;
+  bool epgLoading = false;
+  String? epgError;
 
   List<MediaItem> _library = [];
   Map<String, ProgressEntry> _progress = {};
@@ -72,6 +76,9 @@ class AppState extends ChangeNotifier {
     _favoriteChannelIds = [..._storage.loadChannelFavorites()];
     _playlistChannels.clear();
     playlistErrors.clear();
+    epg = EpgData.empty;
+    epgLoading = false;
+    epgError = null;
     catalogRows = [];
     manifests.clear();
     addonErrors.clear();
@@ -92,6 +99,9 @@ class AppState extends ChangeNotifier {
     playlistErrors.clear();
     _favoriteChannelIds = [];
     playlistsLoading = false;
+    epg = EpgData.empty;
+    epgLoading = false;
+    epgError = null;
   }
 
   // ------------------------------------------------------------------ account
@@ -534,9 +544,47 @@ class AppState extends ChangeNotifier {
     playlistErrors.removeWhere((url, _) => !active.contains(url));
     playlistsLoading = false;
     notifyListeners();
+    await refreshEpg();
   }
 
-  Future<PlaylistConfig> addPlaylist(String input, {String name = ''}) async {
+  /// Fetches and merges XMLTV EPG data for every enabled playlist that has an
+  /// EPG link. EPG failures never block channels from showing.
+  Future<void> refreshEpg() async {
+    if (!signedIn) return;
+    final sources = playlists.where((p) => p.enabled && p.epgUrl.trim().isNotEmpty).toList();
+    if (sources.isEmpty) {
+      final changed = epg.isNotEmpty || epgLoading || epgError != null;
+      epg = EpgData.empty;
+      epgLoading = false;
+      epgError = null;
+      if (changed) notifyListeners();
+      return;
+    }
+    epgLoading = true;
+    epgError = null;
+    notifyListeners();
+
+    final results = <EpgData>[];
+    final errors = <String>[];
+    await Future.wait(sources.map((cfg) async {
+      try {
+        final text = await _client.fetchText(cfg.epgUrl.trim(), requestTimeout: const Duration(seconds: 25));
+        results.add(parseXmltv(text));
+      } on FormatException {
+        errors.add('That EPG link did not return valid XMLTV data.');
+      } on AddonException catch (e) {
+        errors.add(e.message);
+      } catch (_) {
+        errors.add('Could not load the EPG guide.');
+      }
+    }));
+    epg = EpgData.merge(results);
+    epgLoading = false;
+    epgError = results.isEmpty ? (errors.isNotEmpty ? errors.first : 'Could not load the EPG guide.') : null;
+    notifyListeners();
+  }
+
+  Future<PlaylistConfig> addPlaylist(String input, {String name = '', String epgUrl = ''}) async {
     final url = input.trim();
     final uri = Uri.tryParse(url);
     if (uri == null || uri.host.isEmpty || !(uri.scheme == 'http' || uri.scheme == 'https')) {
@@ -544,6 +592,13 @@ class AppState extends ChangeNotifier {
     }
     if (playlists.any((p) => p.url == url)) {
       throw const PlaylistException('That playlist is already added.');
+    }
+    var explicitEpg = epgUrl.trim();
+    if (explicitEpg.isNotEmpty) {
+      final epgUri = Uri.tryParse(explicitEpg);
+      if (epgUri == null || epgUri.host.isEmpty || !(epgUri.scheme == 'http' || epgUri.scheme == 'https')) {
+        throw const PlaylistException('The EPG link must start with http:// or https://');
+      }
     }
     String text;
     try {
@@ -555,8 +610,12 @@ class AppState extends ChangeNotifier {
     if (parsed.isEmpty) {
       throw const PlaylistException('No channels were found in that M3U playlist.');
     }
+    // If no explicit EPG link was typed, use the playlist header's x-tvg-url / url-tvg.
+    if (explicitEpg.isEmpty) {
+      explicitEpg = parseM3uEpgUrl(text) ?? '';
+    }
     final displayName = name.trim().isNotEmpty ? name.trim() : uri.host;
-    final cfg = PlaylistConfig(url: url, name: displayName, enabled: true);
+    final cfg = PlaylistConfig(url: url, name: displayName, enabled: true, epgUrl: explicitEpg);
     playlists = [...playlists, cfg];
     _playlistChannels[url] = [
       for (final c in parsed) c.withPlaylist(playlistName: displayName, playlistUrl: url),
@@ -564,6 +623,7 @@ class AppState extends ChangeNotifier {
     playlistErrors.remove(url);
     await _storage.savePlaylists(playlists);
     notifyListeners();
+    if (explicitEpg.isNotEmpty) unawaited(refreshEpg());
     return cfg;
   }
 
@@ -573,6 +633,7 @@ class AppState extends ChangeNotifier {
     playlistErrors.remove(url);
     await _storage.savePlaylists(playlists);
     notifyListeners();
+    unawaited(refreshEpg());
   }
 
   Future<void> setPlaylistEnabled(String url, bool enabled) async {

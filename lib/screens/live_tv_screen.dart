@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../core/xmltv.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
@@ -20,6 +23,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
 
   String? _group;
   bool _searchOpen = false;
+  bool _guideMode = false;
   final TextEditingController _search = TextEditingController();
 
   @override
@@ -66,6 +70,67 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
     ));
   }
 
+  Future<void> _showProgrammeSheet(IptvChannel channel, EpgProgramme programme) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => Container(
+        decoration: const BoxDecoration(
+          color: VelaColors.surface,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          border: Border(top: BorderSide(color: VelaColors.border)),
+        ),
+        padding: const EdgeInsets.fromLTRB(22, 12, 22, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 42,
+                height: 4,
+                decoration: BoxDecoration(color: const Color(0xFF3A3B46), borderRadius: BorderRadius.circular(4)),
+              ),
+            ),
+            const SizedBox(height: 18),
+            Text(programme.title, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700, letterSpacing: -0.4)),
+            const SizedBox(height: 6),
+            Text(
+              '${channel.name} · ${_formatRange(programme)}',
+              style: const TextStyle(fontSize: 12.5, color: VelaColors.muted, fontWeight: FontWeight.w500),
+            ),
+            if (programme.category != null) ...[
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.06),
+                  borderRadius: BorderRadius.circular(100),
+                ),
+                child: Text(programme.category!, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: VelaColors.textDim)),
+              ),
+            ],
+            if (programme.description != null) ...[
+              const SizedBox(height: 14),
+              Text(programme.description!, style: const TextStyle(fontSize: 13.5, height: 1.55, color: VelaColors.muted)),
+            ],
+            const SizedBox(height: 20),
+            PrimaryButton(
+              label: 'Watch channel',
+              icon: Icons.play_arrow_rounded,
+              height: 52,
+              onTap: () {
+                Navigator.of(sheetContext).pop();
+                _playChannel(channel);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
@@ -105,6 +170,14 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                         ],
                       ),
                     ),
+                    if (all.isNotEmpty)
+                      GlassIconButton(
+                        icon: _guideMode ? Icons.view_list_rounded : Icons.calendar_view_day_rounded,
+                        tooltip: _guideMode ? 'Channel list' : 'TV guide',
+                        onDark: false,
+                        onTap: () => setState(() => _guideMode = !_guideMode),
+                      ),
+                    const SizedBox(width: 8),
                     GlassIconButton(
                       icon: _searchOpen ? Icons.close_rounded : Icons.search_rounded,
                       tooltip: _searchOpen ? 'Close search' : 'Search channels',
@@ -212,6 +285,31 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
       return true;
     }).toList();
 
+    final now = DateTime.now();
+    final emptyState = Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.only(bottom: 70),
+        child: EmptyState(
+          compact: true,
+          icon: selected == _favoritesKey
+              ? Icons.star_border_rounded
+              : query.isNotEmpty
+                  ? Icons.search_off_rounded
+                  : Icons.tv_off_rounded,
+          title: selected == _favoritesKey
+              ? 'No favourites yet'
+              : query.isNotEmpty
+                  ? 'No channels match'
+                  : 'No channels in this group',
+          message: selected == _favoritesKey
+              ? 'Tap the star on any channel to pin it here.'
+              : query.isNotEmpty
+                  ? 'Try a different channel or group name.'
+                  : 'Pick another group above.',
+        ),
+      ),
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -237,97 +335,87 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
         ),
         const SizedBox(height: 8),
         Expanded(
-          child: filtered.isEmpty
-              ? Center(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.only(bottom: 70),
-                    child: EmptyState(
-                      compact: true,
-                      icon: selected == _favoritesKey
-                          ? Icons.star_border_rounded
-                          : query.isNotEmpty
-                              ? Icons.search_off_rounded
-                              : Icons.tv_off_rounded,
-                      title: selected == _favoritesKey
-                          ? 'No favourites yet'
-                          : query.isNotEmpty
-                              ? 'No channels match'
-                              : 'No channels in this group',
-                      message: selected == _favoritesKey
-                          ? 'Tap the star on any channel to pin it here.'
-                          : query.isNotEmpty
-                              ? 'Try a different channel or group name.'
-                              : 'Pick another group above.',
-                    ),
-                  ),
+          child: _guideMode
+              ? _GuideView(
+                  channels: filtered.take(200).toList(),
+                  epg: state.epg,
+                  epgLoading: state.epgLoading,
+                  epgError: state.epgError,
+                  onPlay: _playChannel,
+                  onProgrammeTap: _showProgrammeSheet,
                 )
-              : ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(22, 6, 22, 124),
-                  itemCount: filtered.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 8),
-                  itemBuilder: (context, index) {
-                    final c = filtered[index];
-                    return _ChannelTile(
-                      channel: c,
-                      favorite: state.isFavoriteChannel(c.id),
-                      onTap: () => _playChannel(c),
-                      onToggleFavorite: () => state.toggleFavoriteChannel(c.id),
-                    );
-                  },
-                ),
+              : filtered.isEmpty
+                  ? emptyState
+                  : ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(22, 6, 22, 124),
+                      itemCount: filtered.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 8),
+                      itemBuilder: (context, index) {
+                        final c = filtered[index];
+                        final programmes = state.epg.forChannel(tvgId: c.tvgId, channelId: c.id, name: c.name);
+                        final current = currentProgramme(programmes, now);
+                        final next = nextProgramme(programmes, now);
+                        return _ChannelTile(
+                          channel: c,
+                          favorite: state.isFavoriteChannel(c.id),
+                          now: current,
+                          next: next,
+                          nowTime: now,
+                          onTap: () => _playChannel(c),
+                          onToggleFavorite: () => state.toggleFavoriteChannel(c.id),
+                          onNowTap: current == null ? null : () => _showProgrammeSheet(c, current),
+                        );
+                      },
+                    ),
         ),
       ],
     );
   }
 }
 
-class _GroupChip extends StatelessWidget {
-  const _GroupChip({required this.label, required this.selected, required this.onTap});
+String _two(int v) => v.toString().padLeft(2, '0');
 
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
+String _clock(DateTime local) => '${_two(local.hour)}:${_two(local.minute)}';
 
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: selected ? VelaColors.accent : Colors.white.withValues(alpha: 0.05),
-      shape: StadiumBorder(side: BorderSide(color: selected ? VelaColors.accent : Colors.white.withValues(alpha: 0.08))),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w700,
-              color: selected ? const Color(0xFF1B0A04) : VelaColors.textDim,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+String _formatRange(EpgProgramme p) {
+  final a = p.start.toLocal();
+  final b = p.stop.toLocal();
+  return '${_clock(a)} – ${_clock(b)}';
 }
+
+// ------------------------------------------------------------------ channel list tile
 
 class _ChannelTile extends StatelessWidget {
   const _ChannelTile({
     required this.channel,
     required this.favorite,
+    required this.now,
+    required this.next,
+    required this.nowTime,
     required this.onTap,
     required this.onToggleFavorite,
+    this.onNowTap,
   });
 
   final IptvChannel channel;
   final bool favorite;
+  final EpgProgramme? now;
+  final EpgProgramme? next;
+  final DateTime nowTime;
   final VoidCallback onTap;
   final VoidCallback onToggleFavorite;
+  final VoidCallback? onNowTap;
 
   @override
   Widget build(BuildContext context) {
     final logo = channel.logo;
+    double? progress;
+    if (now != null) {
+      final total = now!.stop.difference(now!.start).inMilliseconds;
+      if (total > 0) {
+        progress = (nowTime.difference(now!.start).inMilliseconds / total).clamp(0.0, 1.0);
+      }
+    }
     return Material(
       color: Colors.white.withValues(alpha: 0.035),
       shape: RoundedRectangleBorder(
@@ -376,13 +464,50 @@ class _ChannelTile extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, letterSpacing: -0.1),
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(height: 2),
                     Text(
                       '${channel.group} · ${channel.playlistName ?? 'Live TV'}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 11.5, color: VelaColors.faint),
                     ),
+                    if (now != null) ...[
+                      const SizedBox(height: 5),
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: onNowTap,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Now · ${now!.title}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFFFFB597)),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Next · ${next?.title ?? 'No more listings'}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 11, color: VelaColors.muted),
+                            ),
+                            if (progress != null) ...[
+                              const SizedBox(height: 4),
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(3),
+                                child: LinearProgressIndicator(
+                                  value: progress,
+                                  minHeight: 2.5,
+                                  backgroundColor: Colors.white.withValues(alpha: 0.08),
+                                  valueColor: const AlwaysStoppedAnimation(VelaColors.accent),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -402,6 +527,389 @@ class _ChannelTile extends StatelessWidget {
                 child: const Icon(Icons.play_arrow_rounded, size: 20, color: VelaColors.accent2),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ------------------------------------------------------------------ TV guide
+
+class _GuideView extends StatelessWidget {
+  const _GuideView({
+    required this.channels,
+    required this.epg,
+    required this.epgLoading,
+    required this.epgError,
+    required this.onPlay,
+    required this.onProgrammeTap,
+  });
+
+  final List<IptvChannel> channels;
+  final EpgData epg;
+  final bool epgLoading;
+  final String? epgError;
+  final ValueChanged<IptvChannel> onPlay;
+  final void Function(IptvChannel channel, EpgProgramme programme) onProgrammeTap;
+
+  static const _hours = 24;
+  static const _pxPerHour = 150.0;
+  static const _rowHeight = 64.0;
+  static const _headerHeight = 34.0;
+  static const _channelColWidth = 104.0;
+
+  static const _blockColors = [
+    Color(0x33FF8A5C),
+    Color(0x337BE0D0),
+    Color(0x336AA9FF),
+    Color(0x33FFD27A),
+    Color(0x339F8CFF),
+    Color(0x33FF7DA8),
+  ];
+
+  static const _blockBorders = [
+    Color(0x55FF8A5C),
+    Color(0x557BE0D0),
+    Color(0x556AA9FF),
+    Color(0x55FFD27A),
+    Color(0x559F8CFF),
+    Color(0x55FF7DA8),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    // Start 30 minutes before the current half-hour so "now" sits near the
+    // left of the guide and the next couple of hours are visible on a phone.
+    final halfHour = DateTime(now.year, now.month, now.day, now.hour, now.minute < 30 ? 0 : 30);
+    final windowStart = halfHour.subtract(const Duration(minutes: 30));
+    final totalWidth = _hours * _pxPerHour;
+    final pxPerMinute = _pxPerHour / 60.0;
+    final rows = [
+      for (final c in channels)
+        (channel: c, programmes: epg.forChannel(tvgId: c.tvgId, channelId: c.id, name: c.name)),
+    ];
+
+    if (rows.every((r) => r.programmes.isEmpty)) {
+      if (epgLoading) {
+        return const Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 2.4)),
+              SizedBox(height: 16),
+              Text('Loading guide…', style: TextStyle(color: VelaColors.muted, fontSize: 13)),
+            ],
+          ),
+        );
+      }
+      return Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.only(bottom: 80),
+          child: EmptyState(
+            compact: true,
+            icon: Icons.calendar_month_outlined,
+            title: 'No guide data',
+            message: epgError ?? 'Add an XMLTV / EPG link to your playlist to see Now & Next and the TV guide.',
+          ),
+        ),
+      );
+    }
+
+    final nowX = (now.difference(windowStart).inMinutes * pxPerMinute).clamp(0.0, totalWidth);
+    return SingleChildScrollView(
+      key: const Key('tv-guide'),
+      scrollDirection: Axis.vertical,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 124),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Fixed channel column
+            SizedBox(
+              width: _channelColWidth,
+              child: Column(
+                children: [
+                  Container(
+                    height: _headerHeight,
+                    alignment: Alignment.centerLeft,
+                    padding: const EdgeInsets.only(left: 16),
+                    child: const Text(
+                      'Guide',
+                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.6, color: VelaColors.faint),
+                    ),
+                  ),
+                  for (final row in rows) _GuideChannelCell(channel: row.channel, onTap: () => onPlay(row.channel)),
+                ],
+              ),
+            ),
+            // Horizontally scrollable timeline
+            Expanded(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: SizedBox(
+                  width: totalWidth,
+                  child: Stack(
+                    children: [
+                      Column(
+                        children: [
+                          SizedBox(
+                            height: _headerHeight,
+                            child: Stack(
+                              children: [
+                                for (var h = 0; h < _hours; h++)
+                                  Positioned(
+                                    left: h * _pxPerHour + 8,
+                                    top: 9,
+                                    child: Text(
+                                      _clock(windowStart.add(Duration(hours: h))),
+                                      style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: VelaColors.faint),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          for (var r = 0; r < rows.length; r++)
+                            _GuideProgrammeRow(
+                              channel: rows[r].channel,
+                              rowIndex: r,
+                              programmes: rows[r].programmes,
+                              windowStart: windowStart,
+                              pxPerMinute: pxPerMinute,
+                              totalWidth: totalWidth,
+                              now: now,
+                              rowHeight: _rowHeight,
+                              colors: _blockColors,
+                              borders: _blockBorders,
+                              onProgrammeTap: onProgrammeTap,
+                            ),
+                        ],
+                      ),
+                      Positioned(
+                        left: nowX,
+                        top: 0,
+                        bottom: 0,
+                        child: IgnorePointer(
+                          child: Container(width: 1.5, color: const Color(0xCCFF6B3D)),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _GuideChannelCell extends StatelessWidget {
+  const _GuideChannelCell({required this.channel, required this.onTap});
+
+  final IptvChannel channel;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: _GuideView._rowHeight,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          child: Container(
+            decoration: BoxDecoration(
+              border: Border(bottom: BorderSide(color: Colors.white.withValues(alpha: 0.05))),
+            ),
+            padding: const EdgeInsets.only(left: 10, right: 6),
+            child: Row(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: SizedBox(
+                    width: 26,
+                    height: 26,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        AddonLetterBadge(name: channel.name, size: 26),
+                        if (channel.logo != null && channel.logo!.isNotEmpty)
+                          Image.network(
+                            channel.logo!,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 7),
+                Expanded(
+                  child: Text(
+                    channel.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, height: 1.2),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _GuideProgrammeRow extends StatelessWidget {
+  const _GuideProgrammeRow({
+    required this.channel,
+    required this.rowIndex,
+    required this.programmes,
+    required this.windowStart,
+    required this.pxPerMinute,
+    required this.totalWidth,
+    required this.now,
+    required this.rowHeight,
+    required this.colors,
+    required this.borders,
+    required this.onProgrammeTap,
+  });
+
+  final IptvChannel channel;
+  final int rowIndex;
+  final List<EpgProgramme> programmes;
+  final DateTime windowStart;
+  final double pxPerMinute;
+  final double totalWidth;
+  final DateTime now;
+  final double rowHeight;
+  final List<Color> colors;
+  final List<Color> borders;
+  final void Function(IptvChannel channel, EpgProgramme programme) onProgrammeTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final windowEnd = windowStart.add(const Duration(hours: _GuideView._hours));
+    final visible = <({EpgProgramme programme, int index})>[];
+    for (var i = 0; i < programmes.length; i++) {
+      final p = programmes[i];
+      if (!p.stop.isAfter(windowStart) || !p.start.isBefore(windowEnd)) continue;
+      visible.add((programme: p, index: i));
+    }
+
+    return SizedBox(
+      height: rowHeight,
+      child: Stack(
+        clipBehavior: Clip.hardEdge,
+        children: [
+          Positioned.fill(
+            child: Container(
+              decoration: BoxDecoration(
+                border: Border(bottom: BorderSide(color: Colors.white.withValues(alpha: 0.05))),
+              ),
+            ),
+          ),
+          if (visible.isEmpty)
+            const Positioned(
+              left: 12,
+              top: 24,
+              child: Text('No listings', style: TextStyle(fontSize: 11.5, color: VelaColors.faint)),
+            ),
+          for (final item in visible) _block(item.programme, item.index),
+        ],
+      ),
+    );
+  }
+
+  Widget _block(EpgProgramme p, int programmeIndex) {
+    final startMin = p.start.difference(windowStart).inMinutes.toDouble() * pxPerMinute;
+    final endMin = p.stop.difference(windowStart).inMinutes.toDouble() * pxPerMinute;
+    final left = math.max(0.0, startMin);
+    final right = math.min(totalWidth, endMin);
+    if (right <= left) return const SizedBox.shrink();
+    final width = math.max(18.0, right - left - 3);
+    final isNow = p.isNowAt(now);
+    final isPast = !p.stop.isAfter(now);
+    final colorIdx = (rowIndex + programmeIndex) % colors.length;
+
+    return Positioned(
+      left: left,
+      top: 6,
+      width: width,
+      height: _GuideView._rowHeight - 12,
+      child: Opacity(
+        opacity: isPast ? 0.45 : 1,
+        child: Material(
+          color: isNow ? VelaColors.accent.withValues(alpha: 0.22) : colors[colorIdx],
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+            side: BorderSide(color: isNow ? VelaColors.accent : borders[colorIdx], width: isNow ? 1.4 : 1),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => onProgrammeTap(channel, p),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    p.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      height: 1.18,
+                      color: isNow ? const Color(0xFFFFE2D5) : Colors.white,
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    _formatRange(p),
+                    maxLines: 1,
+                    overflow: TextOverflow.clip,
+                    softWrap: false,
+                    style: const TextStyle(fontSize: 9, color: VelaColors.muted, fontWeight: FontWeight.w500),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _GroupChip extends StatelessWidget {
+  const _GroupChip({required this.label, required this.selected, required this.onTap});
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected ? VelaColors.accent : Colors.white.withValues(alpha: 0.05),
+      shape: StadiumBorder(side: BorderSide(color: selected ? VelaColors.accent : Colors.white.withValues(alpha: 0.08))),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              color: selected ? const Color(0xFF1B0A04) : VelaColors.textDim,
+            ),
           ),
         ),
       ),

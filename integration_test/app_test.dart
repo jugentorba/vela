@@ -129,10 +129,12 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
     await tester.tap(find.text('Add playlist'));
 
-    // Channels and groups load.
+    // Channels and groups load; EPG is picked up from the playlist header.
     await _pumpUntil(tester, find.text('Aurora News'), timeout: const Duration(seconds: 20));
     expect(find.text('6 channels · 1 playlist'), findsOneWidget);
     expect(find.text('Sports'), findsWidgets);
+    await _pumpUntil(tester, find.textContaining('Now · '), timeout: const Duration(seconds: 15));
+    expect(find.textContaining('Next · '), findsWidgets);
 
     // Favourite one channel and verify the Favourites filter.
     await tester.tap(find.byTooltip('Add to favourites').first);
@@ -144,6 +146,14 @@ void main() {
     expect(find.text('Sport One'), findsNothing);
     await tester.tap(find.text('All'));
     await tester.pump(const Duration(milliseconds: 300));
+
+    // Open the TV guide timeline, then switch back to the channel list.
+    await tester.tap(find.byTooltip('TV guide'));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byKey(const Key('tv-guide')), findsOneWidget);
+    expect(find.textContaining('–'), findsWidgets);
+    await tester.tap(find.byTooltip('Channel list'));
+    await tester.pump(const Duration(milliseconds: 400));
 
     // Play a channel → HLS stream initializes in the live player.
     await tester.tap(find.text('Aurora News'));
