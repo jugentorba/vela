@@ -5,6 +5,7 @@ import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/add_playlist_sheet.dart';
 import '../widgets/add_xtream_sheet.dart';
+import '../widgets/add_webdav_sheet.dart';
 import '../widgets/add_source_sheet.dart';
 import '../widgets/common.dart';
 import 'local_media_screen.dart';
@@ -32,6 +33,12 @@ class OnboardingScreen extends StatelessWidget {
     await context.read<AppState>().completeOnboarding();
   }
 
+  Future<void> _addWebDav(BuildContext context) async {
+    final server = await showAddWebDavSheet(context);
+    if (server == null || !context.mounted) return;
+    await context.read<AppState>().completeOnboarding();
+  }
+
   Future<void> _openLocalFiles(BuildContext context) async {
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LocalMediaScreen()));
     if (!context.mounted) return;
@@ -55,7 +62,7 @@ class OnboardingScreen extends StatelessWidget {
                 return SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(26, 26, 26, 22),
                   child: ConstrainedBox(
-                    constraints: BoxConstraints(minHeight: constraints.maxHeight - 48),
+                    constraints: BoxConstraints(minHeight: (constraints.maxHeight - 48).clamp(0.0, double.infinity)),
                     child: IntrinsicHeight(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -98,6 +105,13 @@ class OnboardingScreen extends StatelessWidget {
                             title: 'Xtream account',
                             subtitle: 'Server, username, password · Live TV',
                             onTap: () => _addXtream(context),
+                          ),
+                          const SizedBox(height: 10),
+                          _SourceOption(
+                            icon: Icons.folder_shared_outlined,
+                            title: 'WebDAV server',
+                            subtitle: 'Your own network share · Movies & videos',
+                            onTap: () => _addWebDav(context),
                           ),
                           const SizedBox(height: 10),
                           _SourceOption(

@@ -138,6 +138,9 @@ void main() {
     expect(await state.switchProfile(Profile.defaultId), isTrue);
     expect(state.canManageProfiles, isTrue);
     expect(await state.setProfilePin(kids.id, '2468'), isTrue);
+    // Also add a WebDAV media server; its credentials sync inside the encrypted blob.
+    final dav = await state.addWebDavServer(url: '$_addonBase/dav', username: 'demo', password: 'secret', name: 'Home NAS');
+    expect(dav.name, 'Home NAS');
     final pushDeadline = DateTime.now().add(const Duration(seconds: 20));
     while (DateTime.now().isBefore(pushDeadline)) {
       await tester.pump(const Duration(milliseconds: 400));
@@ -150,6 +153,8 @@ void main() {
     expect(state.settings.accent, 'ember');
     expect(state.profiles.firstWhere((p) => p.id == kids.id).hasPin, isTrue);
     expect(state.profiles.firstWhere((p) => p.id == kids.id).pinHash.contains('2468'), isFalse);
+    expect(state.mediaServers.single.name, 'Home NAS');
+    expect(prefs.getString('vela.media_servers.v1'), isNull);
     expect(prefs.getString('vela.settings.v1.${kids.id}'), contains('"accent":"violet"'));
     expect(prefs.getString('vela.profiles.v1'), contains('"pinHash"'));
     expect(prefs.getString('vela.profiles.v1'), isNot(contains('2468')));
@@ -171,6 +176,8 @@ void main() {
     app.main();
     await tester.pump();
     await _pumpUntil(tester, find.text('Skip for now'), timeout: const Duration(seconds: 15));
+    await tester.ensureVisible(find.text('Skip for now'));
+    await tester.pump(const Duration(milliseconds: 200));
     await tester.tap(find.text('Skip for now'));
     await tester.pump(const Duration(milliseconds: 500));
     await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 15));
@@ -210,6 +217,12 @@ void main() {
     expect(stateB.introMarkerFor('series:vela-show')?.endMs, 25000);
     expect(prefs.getString('vela.intro.markers.v1'), contains('25000'));
     expect(prefs.getString('vela.profiles.v1'), contains('Kids'));
+    // WebDAV media server synced too (credentials only in secure storage).
+    expect(stateB.mediaServers.single.name, 'Home NAS');
+    expect(stateB.mediaServers.single.url, contains('/dav'));
+    expect(stateB.mediaServers.single.password, 'secret');
+    expect(prefs.getString('vela.media_servers.v1'), isNull);
+    expect(await const FlutterSecureStorage().read(key: 'vela.media_servers.v1'), contains('Home NAS'));
     final kidsB = stateB.profiles.firstWhere((p) => p.name == 'Kids');
     // Kids was synced with a PIN: switching needs the right PIN.
     expect(kidsB.hasPin, isTrue);

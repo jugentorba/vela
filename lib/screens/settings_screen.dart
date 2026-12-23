@@ -9,11 +9,13 @@ import '../widgets/add_playlist_sheet.dart';
 import '../widgets/add_source_sheet.dart';
 import '../widgets/accent_sheet.dart';
 import '../widgets/add_xtream_sheet.dart';
+import '../widgets/add_webdav_sheet.dart';
 import '../widgets/enable_sync_sheet.dart';
 import '../widgets/common.dart';
 import 'customize_screen.dart';
 import 'local_media_screen.dart';
 import 'profiles_screen.dart';
+import 'webdav_browser_screen.dart';
 import 'legal_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -117,6 +119,43 @@ class SettingsScreen extends StatelessWidget {
     if (updated != null && context.mounted) {
       final count = context.read<AppState>().countChannelsForXtream(updated);
       showVelaSnack(context, 'Saved ${updated.displayName} · $count channels');
+    }
+  }
+
+  Future<void> _addWebDav(BuildContext context) async {
+    final server = await showAddWebDavSheet(context);
+    if (server != null && context.mounted) {
+      showVelaSnack(context, 'Added ${server.displayName}');
+    }
+  }
+
+  void _openMediaServer(BuildContext context, MediaServerConfig server) {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => WebDavBrowserScreen(server: server)));
+  }
+
+  Future<void> _confirmRemoveMediaServer(BuildContext context, AppState state, MediaServerConfig server) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: VelaColors.surface,
+        title: Text('Remove ${server.displayName}?', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+        content: const Text(
+          'This removes the WebDAV server from Vela. The saved username and password are deleted from this device and cloud sync.',
+          style: velaMutedStyle,
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Cancel')),
+          TextButton(
+            key: const Key('confirm-remove-media-server'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Remove', style: TextStyle(color: Color(0xFFFF8A8A), fontWeight: FontWeight.w700)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await state.removeMediaServer(server.key);
+      if (context.mounted) showVelaSnack(context, 'Removed ${server.displayName}');
     }
   }
 
@@ -474,6 +513,12 @@ class SettingsScreen extends StatelessWidget {
                   icon: Icons.cast_connected_rounded,
                   onTap: () => _addXtream(context),
                 ),
+                const SizedBox(height: 8),
+                GhostButton(
+                  label: 'Add WebDAV server',
+                  icon: Icons.folder_shared_outlined,
+                  onTap: () => _addWebDav(context),
+                ),
                 const SizedBox(height: 12),
                 _Panel(
                   children: [
@@ -516,6 +561,20 @@ class SettingsScreen extends StatelessWidget {
                   onToggle: (v) => state.setXtreamEnabled(account.key, v),
                   onEdit: () => _editXtream(context, account),
                   onRemove: () => _confirmRemoveXtream(context, state, account),
+                ),
+              ),
+            ],
+          ],
+          if (state.mediaServers.isNotEmpty) ...[
+            const SizedBox(height: 2),
+            for (final server in state.mediaServers) ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(22, 0, 22, 8),
+                child: _MediaServerTile(
+                  server: server,
+                  onOpen: () => _openMediaServer(context, server),
+                  onToggle: (v) => state.setMediaServerEnabled(server.key, v),
+                  onRemove: () => _confirmRemoveMediaServer(context, state, server),
                 ),
               ),
             ],
@@ -641,7 +700,7 @@ class SettingsScreen extends StatelessWidget {
                           children: [
                             const Text('Vela', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                             const SizedBox(height: 2),
-                            const Text('Version 1.19.0 (M20)', style: TextStyle(fontSize: 12, color: VelaColors.muted)),
+                            const Text('Version 1.20.0 (M21)', style: TextStyle(fontSize: 12, color: VelaColors.muted)),
                             const SizedBox(height: 8),
                             Text(
                               'A neutral media hub for your own sources. Nothing is preloaded and no content is hosted or provided.',
@@ -659,7 +718,7 @@ class SettingsScreen extends StatelessWidget {
                   onTap: () => showLicensePage(
                     context: context,
                     applicationName: 'Vela',
-                    applicationVersion: '1.19.0',
+                    applicationVersion: '1.20.0',
                     applicationLegalese: 'Vela is a neutral media player. It ships with no content or addons.',
                   ),
                 ),
@@ -892,6 +951,83 @@ class _XtreamTile extends StatelessWidget {
             icon: const Icon(Icons.delete_outline_rounded, size: 21, color: VelaColors.muted),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _MediaServerTile extends StatelessWidget {
+  const _MediaServerTile({
+    required this.server,
+    required this.onOpen,
+    required this.onToggle,
+    required this.onRemove,
+  });
+
+  final MediaServerConfig server;
+  final VoidCallback onOpen;
+  final ValueChanged<bool> onToggle;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final subtitle = server.enabled ? 'WebDAV · ${server.username}@${server.host}' : 'Disabled · WebDAV · ${server.host}';
+    return Material(
+      color: VelaColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: const BorderSide(color: VelaColors.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: ValueKey('webdav-tile-${server.id}'),
+        onTap: onOpen,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 12, 6, 12),
+          child: Row(
+            children: [
+              Opacity(
+                opacity: server.enabled ? 1 : 0.45,
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: VelaColors.green.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: const Icon(Icons.folder_shared_outlined, color: VelaColors.green, size: 21),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      server.displayName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w600,
+                        color: server.enabled ? VelaColors.text : VelaColors.muted,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: VelaColors.faint)),
+                  ],
+                ),
+              ),
+              Switch(value: server.enabled, onChanged: onToggle),
+              IconButton(
+                key: ValueKey('webdav-remove-${server.id}'),
+                onPressed: onRemove,
+                tooltip: 'Remove media server',
+                icon: const Icon(Icons.delete_outline_rounded, size: 21, color: VelaColors.muted),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

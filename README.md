@@ -2,20 +2,20 @@
 
 A neutral, empty-by-default media hub. Vela ships with no content, no addons, no channels, and no credentials. The user creates an account first, then adds their own sources — starting with Stremio-compatible addon manifest links — and Vela turns them into one library with fast, automatic playback.
 
-> **Status:** M20 (1.19.0). Verified on the Android emulator and the iOS Simulator on this Mac — 74 unit tests plus 21 automated integration tests (18 app flows incl. profiles, PIN recovery/security, playback polish, Xtream editing, live zapping, local M3U import & local video files + 3 encrypted-sync flows across two simulated devices) pass on both. Physical iPhone install is next. $0 spent on development.
+> **Status:** M21 (1.20.0). Verified on the Android emulator and the iOS Simulator on this Mac — 78 unit tests plus 22 automated integration tests (19 app flows incl. profiles, PIN recovery/security, playback polish, Xtream editing, live zapping, local M3U import, local video files & WebDAV media server + 3 encrypted-sync flows across two simulated devices) pass on both. Physical iPhone install is next. $0 spent on development.
 > Working title and contact details are placeholders; do a trademark check and legal review before publishing.
 
 ## Download (GitHub Releases)
 
 Builds are attached to GitHub Releases: https://github.com/jugentorba/vela/releases
 
-- **Android:** `Vela-1.19.0-m20-android.apk` — release build (dev-signed with the Flutter debug keystore, for sideloading/testing; not a Play Store upload). Enable "Install unknown apps" on the phone and open the APK.
-- **iOS:** `Vela-1.19.0-m20-ios-unsigned.ipa` — **unsigned** release build for sideloading/re-signing with your own signing tool/certificate (for example Sideloadly, AltStore, ESign or a signing service). It will not install on a stock iPhone as-is.
-- `SHA256SUMS-m20.txt` — checksums for both files.
+- **Android:** `Vela-1.20.0-m21-android.apk` — release build (dev-signed with the Flutter debug keystore, for sideloading/testing; not a Play Store upload). Enable "Install unknown apps" on the phone and open the APK.
+- **iOS:** `Vela-1.20.0-m21-ios-unsigned.ipa` — **unsigned** release build for sideloading/re-signing with your own signing tool/certificate (for example Sideloadly, AltStore, ESign or a signing service). It will not install on a stock iPhone as-is.
+- `SHA256SUMS-m21.txt` — checksums for both files.
 
 The app ships empty by design — after installing, create an account, then add your own addon manifest URL, M3U playlist link, or Xtream-compatible account on the onboarding screen.
 
-## What works in M20
+## What works in M21
 
 ### Account first
 
@@ -50,7 +50,7 @@ The app ships empty by design — after installing, create an account, then add 
 
 ### Sources and browsing
 
-- Onboarding with four source cards: **Addon link**, **M3U playlist** and **Xtream account** are active; only Local files is marked Soon. Every source requires a rights confirmation before adding.
+- Onboarding with five active source cards: **Addon link**, **M3U playlist**, **Xtream account**, **WebDAV server** and **Local files**. Every source requires a rights confirmation before adding.
 - M3U playlist source: add an M3U/M3U8 link (optional name, optional EPG link) with a rights checkbox; validate and parse channels; enable/disable/remove in Settings. If your only sources are M3U playlists or Xtream accounts, the app opens on Live TV after onboarding.
 - **Local video files (M20):** the onboarding **Local files** card is now active, **Settings → Sources → Local files** shows the count, and Home gets a **Local files** section (reorderable/hideable in Customize home) showing your own videos.
   - **Add video files** opens the native system video picker (`file_picker`, `FileType.video`; iOS `NSPhotoLibraryUsageDescription` added). Picked files are streamed chunk-by-chunk into Vela's private app-support `local_media/` folder (max 4 GB per file) and listed in `vela.local.media.v1` on this device only — never uploaded and never cloud-synced.
@@ -86,6 +86,14 @@ The app ships empty by design — after installing, create an account, then add 
 - **Manage:** Settings → Sources lists Xtream accounts (badge, channel count, `username@host`), with enable/disable, **edit** and remove (confirmation; saved credentials deleted). Live TV's + menu and empty state offer Add M3U playlist / Add Xtream account.
 - **Edit in place:** the pencil icon on an Xtream tile opens the same sheet prefilled (**Edit Xtream account**: name, server, username, password; rights already confirmed). **Save changes** re-verifies the details against the provider, reloads live channels and replaces the cached ones while keeping the account's enabled/disabled state; changing server/username updates its key (duplicate check applies), and errors keep the sheet open without altering the saved account.
 - Errors while loading (e.g. account disabled or expired) show per-account messages in Settings and the Live TV retry state.
+
+### WebDAV media servers (M21)
+
+- **Add a WebDAV server:** Onboarding → **WebDAV server** card or **Settings → Add WebDAV server** (optional name, server URL `http(s)://…`, username, password with show/hide, rights confirmation). The URL is normalized (trailing slashes stripped); empty fields and invalid URLs are rejected; `PROPFIND` on the share root verifies reachability and auth with friendly errors (wrong credentials, not found, not WebDAV, unreachable); the same URL + username can't be added twice.
+- **Credentials:** stored in OS secure storage (`vela.media_servers.v1`, Keychain/Android Keystore — never in preferences) and included inside the encrypted cloud sync snapshot only, so other devices restore the server automatically.
+- **Browser:** Settings tile opens a WebDAV browser: `PROPFIND Depth: 1` listings, folders first (display names preferred), only video files shown (`mp4, m4v, mov, mkv, webm, avi, ts, m3u8, flv, wmv, mpg, mpeg, 3gp`), sizes for files, folder navigation with Up/Back, refresh, loading/error/empty states. XML multistatus parsing is unit-tested (self entry skipped, relative hrefs resolved, percent-encoded names, invalid XML rejected).
+- **Playback:** tapping a video streams the file URL directly through the existing player with HTTP Basic `Authorization` headers (status/quiet fixes apply; no watch progress/history yet for WebDAV items).
+- **Manage:** Settings tile shows name + `username@host`, enable/disable switch (disabled servers refuse to browse), remove with confirmation; removing deletes the saved credentials from secure storage and sync.
 
 ### Cloud sync (end-to-end encrypted)
 
@@ -226,7 +234,7 @@ On first launch: **Create your account** → onboarding → **Add your first sou
 
 ```bash
 flutter analyze     # clean
-flutter test        # 74 unit tests: addon manifest parsing, URL normalization, stream ranking + preference filters, subtitles, M3U parser + EPG header, XMLTV parser/timezones/guide lookups, Xtream URL/API/stream builders, sync key derivation + AES-GCM encryption/tamper/wrong-key, sync client (pull/push/delete/401/404), account hashing/sign-in, settings round-trip incl. autoplayNext defaults and accent color validation, profile model/storage isolation + AppState profile add/switch/rename/delete, profile PIN validation/hashing/verification, owner-only profile/PIN management (non-Main rejected), Main reset without old PIN, Main locked state, Main can't be deleted, account-password verification without session change, Main PIN recovery via account password (wrong password/invalid PIN rejected, non-Main recovery refused), account password reset with email (email match required, old password invalid, new password works), Main recovery with account email (resets password + PIN, wrong email/PIN rejected, refused on non-Main lock gate), non-Main lock gate routing to Main gate, legacy 10k vs new 50k PIN iteration compatibility, PIN attempt cooldown (limit, correct PIN refused during cooldown, persisted across relaunch, expiry, success/reset clears), background re-lock on pause (default on, per-profile opt-out, relockOnBackground settings round-trip), secure storage (memory store, legacy plaintext sync/xtream/playlist migration into secure storage + prefs cleanup, writes never return to prefs, reopen persistence, clearSyncConfig/clearUserData cleanup, secure value wins over stale prefs copy), sleep timer runner (per-second countdown, fires once at zero, cancel, replace/restart, zero duration ignored), intro markers (range validation/JSON, autoSkipIntro default off/round-trip, AppState save/persist/clear per series + invalid ignored), local playlists (PlaylistConfig content JSON/isLocal, addLocalPlaylist validation incl. #EXTM3U and EPG URL, channels cached, refresh reparses stored content, secure-storage persistence, reload on fresh AppState), local media files (LocalMediaFile JSON, StreamCandidate localPath copy, LocalMediaStore file/stream copy into local_media + delete + missing source, AppState import/persist/restore/remove, not synced)
+flutter test        # 78 unit tests: addon manifest parsing, URL normalization, stream ranking + preference filters, subtitles, M3U parser + EPG header, XMLTV parser/timezones/guide lookups, Xtream URL/API/stream builders, sync key derivation + AES-GCM encryption/tamper/wrong-key, sync client (pull/push/delete/401/404), account hashing/sign-in, settings round-trip incl. autoplayNext defaults and accent color validation, profile model/storage isolation + AppState profile add/switch/rename/delete, profile PIN validation/hashing/verification, owner-only profile/PIN management (non-Main rejected), Main reset without old PIN, Main locked state, Main can't be deleted, account-password verification without session change, Main PIN recovery via account password (wrong password/invalid PIN rejected, non-Main recovery refused), account password reset with email (email match required, old password invalid, new password works), Main recovery with account email (resets password + PIN, wrong email/PIN rejected, refused on non-Main lock gate), non-Main lock gate routing to Main gate, legacy 10k vs new 50k PIN iteration compatibility, PIN attempt cooldown (limit, correct PIN refused during cooldown, persisted across relaunch, expiry, success/reset clears), background re-lock on pause (default on, per-profile opt-out, relockOnBackground settings round-trip), secure storage (memory store, legacy plaintext sync/xtream/playlist migration into secure storage + prefs cleanup, writes never return to prefs, reopen persistence, clearSyncConfig/clearUserData cleanup, secure value wins over stale prefs copy), sleep timer runner (per-second countdown, fires once at zero, cancel, replace/restart, zero duration ignored), intro markers (range validation/JSON, autoSkipIntro default off/round-trip, AppState save/persist/clear per series + invalid ignored), local playlists (PlaylistConfig content JSON/isLocal, addLocalPlaylist validation incl. #EXTM3U and EPG URL, channels cached, refresh reparses stored content, secure-storage persistence, reload on fresh AppState), local media files (LocalMediaFile JSON, StreamCandidate localPath copy, LocalMediaStore file/stream copy into local_media + delete + missing source, AppState import/persist/restore/remove, not synced), WebDAV (URL normalization, video extensions, multistatus parsing: displayname/collection/size/self-skip/sort, auth + Depth header + 401/404/500 mapping via mock HTTP, AppState add/verify/duplicate/browse/disable/remove with secure storage persistence)
 ```
 
 ### 4. iOS Simulator build
@@ -242,7 +250,7 @@ xcrun simctl launch booted app.vela.vela
 
 ### 5. End-to-end integration tests
 
-Requires the test addon server running. Eighteen app-flow integration tests run:
+Requires the test addon server running. Nineteen app-flow integration tests run:
 
 1. **First-run addon flow** (cleared preferences): Create account (login gate before onboarding) → onboarding → add addon with rights confirmation → Home catalogs → movie detail → Play (auto-pick + fast-start) → player initialized → Subtitles → English SRT loaded.
 2. **Live TV + EPG flow**: seeded signed-in account → Live TV tab → Add M3U playlist (`/playlist.m3u` on the test server) with rights confirmation → 6 channels load with groups → EPG auto-detected from the playlist header → `Now · …` / `Next · …` appear → favourite a channel and verify the Favourites filter → open the **TV guide** timeline and verify it renders → back to channel list → play a channel → HLS stream initializes in the live player (`LIVE` strip present).
@@ -262,6 +270,7 @@ Requires the test addon server running. Eighteen app-flow integration tests run:
 16. **Xtream edit + live zapping flow:** add Xtream account (`Old name`) → Settings → pencil on the Xtream tile → edit sheet prefilled (`Old name`, server) → rename to `Living Room` → Save changes → account updated in place (same key, 6 channels reloaded, name persisted in secure storage, not prefs) → Live TV → play `Aurora News` → Previous/Next channel buttons present → Next channel switches the player to another channel (title changes, video ready) → Previous channel brings `Aurora News` back.
 17. **Local M3U import + live Now/Next flow:** Live TV → Add M3U playlist → Local file or text mode (pick-file button present, URL field hidden) → paste a 2-channel `#EXTM3U` with `x-tvg-url` + rights → Add playlist → `Local News One` / `Local Sports Two` channels load (`2 channels · 1 playlist`), playlist text in secure storage not prefs → EPG Now/Next appears from the header → play `Local News One` → live player shows the `Now · … Next · …` strip and zapping buttons → Next channel switches to `#2 · …` with video ready.
 18. **Local video files flow:** download a sample MP4, import through `AppState.importLocalMediaFile` (same storage path the native picker UI uses) → Home switches from the empty shelf to the Local files section (`1 on this device`, `Local Sample.mp4`) → tap the card → player initializes from the copied local file and no watch-progress key is written → Back → Settings → `Local files (1)` → Remove + confirm → Local files screen shows empty, copied file deleted, original temp file untouched, prefs `vela.local.media.v1` = `[]`.
+19. **WebDAV media server flow:** Settings → Add WebDAV server → name `Home NAS`, URL `<dev server>/dav`, `demo` / `secret`, rights → Connect server → server saved in secure storage (not prefs) → Settings tile opens browser → `Movies` / `Shows` folders listed, non-video `readme.txt` hidden → open `Movies` → `The Quiet Orbit.mp4` → plays (VideoPlayer initialized, no progress written) → Back/Up/Back → remove tile + confirm → server list empty and secure storage `[]`.
 
 ```bash
 # iOS Simulator
@@ -273,7 +282,7 @@ flutter test integration_test/app_test.dart -d emulator-5554 \
   --dart-define=VELA_TEST_ADDON=http://10.0.2.2:8899
 ```
 
-Last run: **All tests passed (18/18)** on both (Android emulator ~199s test time; iOS Simulator ~130s test time, both plus build/startup).
+Last run: **All tests passed (19/19)** on both (Android emulator ~209s test time; iOS Simulator ~121s test time, both plus build/startup).
 
 Encrypted sync integration tests (separate file, 3 tests: device A enables sync, auto-pushes a changed setting without pressing Sync now, then adds a second profile "Kids" with violet accent (Kids can't set its own PIN — the call is rejected), switches back to Main and sets the Kids PIN from there; everything is auto-pushed (only the PIN salt/hash is in the payload); device B with fresh prefs + same email/passphrase restores Main's data/settings and both profiles — Kids keeps its own settings and requires the PIN to switch into (missing/wrong PIN rejected, correct PIN accepted); wrong passphrase is rejected). Start a fresh sync server first:
 
@@ -291,7 +300,7 @@ flutter test integration_test/sync_test.dart -d emulator-5554 \
   --dart-define=VELA_SYNC_SERVER=http://10.0.2.2:8787
 ```
 
-Last run: **All tests passed (3/3)** on both (Android emulator ~28s, iOS Simulator ~19s incl. build/startup). Sync test now also seeds an intro marker on device A and asserts it is restored on device B. Device A asserts the sync config | derived key is in OS secure storage and `vela.sync.v1` is absent from SharedPreferences. Restart the dev sync server with a fresh `/tmp/vela-sync-test.json` between platform runs so device A always starts with no cloud copy.
+Last run: **All tests passed (3/3)** on both (Android emulator ~29s, iOS Simulator ~20s incl. build/startup). Device A seeds an intro marker and adds a WebDAV server; device B restores both, with the sync config/key, PIN salt/hashes and WebDAV credentials only in OS secure storage (`vela.sync.v1` / `vela.media_servers.v1` absent from SharedPreferences). Restart the dev sync server with a fresh `/tmp/vela-sync-test.json` between platform runs so device A always starts with no cloud copy.
 
 > Note: `flutter test integration_test` installs a test-entrypoint APK/Runner. Rebuild/reinstall the normal app (`flutter build apk --debug` + `adb install -r`) before launching it manually.
 
@@ -316,12 +325,13 @@ lib/
   core/xtream_client.dart   Xtream API client (account check, live categories/streams, stream + XMLTV URLs)
   core/sync_crypto.dart     PBKDF2 key derivation, HMAC auth token, AES-256-GCM snapshot encryption
   core/sync_client.dart     sync backend HTTP client (pull/push/delete with X-Vela-Auth)
+  core/webdav_client.dart   WebDAV PROPFIND client (Basic auth, multistatus XML parsing, video filter)
   state/app_state.dart      ChangeNotifier: account, sources, catalogs, library, progress, settings, layout
   screens/                  auth, onboarding, root shell, home, live TV, search, detail, player, library, local media, settings, customize, profiles, profile lock, legal
-  widgets/                  shared UI, add-source/add-playlist/add-xtream/enable-sync sheets, source picker sheet
+  widgets/                  shared UI, add-source/add-playlist/add-xtream/add-webdav/enable-sync sheets, source picker sheet
 tools/test_addon/           dev-only Node addon server + generated media/posters/subtitles
 tools/devbin/xcrun          local Xcode SDK wrapper for iOS builds without sudo xcode-select
-integration_test/           app_test.dart (first-run, M3U/EPG + local M3U import, Xtream edit/zapping, autoplay-next, accent, profiles, profile PIN, recovery, security lockout/relock, player speed/sleep timer, skip intro/next preview, local video files) + sync_test.dart (E2EE cloud sync incl. profiles + PIN + intro markers; verifies secure storage)
+integration_test/           app_test.dart (first-run, M3U/EPG + local M3U import, Xtream edit/zapping, autoplay-next, accent, profiles, profile PIN, recovery, security lockout/relock, player speed/sleep timer, skip intro/next preview, local video files, WebDAV server) + sync_test.dart (E2EE cloud sync incl. profiles + PIN + intro markers + WebDAV server; verifies secure storage)
 server/                     sync backend: Node dev/self-host server + Cloudflare Worker/KV + README
 test/                       unit tests (core, account, profiles, m3u, xmltv, xtream, sync)
 screenshots/                real Android + iOS screenshots (mockups/ = original design mockups)
@@ -338,9 +348,9 @@ screenshots/                real Android + iOS screenshots (mockups/ = original 
 - Live TV has no local M3U file picker, no channel-number zapping, no recording/timeshift/catch-up, and no reminder notifications. Live sources + EPG reload on launch/refresh (no background refresh while the app sits open).
 - EPG must be XMLTV (URL or `x-tvg-url`/`url-tvg` in the M3U header); no support for provider-specific EPG APIs yet. The guide shows a 24-hour window from 30 minutes before the current half-hour and renders up to 200 channels from the current filter. Whole XMLTV is held in memory (large guides may use significant RAM).
 - Live streams play via the platform HLS support (ExoPlayer/AVPlayer). Unsupported formats show the normal player error/retry. Channel favourites are matched by channel id (tvg-id or generated hash of name+URL).
-- Local M3U import (paste text or native .m3u/.m3u8/.txt picker, max 2 MB) and **local video files** (native video picker, copied into app-private storage, max 4 GB each, device-only/not synced, no resume/progress/subtitles/thumbnails yet) are implemented. **Media servers (Jellyfin/Emby/WebDAV) and Xtream VOD/series are not wired yet** (next 2C batches). Local playlists live in the encrypted sync snapshot, so very large playlists count against the 3.5 MB cloud blob limit.
+- Local M3U import (paste text or native .m3u/.m3u8/.txt picker, max 2 MB), **local video files** (native video picker, copied into app-private storage, max 4 GB each, device-only/not synced) and **WebDAV media servers** (HTTP Basic auth only, read-only folder browsing, no thumbnails/subtitles/resume yet) are implemented. **Jellyfin/Emby and Xtream VOD/series are not wired yet** (next 2C batches). Local playlists and WebDAV server credentials live in the encrypted sync snapshot; very large local playlists count against the 3.5 MB cloud blob limit.
 - iOS uses AVPlayer through `video_player`; no libmpv fallback yet (MKV/HEVC limited on iOS). Embedded subtitle tracks and ASS styling are not rendered.
-- Default Flutter app icon/splash; profiles, PIN lock, accent colors, autoplay-next, playback speed, sleep timer, next-episode preview and manual skip-intro markers exist; **no Picture-in-Picture, auto-detected intros, audio-track selection, ASS/embedded subtitle styling, external player handoff or local files yet**. Playback speed is limited to the platform player's supported rates (0.5×–2×). Intro markers are manual, shared across profiles, and assume episodes of a series share similar intro timing.
+- Default Flutter app icon/splash; profiles, PIN lock, accent colors, autoplay-next, playback speed, sleep timer, next-episode preview, manual skip-intro markers, local M3U import, local video files and WebDAV media servers exist; **no Picture-in-Picture, auto-detected intros, audio-track selection, ASS/embedded subtitle styling, external player handoff or Jellyfin/Emby servers yet**. Playback speed is limited to the platform player's supported rates (0.5×–2×). Intro markers are manual, shared across profiles, and assume episodes of a series share similar intro timing.
 - Accent colors are customizable (six presets); surfaces stay in the neutral dark theme (no light theme yet).
 - Physical iPhone installation not tested yet; the installed Mac provisioning profile targets another app ID, so a profile for `app.vela.vela` (or an App Store Connect API key / Xcode sign-in) is needed for a signed IPA.
 - Legal texts and `support@vela.app` are placeholders; review with a qualified attorney before publishing.

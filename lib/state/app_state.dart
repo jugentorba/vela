@@ -15,6 +15,7 @@ import '../core/xtream_client.dart';
 import '../core/stream_ranker.dart';
 import '../core/sync_client.dart';
 import '../core/sync_crypto.dart';
+import '../core/webdav_client.dart';
 import '../data/account_store.dart';
 import '../data/local_media_store.dart';
 import '../data/storage.dart';
@@ -28,6 +29,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     this.pinMaxAttempts = 5,
     this.pinCooldown = const Duration(seconds: 30),
     this.localMediaStore,
+    this.webDavClient,
   });
 
   final Storage _storage;
@@ -38,6 +40,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   final int pinMaxAttempts;
   final Duration pinCooldown;
   LocalMediaStore? localMediaStore;
+  WebDavClient? webDavClient;
   final Map<String, int> _pinFailures = {};
   final Map<String, int> _pinLockedUntil = {};
   final AddonClient _client = AddonClient();
@@ -107,6 +110,9 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   /// User's own video files copied into app storage on this device (never synced).
   List<LocalMediaFile> localMedia = [];
+
+  /// User-provided media servers (WebDAV; credentials in secure storage + encrypted sync).
+  List<MediaServerConfig> mediaServers = [];
   AppSettings settings = const AppSettings();
 
   // ---------------------------------------------------------------- lifecycle
@@ -152,6 +158,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     _library = _storage.loadLibrary(profileId: activeProfileId);
     _progress = _storage.loadProgress(profileId: activeProfileId);
     localMedia = _storage.loadLocalMedia();
+    mediaServers = _storage.loadMediaServers();
     introMarkers = _storage.loadIntroMarkers();
     settings = _storage.loadSettings(profileId: activeProfileId);
     VelaColors.applyAccent(settings.accent);
@@ -202,6 +209,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     _library = [];
     _progress = {};
     localMedia = [];
+    mediaServers = [];
     introMarkers = {};
     settings = const AppSettings();
     VelaColors.applyAccent('ember');
@@ -1403,6 +1411,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
         'playlists': playlists.map((p) => p.toJson()).toList(),
         'xtreamAccounts': xtreamAccounts.map((a) => a.toJson()).toList(),
         'introMarkers': introMarkers.map((key, value) => MapEntry(key, value.toJson())),
+        'mediaServers': mediaServers.map((s) => s.toJson()).toList(),
         'onboarded': true,
         'profiles': profileList.map((p) => p.toJson()).toList(),
         'profilesData': {
@@ -1458,6 +1467,20 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   AppSettings _parseSettingsData(dynamic raw) =>
       raw is Map ? AppSettings.fromJson(Map<String, dynamic>.from(raw)) : const AppSettings();
+
+  List<MediaServerConfig> _parseMediaServers(dynamic raw) {
+    final out = <MediaServerConfig>[];
+    if (raw is! List) return out;
+    for (final item in raw) {
+      if (item is! Map) continue;
+      final cfg = MediaServerConfig.fromJson(Map<String, dynamic>.from(item));
+      if (cfg.url.trim().isEmpty || cfg.username.trim().isEmpty) continue;
+      out.add(cfg.id.isEmpty
+          ? MediaServerConfig(id: 'dav-sync-${out.length}', kind: cfg.kind, name: cfg.name, url: cfg.url, username: cfg.username, password: cfg.password, enabled: cfg.enabled)
+          : cfg);
+    }
+    return out;
+  }
 
   Map<String, IntroMarker> _parseIntroMarkers(dynamic raw) {
     final out = <String, IntroMarker>{};
@@ -1553,6 +1576,8 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
         _loadActiveProfileData();
         introMarkers = _parseIntroMarkers(data['introMarkers']);
         await _storage.saveIntroMarkers(introMarkers);
+        mediaServers = _parseMediaServers(data['mediaServers']);
+        await _storage.saveMediaServers(mediaServers);
         onboarded = true;
         await _storage.setOnboarded(true);
         _clearLiveCaches();
@@ -1584,6 +1609,8 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     _favoriteChannelIds = _parseFavoritesData(data['channelFavorites']);
     introMarkers = _parseIntroMarkers(data['introMarkers']);
     await _storage.saveIntroMarkers(introMarkers);
+    mediaServers = _parseMediaServers(data['mediaServers']);
+    await _storage.saveMediaServers(mediaServers);
     onboarded = true;
     VelaColors.applyAccent(settings.accent);
     _clearLiveCaches();
@@ -1880,6 +1907,61 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   // ----------------------------------------------------------------- settings
+
+  WebDavClient get _dav => webDavClient ??= WebDavClient();
+
+  /// Verifies and adds a WebDAV media server. Credentials are stored only in
+  /// OS secure storage (and the encrypted sync snapshot), never in prefs.
+  Future<MediaServerConfig> addWebDavServer({
+    required String url,
+    required String username,
+    required String password,
+    String name = '',
+  }) async {
+    final normalized = WebDavClient.normalizeUrl(url);
+    final user = username.trim();
+    final pass = password.trim();
+    if (user.isEmpty) throw const WebDavException('Enter the WebDAV username.');
+    if (pass.isEmpty) throw const WebDavException('Enter the WebDAV password.');
+    await _dav.list('$normalized/', username: user, password: pass);
+    final probe = MediaServerConfig(id: 'probe', name: name.trim(), url: normalized, username: user, password: pass);
+    if (mediaServers.any((s) => s.key == probe.key)) {
+      throw const WebDavException('That WebDAV server is already added.');
+    }
+    var id = 'dav${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}';
+    while (mediaServers.any((s) => s.id == id)) {
+      id = '${id}x';
+    }
+    final config = MediaServerConfig(id: id, name: name.trim(), url: normalized, username: user, password: pass);
+    mediaServers = [...mediaServers, config];
+    await _storage.saveMediaServers(mediaServers);
+    notifyListeners();
+    _markSyncDirty();
+    return config;
+  }
+
+  /// Lists folders and files in a WebDAV server (top-level share when
+  /// [folderUrl] is null).
+  Future<List<WebDavEntry>> browseWebDav(MediaServerConfig server, {String? folderUrl}) {
+    if (!server.enabled) {
+      throw const WebDavException('This media server is disabled.');
+    }
+    return _dav.list(folderUrl ?? '${server.url}/', username: server.username, password: server.password);
+  }
+
+  Future<void> removeMediaServer(String key) async {
+    mediaServers = mediaServers.where((s) => s.key != key).toList();
+    await _storage.saveMediaServers(mediaServers);
+    notifyListeners();
+    _markSyncDirty();
+  }
+
+  Future<void> setMediaServerEnabled(String key, bool enabled) async {
+    mediaServers = mediaServers.map((s) => s.key == key ? s.copyWith(enabled: enabled) : s).toList();
+    await _storage.saveMediaServers(mediaServers);
+    notifyListeners();
+    _markSyncDirty();
+  }
 
   Future<LocalMediaStore> _mediaStore() async {
     return localMediaStore ??= LocalMediaStore(await getApplicationSupportDirectory());

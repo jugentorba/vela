@@ -22,6 +22,7 @@ class Storage {
   static const _kChannelFavorites = 'vela.iptv.favorites.v1';
   static const _kXtreamAccounts = 'vela.xtream.v1';
   static const _kSyncConfig = 'vela.sync.v1';
+  static const _kMediaServers = 'vela.media_servers.v1';
   static const _kPinGuard = 'vela.pin.guard.v1';
   static const _kIntroMarkers = 'vela.intro.markers.v1';
   static const _kLocalMedia = 'vela.local.media.v1';
@@ -38,6 +39,7 @@ class Storage {
   String? _playlistsRaw;
   String? _xtreamRaw;
   String? _syncRaw;
+  String? _mediaServersRaw;
   bool _secureReady = false;
 
   /// Direct construction is used by unit tests; without [secureStore] secrets
@@ -54,7 +56,7 @@ class Storage {
   /// Moves secrets from legacy plaintext SharedPreferences keys into the
   /// secure store (one-time migration) and loads them into memory.
   Future<void> _initSecureStorage() async {
-    const secretKeys = [_kSyncConfig, _kXtreamAccounts, _kPlaylists];
+    const secretKeys = [_kSyncConfig, _kXtreamAccounts, _kPlaylists, _kMediaServers];
     for (final key in secretKeys) {
       final legacy = _prefs.getString(key);
       final existing = await _secure.read(key);
@@ -66,6 +68,7 @@ class Storage {
     _playlistsRaw = await _secure.read(_kPlaylists);
     _xtreamRaw = await _secure.read(_kXtreamAccounts);
     _syncRaw = await _secure.read(_kSyncConfig);
+    _mediaServersRaw = await _secure.read(_kMediaServers);
     _secureReady = true;
   }
 
@@ -77,6 +80,8 @@ class Storage {
         if (_xtreamRaw != null) return _xtreamRaw;
       case _kSyncConfig:
         if (_syncRaw != null) return _syncRaw;
+      case _kMediaServers:
+        if (_mediaServersRaw != null) return _mediaServersRaw;
     }
     // Legacy read for Storage constructed directly in unit tests.
     if (!_secureReady) return _prefs.getString(key);
@@ -91,6 +96,8 @@ class Storage {
         _xtreamRaw = value;
       case _kSyncConfig:
         _syncRaw = value;
+      case _kMediaServers:
+        _mediaServersRaw = value;
     }
     if (!_secureReady) {
       await _prefs.setString(key, value);
@@ -107,6 +114,8 @@ class Storage {
         _xtreamRaw = null;
       case _kSyncConfig:
         _syncRaw = null;
+      case _kMediaServers:
+        _mediaServersRaw = null;
     }
     if (!_secureReady) {
       await _prefs.remove(key);
@@ -272,6 +281,25 @@ class Storage {
   Future<void> saveXtreamAccounts(List<XtreamAccount> accounts) =>
       _writeSecret(_kXtreamAccounts, jsonEncode(accounts.map((e) => e.toJson()).toList()));
 
+  // --- media servers (WebDAV; credentials live in secure storage) ---
+  List<MediaServerConfig> loadMediaServers() {
+    final raw = _readSecret(_kMediaServers);
+    if (raw == null || raw.isEmpty) return [];
+    try {
+      final list = jsonDecode(raw) as List;
+      return list
+          .whereType<Map>()
+          .map((e) => MediaServerConfig.fromJson(Map<String, dynamic>.from(e)))
+          .where((e) => e.id.isNotEmpty && e.url.isNotEmpty && e.username.isNotEmpty)
+          .toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> saveMediaServers(List<MediaServerConfig> servers) =>
+      _writeSecret(_kMediaServers, jsonEncode(servers.map((e) => e.toJson()).toList()));
+
   // --- local media files (device-only; paths are never synced) ---
   List<LocalMediaFile> loadLocalMedia() {
     final raw = _prefs.getString(_kLocalMedia);
@@ -357,6 +385,7 @@ class Storage {
     await _deleteSecret(_kPlaylists);
     await _deleteSecret(_kXtreamAccounts);
     await _deleteSecret(_kSyncConfig);
+    await _deleteSecret(_kMediaServers);
     await _prefs.remove(_kPinGuard);
     await _prefs.remove(_kIntroMarkers);
     await _prefs.remove(_kLocalMedia);

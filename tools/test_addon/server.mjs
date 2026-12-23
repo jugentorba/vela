@@ -589,6 +589,47 @@ const server = http.createServer((req, res) => {
   const base = baseUrl(req);
   console.log(`${req.method} ${pathname}`);
 
+  if (req.method === 'PROPFIND' && (pathname === '/dav' || pathname.startsWith('/dav/'))) {
+    const expectedAuth = 'Basic ' + Buffer.from('demo:secret').toString('base64');
+    if (req.headers.authorization !== expectedAuth) {
+      res.writeHead(401, {
+        'Content-Type': 'application/xml; charset=utf-8',
+        'WWW-Authenticate': 'Basic realm="Vela Test WebDAV"',
+      });
+      return res.end('<?xml version="1.0"?><d:error xmlns:d="DAV:"><d:need-privileges/></d:error>');
+    }
+    const folder = pathname.endsWith('/') ? pathname : pathname + '/';
+    const davResponse = (href, name, isDir, size) =>
+      `<d:response><d:href>${href}</d:href><d:propstat><d:prop>` +
+      `<d:displayname>${name}</d:displayname>` +
+      `<d:resourcetype>${isDir ? '<d:collection/>' : ''}</d:resourcetype>` +
+      `${size != null ? `<d:getcontentlength>${size}</d:getcontentlength>` : ''}` +
+      `</d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>`;
+    let parts = '';
+    if (folder === '/dav/') {
+      parts = davResponse('/dav/', 'dav', true) +
+        davResponse('/dav/Movies/', 'Movies', true) +
+        davResponse('/dav/Shows/', 'Shows', true) +
+        davResponse('/dav/readme.txt', 'readme.txt', false, 42);
+    } else if (folder === '/dav/Movies/') {
+      parts = davResponse('/dav/Movies/', 'Movies', true) +
+        davResponse('/media/vela-orbit-720.mp4', 'The Quiet Orbit.mp4', false, 123456);
+    } else if (folder === '/dav/Shows/') {
+      parts = davResponse('/dav/Shows/', 'Shows', true) +
+        davResponse('/media/vela-short.mp4', 'Vela Short Clip.mp4', false, 65432);
+    } else {
+      res.writeHead(404, { 'Content-Type': 'application/xml; charset=utf-8' });
+      return res.end('<?xml version="1.0"?><d:error xmlns:d="DAV:"><d:resource-must-be-null/></d:error>');
+    }
+    const body = `<?xml version="1.0" encoding="utf-8"?>\n<d:multistatus xmlns:d="DAV:">${parts}</d:multistatus>`;
+    res.writeHead(207, {
+      'Content-Type': 'application/xml; charset=utf-8',
+      'Content-Length': Buffer.byteLength(body),
+      'DAV': '1,2',
+      'Access-Control-Allow-Origin': '*',
+    });
+    return res.end(body);
+  }
   if (pathname === '/player_api.php') return handleXtreamApi(req, res, requestUrl, base);
   if (pathname === '/xmltv.php') {
     if (!xtreamAuthOk(requestUrl.searchParams)) return sendJson(res, { error: 'Forbidden' }, 403);

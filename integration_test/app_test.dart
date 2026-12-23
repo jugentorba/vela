@@ -1218,4 +1218,93 @@ void main() {
     expect(await tmpFile.exists(), isTrue);
     expect(prefs.getString('vela.local.media.v1'), '[]');
   });
+
+  testWidgets('WebDAV server: add, browse folders, play a file, remove', (tester) async {
+    const addonBase = String.fromEnvironment('VELA_TEST_ADDON', defaultValue: 'http://127.0.0.1:8899');
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    await const FlutterSecureStorage().deleteAll();
+    final accounts = AccountStore(prefs, iterations: 25);
+    await accounts.createAccount(email: 'webdav-tester@example.com', name: 'Avery', password: 'password123');
+    await prefs.setBool('vela.onboarded.v1', true);
+
+    app.main();
+    await tester.pump();
+    await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 25));
+    final state = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
+
+    // Settings → Add WebDAV server.
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.scrollUntilVisible(find.text('Add WebDAV server'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Add WebDAV server'));
+    await _pumpUntil(tester, find.byKey(const Key('webdav-url')), timeout: const Duration(seconds: 10));
+
+    // Fill the WebDAV sheet and connect (auth errors are covered by unit tests).
+    await tester.enterText(find.byKey(const Key('webdav-name')), 'Home NAS');
+    await tester.enterText(find.byKey(const Key('webdav-url')), '$addonBase/dav');
+    await tester.enterText(find.byKey(const Key('webdav-username')), 'demo');
+    await tester.enterText(find.byKey(const Key('webdav-password')), 'secret');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.ensureVisible(find.byKey(const Key('webdav-rights')));
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.tap(find.byKey(const Key('webdav-rights')));
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.ensureVisible(find.byKey(const Key('webdav-submit')));
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.tap(find.byKey(const Key('webdav-submit')));
+    final connectDeadline = DateTime.now().add(const Duration(seconds: 20));
+    while (DateTime.now().isBefore(connectDeadline)) {
+      await tester.pump(const Duration(milliseconds: 300));
+      if (state.mediaServers.length == 1 && find.byKey(const Key('webdav-submit')).evaluate().isEmpty) break;
+    }
+    expect(state.mediaServers.length, 1);
+    expect(state.mediaServers.single.name, 'Home NAS');
+    expect(state.mediaServers.single.url, '$addonBase/dav');
+    await prefs.reload();
+    expect(prefs.getString('vela.media_servers.v1'), isNull);
+    final secureServers = await const FlutterSecureStorage().read(key: 'vela.media_servers.v1');
+    expect(secureServers, contains('Home NAS'));
+    expect(secureServers, contains('secret'));
+
+    // Tile appears in Settings → open browser → folders and videos only.
+    final server = state.mediaServers.single;
+    final tileKey = ValueKey('webdav-tile-${server.id}');
+    await tester.scrollUntilVisible(find.byKey(tileKey), 200, scrollable: find.byType(Scrollable).first);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byKey(tileKey));
+    await _pumpUntil(tester, find.text('Movies'), timeout: const Duration(seconds: 15));
+    expect(find.text('Shows'), findsOneWidget);
+    expect(find.text('readme.txt'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('webdav-folder-Movies')));
+    await _pumpUntil(tester, find.text('The Quiet Orbit.mp4'), timeout: const Duration(seconds: 15));
+    await tester.tap(find.byKey(const ValueKey('webdav-file-The Quiet Orbit.mp4')));
+    await _pumpUntil(tester, find.byType(VideoPlayer), timeout: const Duration(seconds: 30));
+    final player = tester.widget<VideoPlayer>(find.byType(VideoPlayer));
+    expect(player.controller.value.isInitialized, isTrue);
+    expect(prefs.getString('vela.progress.v1'), isNull);
+
+    // Back through the browser to Settings and remove the server.
+    await tester.tap(find.byTooltip('Back'));
+    await _pumpUntil(tester, find.text('The Quiet Orbit.mp4'), timeout: const Duration(seconds: 10));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.byTooltip('Up'));
+    await _pumpUntil(tester, find.text('Shows'), timeout: const Duration(seconds: 15));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.byTooltip('Back'));
+    await _pumpUntil(tester, find.byKey(tileKey), timeout: const Duration(seconds: 10));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.byKey(ValueKey('webdav-remove-${server.id}')));
+    await _pumpUntil(tester, find.byKey(const Key('confirm-remove-media-server')), timeout: const Duration(seconds: 10));
+    await tester.tap(find.byKey(const Key('confirm-remove-media-server')));
+    final removeDeadline = DateTime.now().add(const Duration(seconds: 10));
+    while (DateTime.now().isBefore(removeDeadline) && state.mediaServers.isNotEmpty) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(state.mediaServers, isEmpty);
+    expect(await const FlutterSecureStorage().read(key: 'vela.media_servers.v1'), '[]');
+  });
 }

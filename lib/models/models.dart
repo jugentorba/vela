@@ -767,6 +767,67 @@ class XtreamAccount {
       );
 }
 
+/// A user-provided media server (currently WebDAV). Credentials are stored in
+/// OS secure storage and inside the encrypted sync snapshot.
+class MediaServerConfig {
+  final String id;
+  final String kind; // 'webdav'
+  final String name;
+  final String url;
+  final String username;
+  final String password;
+  final bool enabled;
+
+  const MediaServerConfig({
+    required this.id,
+    this.kind = 'webdav',
+    required this.name,
+    required this.url,
+    required this.username,
+    required this.password,
+    this.enabled = true,
+  });
+
+  String get key => '$kind|$url|$username';
+
+  String get host {
+    final uri = Uri.tryParse(url);
+    return uri == null ? url : '${uri.host}${uri.hasPort ? ':${uri.port}' : ''}';
+  }
+
+  String get displayName => name.trim().isNotEmpty ? name.trim() : '$username@$host';
+
+  MediaServerConfig copyWith({String? name, bool? enabled}) => MediaServerConfig(
+        id: id,
+        kind: kind,
+        name: name ?? this.name,
+        url: url,
+        username: username,
+        password: password,
+        enabled: enabled ?? this.enabled,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'kind': kind,
+        'name': name,
+        'url': url,
+        'username': username,
+        'password': password,
+        'enabled': enabled,
+      };
+
+  factory MediaServerConfig.fromJson(Map<String, dynamic> json) => MediaServerConfig(
+        id: (json['id'] ?? '').toString(),
+        kind: (json['kind'] ?? 'webdav').toString(),
+        name: (json['name'] ?? '').toString(),
+        url: (json['url'] ?? '').toString(),
+        username: (json['username'] ?? '').toString(),
+        password: (json['password'] ?? '').toString(),
+        enabled: json['enabled'] != false,
+      );
+}
+
 class IptvChannel {
   final String id;
   final String name;
