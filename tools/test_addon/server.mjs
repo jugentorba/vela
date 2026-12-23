@@ -1,0 +1,442 @@
+#!/usr/bin/env node
+// Vela — local development test addon.
+// DEV ONLY: never bundle this server, its manifest, or its media with the app.
+// It serves locally generated test-pattern clips over HTTP so the full
+// browse -> detail -> auto-pick -> play -> subtitles -> resume flow can be
+// tested without touching any third-party content.
+
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const PORT = Number(process.env.PORT || 8899);
+const HOST = process.env.HOST || '0.0.0.0';
+
+const MEDIA_DIR = path.join(__dirname, 'media');
+const POSTER_DIR = path.join(__dirname, 'posters');
+const SUBS_DIR = path.join(__dirname, 'subs');
+
+const sizeOf = (name) => fs.statSync(path.join(MEDIA_DIR, name)).size;
+const SIZE_1080 = sizeOf('vela-orbit-1080.mp4');
+const SIZE_720 = sizeOf('vela-orbit-720.mp4');
+
+const MOVIES = {
+  'vela-orbit': {
+    name: 'The Quiet Orbit',
+    releaseInfo: '2024',
+    poster: 'orbit.jpg',
+    imdbRating: 8.1,
+    runtime: '1h 52m',
+    genres: ['Sci-Fi', 'Drama'],
+    cast: ['Mara Voss', 'Elias Renn', 'Toma Ikeda'],
+    description:
+      'A lonely station keeper picks up a signal that should not exist. As the orbit decays, she has one night to decide whether to answer it.',
+  },
+  'vela-ember': {
+    name: 'Ember Coast',
+    releaseInfo: '2022',
+    poster: 'ember.jpg',
+    imdbRating: 7.4,
+    runtime: '1h 55m',
+    genres: ['Drama', 'Mystery'],
+    cast: ['Ines Calder', 'Dev Malik'],
+    description:
+      'On a smoky shoreline where the map ends, an old lighthouse keeps broadcasting a memory the town agreed to forget.',
+  },
+  'vela-moons': {
+    name: 'Paper Moons',
+    releaseInfo: '2023',
+    poster: 'moons.jpg',
+    imdbRating: 7.9,
+    runtime: '1h 41m',
+    genres: ['Adventure', 'Family'],
+    cast: ['Noa Lind', 'Pip Arden'],
+    description:
+      'Two siblings build a paper lantern fleet and set off across a lake to bring their grandfather home before sunrise.',
+  },
+};
+
+const SERIES = {
+  'vela-show': {
+    name: 'Vela Test Show',
+    releaseInfo: '2026',
+    poster: 'show.jpg',
+    imdbRating: 8.6,
+    runtime: '~24m per episode',
+    genres: ['Sci-Fi', 'Test Pattern'],
+    cast: ['Test Pattern Players'],
+    description:
+      'A tiny series used to test episode lists, per-episode progress, and next-episode auto selection inside Vela.',
+    videos: [1, 2, 3].map((ep) => ({
+      id: `vela-show:1:${ep}`,
+      season: 1,
+      episode: ep,
+      title: ['Pilot', 'Second Signal', 'Third Light'][ep - 1],
+      released: `2026-12-0${ep}`,
+      overview: `Test episode ${ep}: locally generated test pattern with a short set of subtitle cues.`,
+    })),
+  },
+};
+
+function baseUrl(req) {
+  const host = req.headers.host || `localhost:${PORT}`;
+  return `http://${host}`;
+}
+
+function sendJson(res, payload, status = 200) {
+  const body = JSON.stringify(payload, null, 2);
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Content-Length': Buffer.byteLength(body),
+    'Access-Control-Allow-Origin': '*',
+    'Cache-Control': 'no-store',
+  });
+  res.end(body);
+}
+
+function sendBuffer(res, buffer, contentType, status = 200) {
+  res.writeHead(status, {
+    'Content-Type': contentType,
+    'Content-Length': buffer.length,
+    'Access-Control-Allow-Origin': '*',
+    'Cache-Control': 'no-store',
+  });
+  res.end(buffer);
+}
+
+function manifest(base) {
+  return {
+    id: 'app.vela.testaddon',
+    version: '1.0.0',
+    name: 'Vela Test Addon',
+    description: 'Development-only local addon. Serves test-pattern clips generated on this computer. Never ship this addon with the app.',
+    types: ['movie', 'series'],
+    resources: ['catalog', 'meta', 'stream', 'subtitles'],
+    idPrefixes: ['vela-'],
+    catalogs: [
+      {
+        type: 'movie',
+        id: 'vela-movies',
+        name: 'Vela Test Films',
+        extra: [{ name: 'search', isRequired: false }],
+      },
+      {
+        type: 'series',
+        id: 'vela-series',
+        name: 'Vela Test Series',
+        extra: [{ name: 'search', isRequired: false }],
+      },
+    ],
+  };
+}
+
+function catalogMeta(base, type, id, data) {
+  return {
+    id,
+    type,
+    name: data.name,
+    poster: `${base}/posters/${data.poster}`,
+    posterShape: 'poster',
+    releaseInfo: data.releaseInfo,
+    description: data.description,
+    imdbRating: data.imdbRating,
+  };
+}
+
+function metaObject(base, type, id) {
+  if (type === 'movie' && MOVIES[id]) {
+    const m = MOVIES[id];
+    return {
+      id,
+      type: 'movie',
+      name: m.name,
+      poster: `${base}/posters/${m.poster}`,
+      background: `${base}/posters/${m.poster}`,
+      releaseInfo: m.releaseInfo,
+      description: m.description,
+      imdbRating: m.imdbRating,
+      runtime: m.runtime,
+      genres: m.genres,
+      cast: m.cast,
+    };
+  }
+  if (type === 'series' && SERIES[id]) {
+    const s = SERIES[id];
+    return {
+      id,
+      type: 'series',
+      name: s.name,
+      poster: `${base}/posters/${s.poster}`,
+      background: `${base}/posters/${s.poster}`,
+      releaseInfo: s.releaseInfo,
+      description: s.description,
+      imdbRating: s.imdbRating,
+      runtime: s.runtime,
+      genres: s.genres,
+      cast: s.cast,
+      videos: s.videos.map((v) => ({
+        ...v,
+        thumbnail: `${base}/posters/${s.poster}`,
+      })),
+    };
+  }
+  return null;
+}
+
+function parseExtras(raw) {
+  const extras = {};
+  if (!raw) return extras;
+  for (const part of raw.split('&')) {
+    const i = part.indexOf('=');
+    if (i <= 0) continue;
+    const key = part.slice(0, i);
+    const value = part.slice(i + 1);
+    try {
+      extras[key] = decodeURIComponent(value);
+    } catch {
+      extras[key] = value;
+    }
+  }
+  return extras;
+}
+
+function handleCatalog(pathname, base, res) {
+  const m = pathname.match(/^\/catalog\/(movie|series)\/([^/]+?)(?:\/(.*?))?\.json$/);
+  if (!m) return sendJson(res, { error: 'Unknown catalog' }, 404);
+  const [, type, catalogId, extraRaw] = m;
+  const extras = parseExtras(extraRaw);
+  const search = (extras.search || '').trim().toLowerCase();
+
+  let metas = [];
+  if (type === 'movie' && catalogId === 'vela-movies') {
+    metas = Object.entries(MOVIES).map(([id, data]) => catalogMeta(base, 'movie', id, data));
+  } else if (type === 'series' && catalogId === 'vela-series') {
+    metas = Object.entries(SERIES).map(([id, data]) => catalogMeta(base, 'series', id, data));
+  } else {
+    return sendJson(res, { metas: [] });
+  }
+
+  if (search) {
+    metas = metas.filter((item) => item.name.toLowerCase().includes(search));
+  }
+  return sendJson(res, { metas });
+}
+
+function handleMeta(pathname, base, res) {
+  const m = pathname.match(/^\/meta\/(movie|series)\/([^/]+)\.json$/);
+  if (!m) return sendJson(res, { error: 'Unknown meta' }, 404);
+  const [, type, id] = m;
+  const meta = metaObject(base, type, id);
+  if (!meta) return sendJson(res, { error: 'Unknown meta' }, 404);
+  return sendJson(res, { meta });
+}
+
+function streamsFor(base, type, id) {
+  const isSeries = type === 'series';
+  const known = isSeries ? id === 'vela-show' || id.startsWith('vela-show:') : Boolean(MOVIES[id]);
+  if (!known) return [];
+
+  const epParts = id.match(/:(\d+):(\d+)$/);
+  const epTag = epParts ? ` S${String(epParts[1]).padStart(2, '0')}E${String(epParts[2]).padStart(2, '0')}` : '';
+  const slug = id.replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '');
+  const streams = [];
+
+  // Failover test: a high-ranked "2160p REMUX" link that is intentionally dead.
+  // The app should try it, fail, and fall back to the working source without user input.
+  if (id === 'vela-orbit') {
+    streams.push({
+      name: 'Vela Test\nFailover test',
+      title: `Vela Test Clip 2160p REMUX (dead link — tests fast fallback)${epTag}`,
+      description: 'Intentionally missing file. Vela should fall back automatically.',
+      url: `${base}/media/does-not-exist-2160.mp4`,
+      behaviorHints: {
+        filename: `vela.orbit.2024.2160p.remux.mkv`,
+        videoSize: 41_234_567_890,
+        bingeGroup: 'vela-orbit-2160',
+      },
+    });
+  }
+
+  streams.push({
+    name: 'Vela Test\n1080p',
+    title: `Vela Test Clip 1080p WEB-DL${epTag}`,
+    description: 'Local test pattern · H.264 + AAC · seekable MP4',
+    url: `${base}/media/vela-orbit-1080.mp4`,
+    behaviorHints: {
+      filename: `vela.test.${slug}.1080p.web-dl.mp4`,
+      videoSize: SIZE_1080,
+      bingeGroup: `vela-test-1080-${id}`,
+    },
+  });
+
+  streams.push({
+    name: 'Vela Test\n720p',
+    title: `Vela Test Clip 720p WEB${epTag}`,
+    description: 'Local test pattern · lighter stream',
+    url: `${base}/media/vela-orbit-720.mp4`,
+    behaviorHints: {
+      filename: `vela.test.${slug}.720p.web.mp4`,
+      videoSize: SIZE_720,
+      bingeGroup: `vela-test-720-${id}`,
+    },
+  });
+
+  streams.push({
+    name: 'Torrent test',
+    title: 'Torrent-only example (intentionally unsupported)',
+    infoHash: '0123456789abcdef0123456789abcdef01234567',
+    fileIdx: 0,
+  });
+
+  return streams;
+}
+
+function handleStream(pathname, base, res) {
+  const m = pathname.match(/^\/stream\/(movie|series)\/([^/]+)\.json$/);
+  if (!m) return sendJson(res, { error: 'Unknown stream' }, 404);
+  const [, type, id] = m;
+  return sendJson(res, { streams: streamsFor(base, type, id) });
+}
+
+function handleSubtitles(pathname, base, res) {
+  const m = pathname.match(/^\/subtitles\/(movie|series)\/([^/]+)\.json$/);
+  if (!m) return sendJson(res, { error: 'Unknown subtitles' }, 404);
+  const [, type, id] = m;
+  const known = type === 'series' ? id === 'vela-show' || id.startsWith('vela-show:') : Boolean(MOVIES[id]);
+  if (!known) return sendJson(res, { subtitles: [] });
+  return sendJson(res, {
+    subtitles: [
+      { id: 'en', lang: 'English', url: `${base}/subs/en.srt` },
+      { id: 'es', lang: 'Español', url: `${base}/subs/es.srt` },
+    ],
+  });
+}
+
+function serveFile(req, res, filePath, contentType) {
+  if (!fs.existsSync(filePath)) {
+    return sendJson(res, { error: 'Not found' }, 404);
+  }
+  const stat = fs.statSync(filePath);
+  const head = req.method === 'HEAD';
+  res.writeHead(200, {
+    'Content-Type': contentType,
+    'Content-Length': stat.size,
+    'Access-Control-Allow-Origin': '*',
+    'Cache-Control': 'public, max-age=3600',
+  });
+  if (head) return res.end();
+  fs.createReadStream(filePath).pipe(res);
+}
+
+function serveMedia(req, res, filePath) {
+  if (!fs.existsSync(filePath)) {
+    return sendJson(res, { error: 'Not found' }, 404);
+  }
+  const stat = fs.statSync(filePath);
+  const size = stat.size;
+  const rangeHeader = req.headers.range;
+  const baseHeaders = {
+    'Content-Type': 'video/mp4',
+    'Accept-Ranges': 'bytes',
+    'Access-Control-Allow-Origin': '*',
+    'Cache-Control': 'public, max-age=3600',
+  };
+
+  if (!rangeHeader) {
+    res.writeHead(200, { ...baseHeaders, 'Content-Length': size });
+    if (req.method === 'HEAD') return res.end();
+    fs.createReadStream(filePath).pipe(res);
+    return;
+  }
+
+  const match = /^bytes=(\d*)-(\d*)$/.exec(rangeHeader.trim());
+  if (!match) {
+    res.writeHead(416, { 'Content-Range': `bytes */${size}`, 'Access-Control-Allow-Origin': '*' });
+    return res.end();
+  }
+  let start;
+  let end;
+  if (match[1] === '' && match[2] !== '') {
+    const suffix = Number(match[2]);
+    start = Math.max(0, size - suffix);
+    end = size - 1;
+  } else {
+    start = Number(match[1]);
+    end = match[2] === '' ? size - 1 : Number(match[2]);
+  }
+  if (!Number.isFinite(start) || !Number.isFinite(end) || start > end || start >= size) {
+    res.writeHead(416, { 'Content-Range': `bytes */${size}`, 'Access-Control-Allow-Origin': '*' });
+    return res.end();
+  }
+  end = Math.min(end, size - 1);
+  res.writeHead(206, {
+    ...baseHeaders,
+    'Content-Range': `bytes ${start}-${end}/${size}`,
+    'Content-Length': end - start + 1,
+  });
+  if (req.method === 'HEAD') return res.end();
+  fs.createReadStream(filePath, { start, end }).pipe(res);
+}
+
+const MIME = {
+  '.srt': 'text/plain; charset=utf-8',
+  '.vtt': 'text/vtt; charset=utf-8',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.png': 'image/png',
+  '.mp4': 'video/mp4',
+};
+
+const server = http.createServer((req, res) => {
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
+      'Access-Control-Allow-Headers': 'Range, Content-Type, Accept',
+    });
+    return res.end();
+  }
+
+  let pathname;
+  try {
+    const url = new URL(req.url, `http://${req.headers.host || `localhost:${PORT}`}`);
+    pathname = decodeURIComponent(url.pathname);
+  } catch {
+    return sendJson(res, { error: 'Bad request' }, 400);
+  }
+
+  const base = baseUrl(req);
+  console.log(`${req.method} ${pathname}`);
+
+  if (pathname === '/manifest.json') return sendJson(res, manifest(base));
+  if (pathname.startsWith('/catalog/')) return handleCatalog(pathname, base, res);
+  if (pathname.startsWith('/meta/')) return handleMeta(pathname, base, res);
+  if (pathname.startsWith('/stream/')) return handleStream(pathname, base, res);
+  if (pathname.startsWith('/subtitles/')) return handleSubtitles(pathname, base, res);
+
+  if (pathname.startsWith('/media/')) {
+    const name = path.basename(pathname);
+    return serveMedia(req, res, path.join(MEDIA_DIR, name));
+  }
+  if (pathname.startsWith('/posters/')) {
+    const name = path.basename(pathname);
+    return serveFile(req, res, path.join(POSTER_DIR, name), MIME[path.extname(name)] || 'application/octet-stream');
+  }
+  if (pathname.startsWith('/subs/')) {
+    const name = path.basename(pathname);
+    return serveFile(req, res, path.join(SUBS_DIR, name), MIME[path.extname(name)] || 'text/plain; charset=utf-8');
+  }
+
+  return sendJson(res, { error: 'Not found' }, 404);
+});
+
+server.listen(PORT, HOST, () => {
+  console.log('');
+  console.log('Vela test addon running (dev only — do not ship)');
+  console.log(`  Android emulator manifest URL : http://10.0.2.2:${PORT}/manifest.json`);
+  console.log(`  This Mac / iOS Simulator URL  : http://127.0.0.1:${PORT}/manifest.json`);
+  console.log(`  LAN (physical device)         : http://<this-mac-LAN-ip>:${PORT}/manifest.json`);
+  console.log('');
+});

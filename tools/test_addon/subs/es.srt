@@ -1,0 +1,27 @@
+1
+00:00:00,500 --> 00:00:05,000
+Bienvenido a Vela: este es un clip de prueba local.
+
+2
+00:00:06,000 --> 00:00:12,000
+La señal viene de tu propio addon de prueba en esta red.
+
+3
+00:00:13,000 --> 00:00:20,000
+Pausa, adelanta o sal: tu posición se guarda automáticamente.
+
+4
+00:00:22,000 --> 00:00:30,000
+Los subtítulos se muestran desde la pista del addon.
+
+5
+00:00:32,000 --> 00:00:40,000
+Vuelve atrás y pulsa Seguir viendo para continuar aquí.
+
+6
+00:00:42,000 --> 00:00:50,000
+La app nunca descarga ni graba la señal.
+
+7
+00:00:51,000 --> 00:00:58,000
+Fin del clip de prueba local. Gracias por probar Vela.

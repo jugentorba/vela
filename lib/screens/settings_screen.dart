@@ -1,0 +1,413 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../models/models.dart';
+import '../state/app_state.dart';
+import '../theme.dart';
+import '../widgets/add_source_sheet.dart';
+import '../widgets/common.dart';
+import 'legal_screen.dart';
+
+class SettingsScreen extends StatelessWidget {
+  const SettingsScreen({super.key});
+
+  Future<void> _addSource(BuildContext context) async {
+    final manifest = await showAddSourceSheet(context);
+    if (manifest != null && context.mounted) showVelaSnack(context, 'Added ${manifest.name}');
+  }
+
+  Future<void> _confirmRemove(BuildContext context, AppState state, AddonConfig cfg, String name) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: VelaColors.surface2,
+        title: Text('Remove $name?', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+        content: const Text(
+          'This removes the addon and its catalogs from Vela. Titles already in your library stay.',
+          style: velaMutedStyle,
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Remove', style: TextStyle(color: VelaColors.accent2, fontWeight: FontWeight.w700)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await state.removeAddon(cfg.url);
+      if (context.mounted) showVelaSnack(context, 'Removed $name');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<AppState>();
+    return SafeArea(
+      bottom: false,
+      child: ListView(
+        padding: const EdgeInsets.only(top: 14, bottom: 122),
+        children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(22, 0, 22, 6),
+            child: Text('Settings', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -1.0)),
+          ),
+          const _SectionLabel('Sources'),
+          if (state.addons.isEmpty)
+            const Padding(
+              padding: EdgeInsets.fromLTRB(22, 0, 22, 12),
+              child: _HintBox(
+                icon: Icons.extension_outlined,
+                text: 'No sources yet. Paste an addon manifest link to add catalogs, metadata, and streams.',
+              ),
+            )
+          else
+            for (final cfg in state.addons) ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(22, 0, 22, 8),
+                child: _AddonTile(
+                  cfg: cfg,
+                  manifest: state.manifests[cfg.url],
+                  error: state.addonErrors[cfg.url],
+                  onToggle: (v) => state.setAddonEnabled(cfg.url, v),
+                  onRemove: () => _confirmRemove(
+                    context,
+                    state,
+                    cfg,
+                    state.manifests[cfg.url]?.name ?? Uri.tryParse(cfg.url)?.host ?? 'this addon',
+                  ),
+                ),
+              ),
+            ],
+          Padding(
+            padding: const EdgeInsets.fromLTRB(22, 4, 22, 0),
+            child: GhostButton(
+              label: 'Add source',
+              icon: Icons.add_link_rounded,
+              onTap: () => _addSource(context),
+            ),
+          ),
+          const SizedBox(height: 24),
+          const _SectionLabel('Playback'),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 22),
+            child: _Panel(
+              children: _withDividers([
+                _SwitchRow(
+                  title: 'Auto-play best source',
+                  subtitle: 'When you press Play, check your addons, rank the sources, and start the best one without asking.',
+                  value: state.settings.autoPickBestSource,
+                  onChanged: (v) => state.setAutoPick(v),
+                ),
+                _SwitchRow(
+                  title: 'Fast start',
+                  subtitle: 'Try the top two sources at once and keep whichever starts first. Only runs when you press Play.',
+                  value: state.settings.fastStart,
+                  onChanged: (v) => state.setFastStart(v),
+                ),
+              ]),
+            ),
+          ),
+          const SizedBox(height: 24),
+          const _SectionLabel('Legal'),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 22),
+            child: _Panel(
+              children: _withDividers([
+                _NavRow(
+                  icon: Icons.gavel_rounded,
+                  title: 'Terms of Use',
+                  onTap: () => _openLegal(context, LegalDoc.terms),
+                ),
+                _NavRow(
+                  icon: Icons.rule_rounded,
+                  title: 'Acceptable Use',
+                  onTap: () => _openLegal(context, LegalDoc.acceptableUse),
+                ),
+                _NavRow(
+                  icon: Icons.privacy_tip_outlined,
+                  title: 'Privacy Policy',
+                  onTap: () => _openLegal(context, LegalDoc.privacy),
+                ),
+                _NavRow(
+                  icon: Icons.copyright_rounded,
+                  title: 'Copyright & Takedowns',
+                  onTap: () => _openLegal(context, LegalDoc.copyright),
+                ),
+              ]),
+            ),
+          ),
+          const SizedBox(height: 24),
+          const _SectionLabel('About'),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 22),
+            child: _Panel(
+              children: _withDividers([
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const VelaLogo(size: 42),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('Vela', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                            const SizedBox(height: 2),
+                            const Text('Version 1.0.0 (M1)', style: TextStyle(fontSize: 12, color: VelaColors.muted)),
+                            const SizedBox(height: 8),
+                            Text(
+                              'A neutral media hub for your own sources. Nothing is preloaded and no content is hosted or provided.',
+                              style: velaMutedStyle.copyWith(fontSize: 12.5),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                _NavRow(
+                  icon: Icons.description_outlined,
+                  title: 'Open-source licenses',
+                  onTap: () => showLicensePage(
+                    context: context,
+                    applicationName: 'Vela',
+                    applicationVersion: '1.0.0',
+                    applicationLegalese: 'Vela is a neutral media player. It ships with no content or addons.',
+                  ),
+                ),
+              ]),
+            ),
+          ),
+          const SizedBox(height: 24),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 36),
+            child: Text(
+              'Vela does not host, sell, or provide any films, channels, addons, or credentials.\nOnly add sources you are allowed to access.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 11.5, color: VelaColors.faint, height: 1.5),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static List<Widget> _withDividers(List<Widget> children) {
+    final out = <Widget>[];
+    for (var i = 0; i < children.length; i++) {
+      out.add(children[i]);
+      if (i < children.length - 1) {
+        out.add(const Divider(height: 1, indent: 14, endIndent: 14, color: VelaColors.divider));
+      }
+    }
+    return out;
+  }
+
+  static void _openLegal(BuildContext context, LegalDoc doc) {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => LegalScreen(doc: doc)));
+  }
+}
+
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(22, 18, 22, 10),
+      child: Text(
+        label.toUpperCase(),
+        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.6, color: VelaColors.faint),
+      ),
+    );
+  }
+}
+
+class _Panel extends StatelessWidget {
+  const _Panel({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white.withValues(alpha: 0.035),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: Colors.white.withValues(alpha: 0.07)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(children: children),
+    );
+  }
+}
+
+class _HintBox extends StatelessWidget {
+  const _HintBox({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.03),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, size: 20, color: VelaColors.faint),
+          const SizedBox(width: 12),
+          Expanded(child: Text(text, style: velaMutedStyle)),
+        ],
+      ),
+    );
+  }
+}
+
+class _AddonTile extends StatelessWidget {
+  const _AddonTile({
+    required this.cfg,
+    required this.manifest,
+    required this.error,
+    required this.onToggle,
+    required this.onRemove,
+  });
+
+  final AddonConfig cfg;
+  final AddonManifest? manifest;
+  final String? error;
+  final ValueChanged<bool> onToggle;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final uri = Uri.tryParse(cfg.url);
+    final host = uri == null ? cfg.url : '${uri.host}${uri.hasPort ? ':${uri.port}' : ''}';
+    final name = manifest?.name ?? host;
+    final subtitle = !cfg.enabled
+        ? 'Disabled'
+        : manifest != null
+            ? 'v${manifest!.version} · ${manifest!.types.join(', ')}'
+            : 'Could not load';
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 12, 6, 12),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.035),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Opacity(opacity: cfg.enabled ? 1 : 0.45, child: AddonLetterBadge(name: name, size: 40)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w600,
+                    color: cfg.enabled ? VelaColors.text : VelaColors.muted,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '$subtitle · $host',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 11.5, color: VelaColors.faint),
+                ),
+                if (cfg.enabled && error != null && manifest == null) ...[
+                  const SizedBox(height: 5),
+                  Text(error!, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: Color(0xFFFFA0A0))),
+                ],
+              ],
+            ),
+          ),
+          Switch(value: cfg.enabled, onChanged: onToggle),
+          IconButton(
+            onPressed: onRemove,
+            tooltip: 'Remove addon',
+            icon: const Icon(Icons.delete_outline_rounded, size: 21, color: VelaColors.muted),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SwitchRow extends StatelessWidget {
+  const _SwitchRow({required this.title, required this.subtitle, required this.value, required this.onChanged});
+
+  final String title;
+  final String subtitle;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: () => onChanged(!value),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 10, 12),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 3),
+                  Text(subtitle, style: const TextStyle(fontSize: 12, height: 1.4, color: VelaColors.muted)),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Switch(value: value, onChanged: onChanged),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _NavRow extends StatelessWidget {
+  const _NavRow({required this.icon, required this.title, required this.onTap});
+
+  final IconData icon;
+  final String title;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+        child: Row(
+          children: [
+            Icon(icon, size: 20, color: VelaColors.muted),
+            const SizedBox(width: 13),
+            Expanded(child: Text(title, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600))),
+            const Icon(Icons.chevron_right_rounded, size: 20, color: Color(0xFF5E5B67)),
+          ],
+        ),
+      ),
+    );
+  }
+}

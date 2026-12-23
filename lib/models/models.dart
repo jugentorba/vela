@@ -1,0 +1,456 @@
+class ManifestExtra {
+  final String name;
+  final bool isRequired;
+
+  const ManifestExtra({required this.name, this.isRequired = false});
+
+  factory ManifestExtra.fromJson(dynamic json) {
+    if (json is String) return ManifestExtra(name: json);
+    if (json is Map) {
+      return ManifestExtra(
+        name: (json['name'] ?? '').toString(),
+        isRequired: json['isRequired'] == true,
+      );
+    }
+    return const ManifestExtra(name: '');
+  }
+}
+
+class ManifestCatalog {
+  final String type;
+  final String id;
+  final String name;
+  final List<ManifestExtra> extra;
+
+  const ManifestCatalog({
+    required this.type,
+    required this.id,
+    required this.name,
+    this.extra = const [],
+  });
+
+  bool get searchable => extra.any((e) => e.name == 'search');
+
+  factory ManifestCatalog.fromJson(dynamic json) {
+    final map = json is Map ? json : const {};
+    return ManifestCatalog(
+      type: (map['type'] ?? 'movie').toString(),
+      id: (map['id'] ?? '').toString(),
+      name: (map['name'] ?? '').toString(),
+      extra: ((map['extra'] as List?) ?? const [])
+          .map(ManifestExtra.fromJson)
+          .toList(),
+    );
+  }
+}
+
+class ManifestResource {
+  final String name;
+  final List<String> types;
+  final List<String>? idPrefixes;
+
+  const ManifestResource({required this.name, required this.types, this.idPrefixes});
+}
+
+class AddonManifest {
+  final String id;
+  final String name;
+  final String version;
+  final String description;
+  final String? logo;
+  final List<String> types;
+  final List<String> idPrefixes;
+  final List<ManifestResource> resources;
+  final List<ManifestCatalog> catalogs;
+  final String? background;
+
+  const AddonManifest({
+    required this.id,
+    required this.name,
+    required this.version,
+    required this.description,
+    this.logo,
+    required this.types,
+    required this.idPrefixes,
+    required this.resources,
+    required this.catalogs,
+    this.background,
+  });
+
+  factory AddonManifest.fromJson(Map<String, dynamic> json) {
+    final types = ((json['types'] as List?) ?? const [])
+        .map((e) => e.toString())
+        .toList();
+    final idPrefixes = ((json['idPrefixes'] as List?) ?? const [])
+        .map((e) => e.toString())
+        .toList();
+    final resources = <ManifestResource>[];
+    for (final r in (json['resources'] as List?) ?? const []) {
+      if (r is String) {
+        resources.add(ManifestResource(name: r, types: types));
+      } else if (r is Map) {
+        final rTypes = ((r['types'] as List?) ?? types).map((e) => e.toString()).toList();
+        final prefixes = r['idPrefixes'] as List?;
+        resources.add(ManifestResource(
+          name: (r['name'] ?? '').toString(),
+          types: rTypes,
+          idPrefixes: prefixes?.map((e) => e.toString()).toList(),
+        ));
+      }
+    }
+    final catalogs = <ManifestCatalog>[];
+    for (final c in (json['catalogs'] as List?) ?? const []) {
+      catalogs.add(ManifestCatalog.fromJson(c));
+    }
+    return AddonManifest(
+      id: (json['id'] ?? '').toString(),
+      name: (json['name'] ?? 'Unnamed addon').toString(),
+      version: (json['version'] ?? '').toString(),
+      description: (json['description'] ?? '').toString(),
+      logo: json['logo']?.toString(),
+      types: types,
+      idPrefixes: idPrefixes,
+      resources: resources,
+      catalogs: catalogs,
+      background: json['background']?.toString(),
+    );
+  }
+
+  ManifestResource? resource(String name) {
+    for (final r in resources) {
+      if (r.name == name) return r;
+    }
+    return null;
+  }
+
+  bool supports(String resourceName, String type, String id) {
+    final r = resource(resourceName);
+    if (r == null) return false;
+    if (!r.types.contains(type)) return false;
+    final prefixes = r.idPrefixes ?? (idPrefixes.isEmpty ? null : idPrefixes);
+    if (prefixes != null && prefixes.isNotEmpty) {
+      return prefixes.any((p) => id.startsWith(p));
+    }
+    return true;
+  }
+}
+
+class AddonConfig {
+  final String url;
+  final bool enabled;
+
+  const AddonConfig({required this.url, this.enabled = true});
+
+  AddonConfig copyWith({bool? enabled}) => AddonConfig(url: url, enabled: enabled ?? this.enabled);
+
+  Map<String, dynamic> toJson() => {'url': url, 'enabled': enabled};
+
+  factory AddonConfig.fromJson(Map<String, dynamic> json) =>
+      AddonConfig(url: (json['url'] ?? '').toString(), enabled: json['enabled'] != false);
+}
+
+class MediaItem {
+  final String id;
+  final String type;
+  final String name;
+  final String? poster;
+  final String? background;
+  final String? posterShape;
+  final String? releaseInfo;
+  final String? description;
+  final double? imdbRating;
+
+  const MediaItem({
+    required this.id,
+    required this.type,
+    required this.name,
+    this.poster,
+    this.background,
+    this.posterShape,
+    this.releaseInfo,
+    this.description,
+    this.imdbRating,
+  });
+
+  String get key => '$type:$id';
+
+  factory MediaItem.fromJson(Map<String, dynamic> json, {String? fallbackType}) {
+    final rating = json['imdbRating'];
+    return MediaItem(
+      id: (json['id'] ?? '').toString(),
+      type: (json['type'] ?? fallbackType ?? 'movie').toString(),
+      name: (json['name'] ?? '').toString(),
+      poster: json['poster']?.toString(),
+      background: json['background']?.toString(),
+      posterShape: json['posterShape']?.toString(),
+      releaseInfo: json['releaseInfo']?.toString(),
+      description: json['description']?.toString(),
+      imdbRating: rating is num ? rating.toDouble() : double.tryParse('$rating'),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'type': type,
+        'name': name,
+        'poster': poster,
+        'background': background,
+        'posterShape': posterShape,
+        'releaseInfo': releaseInfo,
+        'description': description,
+        'imdbRating': imdbRating,
+      };
+
+  MediaItem copyWith({
+    String? name,
+    String? poster,
+    String? background,
+    String? releaseInfo,
+    String? description,
+    double? imdbRating,
+  }) =>
+      MediaItem(
+        id: id,
+        type: type,
+        name: name ?? this.name,
+        poster: poster ?? this.poster,
+        background: background ?? this.background,
+        posterShape: posterShape,
+        releaseInfo: releaseInfo ?? this.releaseInfo,
+        description: description ?? this.description,
+        imdbRating: imdbRating ?? this.imdbRating,
+      );
+}
+
+class MediaVideo {
+  final String id;
+  final String title;
+  final int? season;
+  final int? episode;
+  final String? released;
+  final String? thumbnail;
+  final String? overview;
+
+  const MediaVideo({
+    required this.id,
+    required this.title,
+    this.season,
+    this.episode,
+    this.released,
+    this.thumbnail,
+    this.overview,
+  });
+
+  factory MediaVideo.fromJson(Map<String, dynamic> json, {required String seriesId, required String seriesName}) {
+    final season = json['season'];
+    final episode = json['episode'];
+    final s = season is num ? season.toInt() : int.tryParse('$season');
+    final e = episode is num ? episode.toInt() : int.tryParse('$episode');
+    var id = (json['id'] ?? '').toString();
+    if (id.isEmpty && s != null && e != null) id = '$seriesId:$s:$e';
+    final titleRaw = (json['title'] ?? '').toString();
+    final title = titleRaw.isNotEmpty
+        ? titleRaw
+        : (s != null && e != null ? '$seriesName S${s.toString().padLeft(2, '0')}E${e.toString().padLeft(2, '0')}' : seriesName);
+    return MediaVideo(
+      id: id,
+      title: title,
+      season: s,
+      episode: e,
+      released: json['released']?.toString(),
+      thumbnail: json['thumbnail']?.toString(),
+      overview: json['overview']?.toString(),
+    );
+  }
+}
+
+class MediaMeta extends MediaItem {
+  final String? runtime;
+  final List<String> genres;
+  final List<String> cast;
+  final List<MediaVideo> videos;
+
+  const MediaMeta({
+    required super.id,
+    required super.type,
+    required super.name,
+    super.poster,
+    super.background,
+    super.posterShape,
+    super.releaseInfo,
+    super.description,
+    super.imdbRating,
+    this.runtime,
+    this.genres = const [],
+    this.cast = const [],
+    this.videos = const [],
+  });
+
+  factory MediaMeta.fromJson(Map<String, dynamic> json, {String? fallbackType}) {
+    final base = MediaItem.fromJson(json, fallbackType: fallbackType);
+    return MediaMeta(
+      id: base.id,
+      type: base.type,
+      name: base.name,
+      poster: base.poster,
+      background: base.background,
+      posterShape: base.posterShape,
+      releaseInfo: base.releaseInfo,
+      description: base.description,
+      imdbRating: base.imdbRating,
+      runtime: json['runtime']?.toString(),
+      genres: ((json['genres'] as List?) ?? const []).map((e) => e.toString()).toList(),
+      cast: ((json['cast'] as List?) ?? const []).map((e) => e.toString()).toList(),
+      videos: ((json['videos'] as List?) ?? const [])
+          .whereType<Map>()
+          .map((v) => MediaVideo.fromJson(Map<String, dynamic>.from(v), seriesId: base.id, seriesName: base.name))
+          .toList(),
+    );
+  }
+
+  factory MediaMeta.fromItem(MediaItem item) => MediaMeta(
+        id: item.id,
+        type: item.type,
+        name: item.name,
+        poster: item.poster,
+        background: item.background,
+        posterShape: item.posterShape,
+        releaseInfo: item.releaseInfo,
+        description: item.description,
+        imdbRating: item.imdbRating,
+      );
+
+  bool get isSeries => type == 'series';
+}
+
+class StreamCandidate {
+  final String addonName;
+  final String addonUrl;
+  final String url;
+  final String name;
+  final String title;
+  final String? description;
+  final String? fileName;
+  final int? resolution;
+  final String? qualityTag;
+  final String? sourceTier;
+  final int? videoSize;
+  final double score;
+  final bool playable;
+  final String? unsupportedReason;
+  final Map<String, String> headers;
+
+  const StreamCandidate({
+    required this.addonName,
+    required this.addonUrl,
+    required this.url,
+    this.name = '',
+    this.title = '',
+    this.description,
+    this.fileName,
+    this.resolution,
+    this.qualityTag,
+    this.sourceTier,
+    this.videoSize,
+    this.score = 0,
+    this.playable = true,
+    this.unsupportedReason,
+    this.headers = const {},
+  });
+
+  String get displayTitle {
+    if (title.isNotEmpty) return title;
+    if (name.isNotEmpty) return name;
+    if (description != null && description!.isNotEmpty) return description!;
+    return addonName;
+  }
+}
+
+class SubtitleTrack {
+  final String addonName;
+  final String addonUrl;
+  final String url;
+  final String lang;
+  final String id;
+
+  const SubtitleTrack({
+    required this.addonName,
+    required this.addonUrl,
+    required this.url,
+    required this.lang,
+    required this.id,
+  });
+}
+
+class ProgressEntry {
+  final MediaItem item;
+  final int positionMs;
+  final int durationMs;
+  final int updatedAt;
+
+  const ProgressEntry({
+    required this.item,
+    required this.positionMs,
+    required this.durationMs,
+    required this.updatedAt,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'item': item.toJson(),
+        'positionMs': positionMs,
+        'durationMs': durationMs,
+        'updatedAt': updatedAt,
+      };
+
+  factory ProgressEntry.fromJson(Map<String, dynamic> json) => ProgressEntry(
+        item: MediaItem.fromJson(Map<String, dynamic>.from(json['item'] as Map? ?? const {}), fallbackType: 'movie'),
+        positionMs: (json['positionMs'] as num?)?.toInt() ?? 0,
+        durationMs: (json['durationMs'] as num?)?.toInt() ?? 0,
+        updatedAt: (json['updatedAt'] as num?)?.toInt() ?? 0,
+      );
+}
+
+class CatalogRow {
+  final String addonName;
+  final String addonUrl;
+  final ManifestCatalog catalog;
+  final List<MediaItem> items;
+  final String? error;
+
+  const CatalogRow({
+    required this.addonName,
+    required this.addonUrl,
+    required this.catalog,
+    required this.items,
+    this.error,
+  });
+}
+
+class AppSettings {
+  final bool autoPickBestSource;
+  final bool fastStart;
+
+  const AppSettings({this.autoPickBestSource = true, this.fastStart = true});
+
+  AppSettings copyWith({bool? autoPickBestSource, bool? fastStart}) => AppSettings(
+        autoPickBestSource: autoPickBestSource ?? this.autoPickBestSource,
+        fastStart: fastStart ?? this.fastStart,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'autoPickBestSource': autoPickBestSource,
+        'fastStart': fastStart,
+      };
+
+  factory AppSettings.fromJson(Map<String, dynamic> json) => AppSettings(
+        autoPickBestSource: json['autoPickBestSource'] != false,
+        fastStart: json['fastStart'] != false,
+      );
+}
+
+class AddonException implements Exception {
+  final String message;
+  const AddonException(this.message);
+  @override
+  String toString() => message;
+}

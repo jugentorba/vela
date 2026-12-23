@@ -1,0 +1,94 @@
+import 'dart:convert';
+
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../models/models.dart';
+
+/// Local-first persistence. Nothing here leaves the device.
+class Storage {
+  static const _kAddons = 'vela.addons.v1';
+  static const _kLibrary = 'vela.library.v1';
+  static const _kProgress = 'vela.progress.v1';
+  static const _kSettings = 'vela.settings.v1';
+  static const _kOnboarded = 'vela.onboarded.v1';
+
+  final SharedPreferences _prefs;
+
+  Storage(this._prefs);
+
+  static Future<Storage> open() async => Storage(await SharedPreferences.getInstance());
+
+  // --- onboarding ---
+  bool get onboarded => _prefs.getBool(_kOnboarded) ?? false;
+  Future<void> setOnboarded(bool value) => _prefs.setBool(_kOnboarded, value);
+
+  // --- addons ---
+  List<AddonConfig> loadAddons() {
+    final raw = _prefs.getString(_kAddons);
+    if (raw == null || raw.isEmpty) return [];
+    try {
+      final list = jsonDecode(raw) as List;
+      return list.whereType<Map>().map((e) => AddonConfig.fromJson(Map<String, dynamic>.from(e))).where((e) => e.url.isNotEmpty).toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> saveAddons(List<AddonConfig> addons) =>
+      _prefs.setString(_kAddons, jsonEncode(addons.map((e) => e.toJson()).toList()));
+
+  // --- library ---
+  List<MediaItem> loadLibrary() {
+    final raw = _prefs.getString(_kLibrary);
+    if (raw == null || raw.isEmpty) return [];
+    try {
+      final list = jsonDecode(raw) as List;
+      return list
+          .whereType<Map>()
+          .map((e) => MediaItem.fromJson(Map<String, dynamic>.from(e)))
+          .where((e) => e.id.isNotEmpty)
+          .toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> saveLibrary(List<MediaItem> items) =>
+      _prefs.setString(_kLibrary, jsonEncode(items.map((e) => e.toJson()).toList()));
+
+  // --- progress ---
+  Map<String, ProgressEntry> loadProgress() {
+    final raw = _prefs.getString(_kProgress);
+    if (raw == null || raw.isEmpty) return {};
+    try {
+      final map = jsonDecode(raw) as Map;
+      final result = <String, ProgressEntry>{};
+      map.forEach((key, value) {
+        if (value is Map) {
+          final entry = ProgressEntry.fromJson(Map<String, dynamic>.from(value));
+          if (entry.item.id.isNotEmpty) result[key.toString()] = entry;
+        }
+      });
+      return result;
+    } catch (_) {
+      return {};
+    }
+  }
+
+  Future<void> saveProgress(Map<String, ProgressEntry> entries) => _prefs.setString(
+      _kProgress, jsonEncode(entries.map((key, value) => MapEntry(key, value.toJson()))));
+
+  // --- settings ---
+  AppSettings loadSettings() {
+    final raw = _prefs.getString(_kSettings);
+    if (raw == null || raw.isEmpty) return const AppSettings();
+    try {
+      return AppSettings.fromJson(Map<String, dynamic>.from(jsonDecode(raw) as Map));
+    } catch (_) {
+      return const AppSettings();
+    }
+  }
+
+  Future<void> saveSettings(AppSettings settings) =>
+      _prefs.setString(_kSettings, jsonEncode(settings.toJson()));
+}

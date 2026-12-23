@@ -1,0 +1,27 @@
+1
+00:00:00,500 --> 00:00:05,000
+Welcome to Vela — this is a local test clip.
+
+2
+00:00:06,000 --> 00:00:12,000
+The stream is coming from your own test addon on this network.
+
+3
+00:00:13,000 --> 00:00:20,000
+Pause, seek, or leave — your place is saved automatically.
+
+4
+00:00:22,000 --> 00:00:30,000
+Subtitles are rendered by the app from the addon's subtitle track.
+
+5
+00:00:32,000 --> 00:00:40,000
+Try pressing back, then Continue Watching to resume here.
+
+6
+00:00:42,000 --> 00:00:50,000
+The app never downloads or records the stream.
+
+7
+00:00:51,000 --> 00:00:58,000
+End of the local test clip. Thanks for testing Vela.
