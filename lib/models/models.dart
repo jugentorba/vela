@@ -501,12 +501,17 @@ class Profile {
   final String pinSalt;
   final String pinHash;
 
+  /// PBKDF2 iterations used for [pinHash]; legacy PINs used 10,000, new PINs
+  /// 50,000. Stored per profile so old PINs keep verifying after updates.
+  final int pinIterations;
+
   const Profile({
     required this.id,
     required this.name,
     required this.createdAt,
     this.pinSalt = '',
     this.pinHash = '',
+    this.pinIterations = 10000,
   });
 
   static const defaultId = 'main';
@@ -515,12 +520,13 @@ class Profile {
   bool get hasPin => pinHash.isNotEmpty && pinSalt.isNotEmpty;
 
   /// Pass empty strings to [pinSalt]/[pinHash] to remove the PIN.
-  Profile copyWith({String? name, String? pinSalt, String? pinHash}) => Profile(
+  Profile copyWith({String? name, String? pinSalt, String? pinHash, int? pinIterations}) => Profile(
         id: id,
         name: name ?? this.name,
         createdAt: createdAt,
         pinSalt: pinSalt ?? this.pinSalt,
         pinHash: pinHash ?? this.pinHash,
+        pinIterations: pinIterations ?? this.pinIterations,
       );
 
   Map<String, dynamic> toJson() => {
@@ -529,15 +535,20 @@ class Profile {
         'createdAt': createdAt,
         if (hasPin) 'pinSalt': pinSalt,
         if (hasPin) 'pinHash': pinHash,
+        if (hasPin) 'pinIterations': pinIterations,
       };
 
-  factory Profile.fromJson(Map<String, dynamic> json) => Profile(
-        id: (json['id'] ?? '').toString(),
-        name: (json['name'] ?? '').toString().trim(),
-        createdAt: (json['createdAt'] as num?)?.toInt() ?? 0,
-        pinSalt: (json['pinSalt'] ?? '').toString(),
-        pinHash: (json['pinHash'] ?? '').toString(),
-      );
+  factory Profile.fromJson(Map<String, dynamic> json) {
+    final iters = (json['pinIterations'] as num?)?.toInt() ?? 10000;
+    return Profile(
+      id: (json['id'] ?? '').toString(),
+      name: (json['name'] ?? '').toString().trim(),
+      createdAt: (json['createdAt'] as num?)?.toInt() ?? 0,
+      pinSalt: (json['pinSalt'] ?? '').toString(),
+      pinHash: (json['pinHash'] ?? '').toString(),
+      pinIterations: iters >= 1000 ? iters : 10000,
+    );
+  }
 }
 
 class AppSettings {
@@ -548,6 +559,10 @@ class AppSettings {
   final String preferredQuality;
   final bool allowCamSources;
   final bool autoplayNext;
+
+  /// Ask for the active profile's PIN again when the app returns from the
+  /// background (only matters for PIN-locked profiles).
+  final bool relockOnBackground;
   final String accent;
   final bool showHeroSpotlight;
   final double posterScale;
@@ -559,6 +574,7 @@ class AppSettings {
     this.preferredQuality = 'best',
     this.allowCamSources = false,
     this.autoplayNext = true,
+    this.relockOnBackground = true,
     this.accent = 'ember',
     this.showHeroSpotlight = true,
     this.posterScale = 1.0,
@@ -571,6 +587,7 @@ class AppSettings {
     String? preferredQuality,
     bool? allowCamSources,
     bool? autoplayNext,
+    bool? relockOnBackground,
     String? accent,
     bool? showHeroSpotlight,
     double? posterScale,
@@ -582,6 +599,7 @@ class AppSettings {
         preferredQuality: preferredQuality ?? this.preferredQuality,
         allowCamSources: allowCamSources ?? this.allowCamSources,
         autoplayNext: autoplayNext ?? this.autoplayNext,
+        relockOnBackground: relockOnBackground ?? this.relockOnBackground,
         accent: accent ?? this.accent,
         showHeroSpotlight: showHeroSpotlight ?? this.showHeroSpotlight,
         posterScale: posterScale ?? this.posterScale,
@@ -594,6 +612,7 @@ class AppSettings {
         'preferredQuality': preferredQuality,
         'allowCamSources': allowCamSources,
         'autoplayNext': autoplayNext,
+        'relockOnBackground': relockOnBackground,
         'accent': accent,
         'showHeroSpotlight': showHeroSpotlight,
         'posterScale': posterScale,
@@ -619,6 +638,7 @@ class AppSettings {
       preferredQuality: const ['best', '1080p', '720p'].contains(quality) ? quality : 'best',
       allowCamSources: json['allowCamSources'] == true,
       autoplayNext: json['autoplayNext'] != false,
+      relockOnBackground: json['relockOnBackground'] != false,
       accent: const ['ember', 'ocean', 'violet', 'emerald', 'rose', 'amber'].contains(json['accent']?.toString()) ? json['accent'].toString() : 'ember',
       showHeroSpotlight: json['showHeroSpotlight'] != false,
       posterScale: scale < 0.7 ? 0.7 : (scale > 1.4 ? 1.4 : scale),

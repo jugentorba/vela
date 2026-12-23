@@ -21,6 +21,7 @@ class Storage {
   static const _kChannelFavorites = 'vela.iptv.favorites.v1';
   static const _kXtreamAccounts = 'vela.xtream.v1';
   static const _kSyncConfig = 'vela.sync.v1';
+  static const _kPinGuard = 'vela.pin.guard.v1';
   static const _kProfiles = 'vela.profiles.v1';
   static const _kActiveProfile = 'vela.profile.active.v1';
 
@@ -189,6 +190,21 @@ class Storage {
   Future<void> saveXtreamAccounts(List<XtreamAccount> accounts) =>
       _prefs.setString(_kXtreamAccounts, jsonEncode(accounts.map((e) => e.toJson()).toList()));
 
+  // --- PIN attempt guard (local only; never synced) ---
+  Map<String, dynamic> loadPinGuard() {
+    final raw = _prefs.getString(_kPinGuard);
+    if (raw == null || raw.isEmpty) return {};
+    try {
+      final json = jsonDecode(raw);
+      if (json is! Map) return {};
+      return Map<String, dynamic>.from(json);
+    } catch (_) {
+      return {};
+    }
+  }
+
+  Future<void> savePinGuard(Map<String, dynamic> data) => _prefs.setString(_kPinGuard, jsonEncode(data));
+
   // --- encrypted cloud sync config (local only; never included in synced data) ---
   SyncConfig? loadSyncConfig() {
     final raw = _prefs.getString(_kSyncConfig);
@@ -217,6 +233,7 @@ class Storage {
     await _prefs.remove(_kPlaylists);
     await _prefs.remove(_kXtreamAccounts);
     await _prefs.remove(_kSyncConfig);
+    await _prefs.remove(_kPinGuard);
     await _prefs.remove(_kProfiles);
     await _prefs.remove(_kActiveProfile);
     final stale = <String>[];

@@ -3,10 +3,13 @@ import 'dart:math';
 
 import 'package:cryptography/cryptography.dart';
 
-/// Number of PBKDF2-HMAC-SHA256 iterations for profile PIN hashes.
-/// Prototype value: a 4-digit PIN has a small keyspace by nature, so this is a
-/// casual-access / parental lock, not a high-security secret.
-const int kProfilePinIterations = 10000;
+/// Number of PBKDF2-HMAC-SHA256 iterations for NEW profile PIN hashes.
+/// Raised from 10,000 to 50,000 in M14; legacy PINs keep their stored
+/// per-profile iteration count so older hashes still verify.
+const int kProfilePinIterations = 50000;
+
+/// Iteration count used by PINs created before per-profile counts were stored.
+const int kLegacyProfilePinIterations = 10000;
 
 final RegExp _pinPattern = RegExp(r'^\d{4}$');
 
@@ -22,8 +25,8 @@ String generateProfilePinSalt() {
 
 /// PBKDF2-HMAC-SHA256 hash of a 4-digit PIN and per-profile salt.
 /// Returns base64url text; never store the PIN itself.
-Future<String> hashProfilePin(String pin, String salt) async {
-  final pbkdf2 = Pbkdf2(macAlgorithm: Hmac.sha256(), iterations: kProfilePinIterations, bits: 256);
+Future<String> hashProfilePin(String pin, String salt, {int iterations = kProfilePinIterations}) async {
+  final pbkdf2 = Pbkdf2(macAlgorithm: Hmac.sha256(), iterations: iterations, bits: 256);
   final derived = await pbkdf2.deriveKey(
     secretKey: SecretKey(utf8.encode(pin)),
     nonce: utf8.encode('vela-profile-pin-v1|$salt'),
@@ -32,9 +35,14 @@ Future<String> hashProfilePin(String pin, String salt) async {
 }
 
 /// Constant-time comparison of the freshly derived hash with the stored hash.
-Future<bool> verifyProfilePin(String pin, {required String salt, required String hash}) async {
+Future<bool> verifyProfilePin(
+  String pin, {
+  required String salt,
+  required String hash,
+  int iterations = kProfilePinIterations,
+}) async {
   if (salt.isEmpty || hash.isEmpty || !isValidProfilePin(pin)) return false;
-  final computed = await hashProfilePin(pin, salt);
+  final computed = await hashProfilePin(pin, salt, iterations: iterations);
   if (computed.length != hash.length) return false;
   var diff = 0;
   for (var i = 0; i < computed.length; i++) {

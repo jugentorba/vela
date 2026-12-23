@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vela/core/profile_pin.dart';
@@ -433,5 +434,107 @@ void main() {
       state.dispose();
       kidsLocked.dispose();
       relocked.dispose();
+    });
+
+    test('new PINs use 50k PBKDF2 iterations while legacy 10k PINs still verify', () async {
+      expect(kProfilePinIterations, 50000);
+      expect(kLegacyProfilePinIterations, 10000);
+      final salt = generateProfilePinSalt();
+      final legacyHash = await hashProfilePin('1357', salt, iterations: kLegacyProfilePinIterations);
+      final legacy = Profile(id: 'kids', name: 'Kids', createdAt: 1, pinSalt: salt, pinHash: legacyHash);
+      expect(legacy.pinIterations, 10000);
+      final legacyFromJson = Profile.fromJson({'id': 'kids', 'name': 'Kids', 'createdAt': 1, 'pinSalt': salt, 'pinHash': legacyHash});
+      expect(legacyFromJson.pinIterations, 10000);
+      expect(await verifyProfilePin('1357', salt: salt, hash: legacyHash, iterations: legacy.pinIterations), isTrue);
+      expect(await verifyProfilePin('1357', salt: salt, hash: legacyHash), isFalse); // 50k does not match a 10k hash
+      final newHash = await hashProfilePin('2468', salt);
+      final modern = legacy.copyWith(pinSalt: salt, pinHash: newHash, pinIterations: kProfilePinIterations);
+      expect(modern.pinIterations, 50000);
+      expect(Profile.fromJson(modern.toJson()).pinIterations, 50000);
+      expect(await verifyProfilePin('2468', salt: salt, hash: newHash, iterations: modern.pinIterations), isTrue);
+    });
+
+    test('wrong PIN attempts hit a cooldown after the limit; expiry, success and reset clear it', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final accounts = AccountStore(prefs, iterations: 25);
+      await accounts.createAccount(email: 'guard@example.com', name: 'Owner', password: 'password123');
+      final state = AppState(Storage(prefs), accounts, pinMaxAttempts: 3, pinCooldown: const Duration(milliseconds: 800));
+      await state.init();
+      final kids = await state.addProfile('Kids');
+      expect(await state.switchProfile(Profile.defaultId), isTrue);
+      expect(await state.setProfilePin(kids!.id, '2468'), isTrue);
+      expect(state.profiles.firstWhere((p) => p.id == kids.id).pinIterations, kProfilePinIterations);
+
+      // Two wrong attempts leave one try, then a correct PIN clears the failures.
+      expect(await state.switchProfile(kids.id, pin: '0000'), isFalse);
+      expect(state.pinAttemptsLeft(kids.id), 2);
+      expect(await state.switchProfile(kids.id, pin: '1111'), isFalse);
+      expect(state.pinAttemptsLeft(kids.id), 1);
+      expect(await state.switchProfile(kids.id, pin: '2468'), isTrue);
+      expect(state.pinAttemptsLeft(kids.id), 3);
+      expect(state.pinCooldownRemaining(kids.id), 0);
+
+      // Three wrong attempts start the cooldown; even the right PIN is refused meanwhile.
+      expect(await state.switchProfile(Profile.defaultId), isTrue);
+      for (var i = 0; i < 3; i++) {
+        expect(await state.switchProfile(kids.id, pin: '0000'), isFalse);
+      }
+      expect(state.pinCooldownRemaining(kids.id), greaterThan(0));
+      expect(state.pinAttemptsLeft(kids.id), 3);
+      expect(await state.switchProfile(kids.id, pin: '2468'), isFalse);
+
+      // Cooldown persists across a fresh AppState.
+      final fresh = AppState(Storage(await SharedPreferences.getInstance()), accounts);
+      await fresh.init();
+      expect(fresh.pinCooldownRemaining(kids.id), greaterThan(0));
+      expect(await fresh.switchProfile(kids.id, pin: '2468'), isFalse);
+
+      // After the cooldown expires the right PIN works again.
+      await Future<void>.delayed(const Duration(milliseconds: 950));
+      expect(state.pinCooldownRemaining(kids.id), 0);
+      expect(await state.switchProfile(kids.id, pin: '2468'), isTrue);
+      expect(state.activeProfileId, kids.id);
+
+      // Owner reset clears a cooldown too.
+      expect(await state.switchProfile(Profile.defaultId), isTrue);
+      for (var i = 0; i < 3; i++) {
+        expect(await state.switchProfile(kids.id, pin: '0000'), isFalse);
+      }
+      expect(state.pinCooldownRemaining(kids.id), greaterThan(0));
+      expect(await state.setProfilePin(kids.id, '1357'), isTrue);
+      expect(state.pinCooldownRemaining(kids.id), 0);
+      expect(await state.switchProfile(kids.id, pin: '1357'), isTrue);
+
+      state.dispose();
+      fresh.dispose();
+    });
+
+    test('background pause re-locks a PIN-locked active profile (configurable)', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final accounts = AccountStore(prefs, iterations: 25);
+      await accounts.createAccount(email: 'lockbg@example.com', name: 'Owner', password: 'password123');
+      final state = AppState(Storage(prefs), accounts);
+      await state.init();
+      final kids = await state.addProfile('Kids');
+      expect(await state.switchProfile(Profile.defaultId), isTrue);
+      expect(await state.setProfilePin(kids!.id, '2468'), isTrue);
+      expect(await state.switchProfile(kids.id, pin: '2468'), isTrue);
+      expect(state.isActiveProfileLocked, isFalse);
+
+      // Leaving the app re-locks Kids; unlocking again works.
+      state.didChangeAppLifecycleState(AppLifecycleState.paused);
+      expect(state.isActiveProfileLocked, isTrue);
+      expect(await state.unlockProfile('2468'), isTrue);
+      expect(state.isActiveProfileLocked, isFalse);
+
+      // The profile can turn re-lock off for itself.
+      expect(state.settings.relockOnBackground, isTrue);
+      await state.setRelockOnBackground(false);
+      expect(state.settings.relockOnBackground, isFalse);
+      state.didChangeAppLifecycleState(AppLifecycleState.paused);
+      expect(state.isActiveProfileLocked, isFalse);
+      state.dispose();
     });
 }

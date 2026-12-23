@@ -20,10 +20,22 @@ import '../models/models.dart';
 import '../theme.dart';
 
 class AppState extends ChangeNotifier with WidgetsBindingObserver {
-  AppState(this._storage, this._accounts);
+  AppState(
+    this._storage,
+    this._accounts, {
+    this.pinMaxAttempts = 5,
+    this.pinCooldown = const Duration(seconds: 30),
+  });
 
   final Storage _storage;
   final AccountStore _accounts;
+
+  /// Wrong PIN attempts allowed before a cooldown starts, and how long the
+  /// cooldown lasts. Injectable for tests; defaults to 5 attempts / 30 s.
+  final int pinMaxAttempts;
+  final Duration pinCooldown;
+  final Map<String, int> _pinFailures = {};
+  final Map<String, int> _pinLockedUntil = {};
   final AddonClient _client = AddonClient();
   final XtreamClient _xtreamClient = XtreamClient();
   final SyncClient _syncHttpClient = SyncClient();
@@ -108,6 +120,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   /// Reads the signed-in user's local data into memory.
   void _readLocalUserData() {
     _stopSyncRuntime();
+    _ensureLifecycleObserver();
     onboarded = _storage.onboarded;
     // Normalize on load so old or hand-edited configs that include
     // "manifest.json" (or a trailing slash) still resolve correctly.
@@ -136,6 +149,17 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     _favoriteChannelIds = [..._storage.loadChannelFavorites(profileId: activeProfileId)];
     _playlistChannels.clear();
     playlistErrors.clear();
+    _pinFailures.clear();
+    _pinLockedUntil.clear();
+    final pinGuard = _storage.loadPinGuard();
+    pinGuard.forEach((id, value) {
+      if (value is! Map) return;
+      final m = Map<String, dynamic>.from(value);
+      final failures = (m['failures'] as num?)?.toInt() ?? 0;
+      final until = (m['lockedUntil'] as num?)?.toInt() ?? 0;
+      if (failures > 0) _pinFailures[id] = failures;
+      if (until > 0) _pinLockedUntil[id] = until;
+    });
     epg = EpgData.empty;
     epgLoading = false;
     epgError = null;
@@ -158,6 +182,8 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     profiles = [];
     activeProfileId = Profile.defaultId;
     profileUnlocked = true;
+    _pinFailures.clear();
+    _pinLockedUntil.clear();
     addons = [];
     manifests.clear();
     addonErrors.clear();
@@ -279,6 +305,45 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
+  int pinCooldownRemaining(String profileId) {
+    final until = _pinLockedUntil[profileId] ?? 0;
+    final remainMs = until - DateTime.now().millisecondsSinceEpoch;
+    if (remainMs <= 0) return 0;
+    return (remainMs / 1000).ceil();
+  }
+
+  int pinAttemptsLeft(String profileId) {
+    final left = pinMaxAttempts - (_pinFailures[profileId] ?? 0);
+    return left < 0 ? 0 : left;
+  }
+
+  Future<void> _persistPinGuard() async {
+    final data = <String, dynamic>{};
+    final ids = <String>{..._pinFailures.keys, ..._pinLockedUntil.keys};
+    for (final id in ids) {
+      data[id] = {'failures': _pinFailures[id] ?? 0, 'lockedUntil': _pinLockedUntil[id] ?? 0};
+    }
+    await _storage.savePinGuard(data);
+  }
+
+  Future<void> _recordPinFailure(String profileId) async {
+    final failures = (_pinFailures[profileId] ?? 0) + 1;
+    if (failures >= pinMaxAttempts) {
+      _pinFailures[profileId] = 0;
+      _pinLockedUntil[profileId] = DateTime.now().add(pinCooldown).millisecondsSinceEpoch;
+    } else {
+      _pinFailures[profileId] = failures;
+    }
+    await _persistPinGuard();
+    notifyListeners();
+  }
+
+  Future<void> _clearPinGuard(String profileId) async {
+    final hadFailure = _pinFailures.remove(profileId) != null;
+    final hadLock = _pinLockedUntil.remove(profileId) != null;
+    if (hadFailure || hadLock) await _persistPinGuard();
+  }
+
   /// Switches the active viewer profile and reloads its library, progress,
   /// channel favourites and settings. Sources stay shared across profiles.
   ///
@@ -297,8 +362,13 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     if (target == null) return false;
     if (target.hasPin) {
       if (pin == null) return false;
-      final ok = await verifyProfilePin(pin, salt: target.pinSalt, hash: target.pinHash);
-      if (!ok) return false;
+      if (pinCooldownRemaining(id) > 0) return false;
+      final ok = await verifyProfilePin(pin, salt: target.pinSalt, hash: target.pinHash, iterations: target.pinIterations);
+      if (!ok) {
+        await _recordPinFailure(id);
+        return false;
+      }
+      await _clearPinGuard(id);
     }
     activeProfileId = id;
     profileUnlocked = true;
@@ -317,8 +387,13 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       notifyListeners();
       return true;
     }
-    final ok = await verifyProfilePin(pin, salt: profile.pinSalt, hash: profile.pinHash);
-    if (!ok) return false;
+    if (pinCooldownRemaining(profile.id) > 0) return false;
+    final ok = await verifyProfilePin(pin, salt: profile.pinSalt, hash: profile.pinHash, iterations: profile.pinIterations);
+    if (!ok) {
+      await _recordPinFailure(profile.id);
+      return false;
+    }
+    await _clearPinGuard(profile.id);
     profileUnlocked = true;
     notifyListeners();
     return true;
@@ -332,7 +407,10 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     if (!profiles.any((p) => p.id == profileId)) return false;
     final salt = generateProfilePinSalt();
     final hash = await hashProfilePin(pin, salt);
-    profiles = profiles.map((p) => p.id == profileId ? p.copyWith(pinSalt: salt, pinHash: hash) : p).toList();
+    profiles = profiles.map((p) => p.id == profileId
+        ? p.copyWith(pinSalt: salt, pinHash: hash, pinIterations: kProfilePinIterations)
+        : p).toList();
+    await _clearPinGuard(profileId);
     await _storage.saveProfiles(profiles);
     notifyListeners();
     _markSyncDirty();
@@ -352,6 +430,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     }
     if (target == null || !target.hasPin) return false;
     profiles = profiles.map((p) => p.id == profileId ? p.copyWith(pinSalt: '', pinHash: '') : p).toList();
+    await _clearPinGuard(profileId);
     await _storage.saveProfiles(profiles);
     if (profileId == activeProfileId) profileUnlocked = true;
     notifyListeners();
@@ -377,7 +456,10 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     if (!_accounts.verifyPassword(accountPassword)) return false;
     final salt = generateProfilePinSalt();
     final hash = await hashProfilePin(newPin, salt);
-    profiles = profiles.map((p) => p.id == Profile.defaultId ? p.copyWith(pinSalt: salt, pinHash: hash) : p).toList();
+    profiles = profiles.map((p) => p.id == Profile.defaultId
+        ? p.copyWith(pinSalt: salt, pinHash: hash, pinIterations: kProfilePinIterations)
+        : p).toList();
+    await _clearPinGuard(Profile.defaultId);
     await _storage.saveProfiles(profiles);
     profileUnlocked = true;
     notifyListeners();
@@ -418,7 +500,10 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     account = _accounts.signedInAccount ?? account;
     final salt = generateProfilePinSalt();
     final hash = await hashProfilePin(newPin, salt);
-    profiles = profiles.map((p) => p.id == Profile.defaultId ? p.copyWith(pinSalt: salt, pinHash: hash) : p).toList();
+    profiles = profiles.map((p) => p.id == Profile.defaultId
+        ? p.copyWith(pinSalt: salt, pinHash: hash, pinIterations: kProfilePinIterations)
+        : p).toList();
+    await _clearPinGuard(Profile.defaultId);
     await _storage.saveProfiles(profiles);
     profileUnlocked = true;
     notifyListeners();
@@ -465,6 +550,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       return;
     }
     profiles = profiles.where((p) => p.id != id).toList();
+    await _clearPinGuard(id);
     await _storage.saveProfiles(profiles);
     await _storage.removeProfileData(id);
     if (activeProfileId == id) {
@@ -1110,15 +1196,18 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
+  void _ensureLifecycleObserver() {
+    if (_lifecycleObserved) return;
+    WidgetsBinding.instance.addObserver(this);
+    _lifecycleObserved = true;
+  }
+
   /// Starts the automatic sync runtime: app lifecycle observer + periodic
   /// pull/push timer while the app is open.
   void _startSyncRuntimeIfNeeded() {
     final cfg = syncConfig;
     if (cfg == null || !cfg.enabled || !signedIn) return;
-    if (!_lifecycleObserved) {
-      WidgetsBinding.instance.addObserver(this);
-      _lifecycleObserved = true;
-    }
+    _ensureLifecycleObserver();
     _syncPeriodicTimer ??= Timer.periodic(const Duration(seconds: 45), (_) {
       if (syncEnabled && signedIn && !syncBusy) unawaited(syncNow(silent: true));
     });
@@ -1143,7 +1232,18 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && syncEnabled && signedIn && !syncBusy) {
+    if (!signedIn) return;
+    // Leaving the app re-locks the active profile when it has a PIN (unless
+    // disabled in Settings). The lock gate then asks for the PIN again.
+    if ((state == AppLifecycleState.paused || state == AppLifecycleState.hidden) &&
+        settings.relockOnBackground &&
+        activeProfile.hasPin &&
+        profileUnlocked) {
+      profileUnlocked = false;
+      notifyListeners();
+      return;
+    }
+    if (state == AppLifecycleState.resumed && syncEnabled && !syncBusy) {
       unawaited(syncNow(silent: true));
     }
   }
@@ -1674,6 +1774,13 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> setAutoplayNext(bool value) async {
     settings = settings.copyWith(autoplayNext: value);
+    await _storage.saveSettings(settings, profileId: activeProfileId);
+    notifyListeners();
+    _markSyncDirty();
+  }
+
+  Future<void> setRelockOnBackground(bool value) async {
+    settings = settings.copyWith(relockOnBackground: value);
     await _storage.saveSettings(settings, profileId: activeProfileId);
     notifyListeners();
     _markSyncDirty();

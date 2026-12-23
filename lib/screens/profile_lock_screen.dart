@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -23,9 +25,11 @@ class _ProfileLockScreenState extends State<ProfileLockScreen> {
   final TextEditingController _pin = TextEditingController();
   String? _error;
   bool _checking = false;
+  Timer? _cooldownTimer;
 
   @override
   void dispose() {
+    _cooldownTimer?.cancel();
     _pin.dispose();
     super.dispose();
   }
@@ -41,12 +45,14 @@ class _ProfileLockScreenState extends State<ProfileLockScreen> {
       _checking = true;
       _error = null;
     });
-    final ok = await context.read<AppState>().unlockProfile(pin);
+    final appState = context.read<AppState>();
+    final ok = await appState.unlockProfile(pin);
     if (!mounted) return;
     if (ok) return; // RootShell rebuilds and shows the tabs.
+    final cooldown = appState.pinCooldownRemaining(widget.profile.id);
     setState(() {
       _checking = false;
-      _error = 'Wrong PIN. Try again.';
+      _error = cooldown > 0 ? null : 'Wrong PIN. Try again.';
       _pin.clear();
     });
   }
@@ -80,6 +86,22 @@ class _ProfileLockScreenState extends State<ProfileLockScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final appState = context.watch<AppState>();
+    final cooldown = appState.pinCooldownRemaining(widget.profile.id);
+    if (cooldown > 0) {
+      _cooldownTimer ??= Timer.periodic(const Duration(seconds: 1), (_) {
+        if (!mounted) return;
+        final remain = context.read<AppState>().pinCooldownRemaining(widget.profile.id);
+        if (remain <= 0) {
+          _cooldownTimer?.cancel();
+          _cooldownTimer = null;
+        }
+        setState(() {});
+      });
+    } else if (_cooldownTimer != null) {
+      _cooldownTimer!.cancel();
+      _cooldownTimer = null;
+    }
     final name = widget.profile.name.trim().isEmpty ? 'Main' : widget.profile.name.trim();
     final initial = name.characters.first.toUpperCase();
     return Scaffold(
@@ -160,7 +182,15 @@ class _ProfileLockScreenState extends State<ProfileLockScreen> {
                       ),
                     ),
                   ),
-                  if (_error != null) ...[
+                  if (cooldown > 0) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      'Too many attempts. Try again in ${cooldown}s.',
+                      key: const Key('lock-cooldown'),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFFFF6B6B)),
+                    ),
+                  ] else if (_error != null) ...[
                     const SizedBox(height: 8),
                     Text(_error!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFFFF6B6B))),
                   ],
@@ -172,7 +202,7 @@ class _ProfileLockScreenState extends State<ProfileLockScreen> {
                       label: _checking ? 'Checking…' : 'Unlock',
                       icon: Icons.lock_open_rounded,
                       height: 52,
-                      onTap: _checking ? null : _unlock,
+                      onTap: (_checking || cooldown > 0) ? null : _unlock,
                     ),
                   ),
                   if (widget.profile.id == Profile.defaultId) ...[

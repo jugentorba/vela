@@ -226,4 +226,12 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 50));
     state.dispose();
   });
+
+  test('relockOnBackground defaults on and round-trips off', () {
+    expect(const AppSettings().relockOnBackground, isTrue);
+    expect(const AppSettings().toJson()['relockOnBackground'], isTrue);
+    final off = AppSettings.fromJson(const AppSettings(relockOnBackground: false).toJson());
+    expect(off.relockOnBackground, isFalse);
+    expect(AppSettings.fromJson(const {}).relockOnBackground, isTrue);
+  });
 }

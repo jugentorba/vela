@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -375,9 +377,11 @@ class _PinSwitchDialogState extends State<_PinSwitchDialog> {
   final TextEditingController _pin = TextEditingController();
   String? _error;
   bool _busy = false;
+  Timer? _cooldownTimer;
 
   @override
   void dispose() {
+    _cooldownTimer?.cancel();
     _pin.dispose();
     super.dispose();
   }
@@ -393,21 +397,39 @@ class _PinSwitchDialogState extends State<_PinSwitchDialog> {
       _busy = true;
       _error = null;
     });
-    final ok = await context.read<AppState>().switchProfile(widget.profile.id, pin: pin);
+    final appState = context.read<AppState>();
+    final ok = await appState.switchProfile(widget.profile.id, pin: pin);
     if (!mounted) return;
     if (ok) {
       Navigator.of(context).pop(true);
       return;
     }
+    final cooldown = appState.pinCooldownRemaining(widget.profile.id);
     setState(() {
       _busy = false;
-      _error = 'Wrong PIN. Try again.';
+      _error = cooldown > 0 ? null : 'Wrong PIN. Try again.';
       _pin.clear();
     });
   }
 
   @override
   Widget build(BuildContext context) {
+    final appState = context.watch<AppState>();
+    final cooldown = appState.pinCooldownRemaining(widget.profile.id);
+    if (cooldown > 0) {
+      _cooldownTimer ??= Timer.periodic(const Duration(seconds: 1), (_) {
+        if (!mounted) return;
+        final remain = context.read<AppState>().pinCooldownRemaining(widget.profile.id);
+        if (remain <= 0) {
+          _cooldownTimer?.cancel();
+          _cooldownTimer = null;
+        }
+        setState(() {});
+      });
+    } else if (_cooldownTimer != null) {
+      _cooldownTimer!.cancel();
+      _cooldownTimer = null;
+    }
     return AlertDialog(
       backgroundColor: VelaColors.surface,
       title: const Text('Enter PIN', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
@@ -430,7 +452,14 @@ class _PinSwitchDialogState extends State<_PinSwitchDialog> {
             },
             onSubmitted: (_) => _submit(),
           ),
-          if (_error != null) ...[
+          if (cooldown > 0) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Too many attempts. Try again in ${cooldown}s.',
+              key: const Key('profile-pin-cooldown'),
+              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFFFF6B6B)),
+            ),
+          ] else if (_error != null) ...[
             const SizedBox(height: 8),
             Text(_error!, key: const Key('profile-pin-error'), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFFFF6B6B))),
           ],
@@ -440,7 +469,7 @@ class _PinSwitchDialogState extends State<_PinSwitchDialog> {
         TextButton(onPressed: _busy ? null : () => Navigator.of(context).pop(false), child: const Text('Cancel')),
         TextButton(
           key: const Key('profile-pin-verify-button'),
-          onPressed: _busy ? null : _submit,
+          onPressed: (_busy || cooldown > 0) ? null : _submit,
           child: Text(_busy ? 'Checking…' : 'Unlock'),
         ),
       ],

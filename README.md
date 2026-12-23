@@ -2,26 +2,26 @@
 
 A neutral, empty-by-default media hub. Vela ships with no content, no addons, no channels, and no credentials. The user creates an account first, then adds their own sources — starting with Stremio-compatible addon manifest links — and Vela turns them into one library with fast, automatic playback.
 
-> **Status:** M13 (1.12.0). Verified on the Android emulator and the iOS Simulator on this Mac — 57 unit tests plus 13 automated integration tests (10 app flows incl. profiles, owner-only PIN management, account-password reset with email, Main PIN recovery by password or email + 3 encrypted-sync flows across two simulated devices) pass on both. Physical iPhone install is next. $0 spent on development.
+> **Status:** M14 (1.13.0). Verified on the Android emulator and the iOS Simulator on this Mac — 61 unit tests plus 14 automated integration tests (11 app flows incl. profiles, PIN management/recovery, PIN cooldown lockout & background re-lock + 3 encrypted-sync flows across two simulated devices) pass on both. Physical iPhone install is next. $0 spent on development.
 > Working title and contact details are placeholders; do a trademark check and legal review before publishing.
 
 ## Download (GitHub Releases)
 
 Builds are attached to GitHub Releases: https://github.com/jugentorba/vela/releases
 
-- **Android:** `Vela-1.12.0-m13-android.apk` — release build (dev-signed with the Flutter debug keystore, for sideloading/testing; not a Play Store upload). Enable "Install unknown apps" on the phone and open the APK.
-- **iOS:** `Vela-1.12.0-m13-ios-unsigned.ipa` — **unsigned** release build for sideloading/re-signing with your own signing tool/certificate (for example Sideloadly, AltStore, ESign or a signing service). It will not install on a stock iPhone as-is.
-- `SHA256SUMS-m13.txt` — checksums for both files.
+- **Android:** `Vela-1.13.0-m14-android.apk` — release build (dev-signed with the Flutter debug keystore, for sideloading/testing; not a Play Store upload). Enable "Install unknown apps" on the phone and open the APK.
+- **iOS:** `Vela-1.13.0-m14-ios-unsigned.ipa` — **unsigned** release build for sideloading/re-signing with your own signing tool/certificate (for example Sideloadly, AltStore, ESign or a signing service). It will not install on a stock iPhone as-is.
+- `SHA256SUMS-m14.txt` — checksums for both files.
 
 The app ships empty by design — after installing, create an account, then add your own addon manifest URL, M3U playlist link, or Xtream-compatible account on the onboarding screen.
 
-## What works in M13
+## What works in M14
 
 ### Account first
 
 - **Login gate before onboarding** — first launch opens "Create your account" (name optional, email, password ≥ 8 chars). After creating the account, onboarding asks for a source.
 - **Stays signed in** — you do NOT re-enter the password each time you open the app. The session is remembered on the device, so closing and reopening Vela goes straight to Home. The "Welcome back" sign-in screen appears only after you explicitly **Sign out** (Settings → Account) or delete the account.
-- **Local-first prototype account** — stored on this device only; the password is stored only as a salted PBKDF2-HMAC-SHA256 hash (20,000 iterations). There is no server yet; encrypted cloud sync is a later milestone. This is not server authentication.
+- **Local-first prototype account** — stored on this device only; the password is stored only as a salted PBKDF2-HMAC-SHA256 hash (new accounts and password resets use 50,000 iterations; existing accounts keep verifying with their stored per-account count). There is no server yet; encrypted cloud sync is a later milestone. This is not server authentication.
 - **Settings → Account** — profile card, Edit display name, Sign out, Delete account & local data (confirmation dialog; clears account, sources, library, history, progress, settings and onboarding).
 - **Forgot your password? Reset with the account email:** the sign-in screen has **Forgot password?** → **Reset account password**: enter the email stored for the account on this device and a new password (8+ chars, twice). A matching email (case-insensitive) replaces the salt + PBKDF2 hash with a new password, signs in, and the old password stops working. A wrong email is rejected (“That email doesn’t match the account on this device.”). **Device-local:** in this prototype no email is actually sent and inbox ownership is not verified (that requires a server/email provider); the account, name, sources, profiles and sync key are kept. The dialog says so explicitly.
 - **Home avatar** shows the active profile's initial on an accent-colored gradient circle; tapping it opens **Profiles** (switch, add, rename, delete).
@@ -34,9 +34,11 @@ The app ships empty by design — after installing, create an account, then add 
 - **Main is the account owner:** **only Main** can add profiles (**New profile**, name dialog max 24 chars), rename (pencil), delete (trash) or manage profile PINs — and only while Main itself is active and unlocked. Main can never be deleted. Non-Main profiles get a **switch-only Profiles screen** (a notice says so; no New profile button, rename, delete or PIN controls) and can only switch to unlocked profiles or enter a locked profile's PIN.
 - **Tap the Home avatar** (or **Settings → Customization → Profiles**) to open the Profiles screen: tap another profile to switch to it immediately (locked ones ask for their PIN first). From Main, deleting a profile asks for confirmation and removes that profile's library, progress, favourites and settings from the device and cloud sync; the Main profile has no delete button.
 - **Persistent:** the active profile and each profile's data are stored locally; the last active profile is restored on launch.
-- **Profile PIN lock:** tap the lock icon on any profile to set a **4-digit PIN** (entered twice, digits only). The PIN is stored only as a salted PBKDF2-HMAC-SHA256 hash (`pinSalt` / `pinHash`, 10,000 iterations) — never plaintext.
+- **Profile PIN lock:** tap the lock icon on any profile to set a **4-digit PIN** (entered twice, digits only). The PIN is stored only as a salted PBKDF2-HMAC-SHA256 hash (`pinSalt` / `pinHash` + `pinIterations`; new PINs 50,000 iterations, legacy 10,000 keeps verifying via its stored count) — never plaintext.
   - Locked profiles show **“Locked · PIN required to switch”** and a filled lock icon. Tapping one asks for the PIN first (“Enter PIN”; wrong PIN clears the field and shows “Wrong PIN. Try again.”); the profile switches only after the correct PIN.
   - The **current session stays unlocked** after switching with the correct PIN. A PIN-locked active profile **starts locked on every app launch / relaunch** with a full-screen gate: profile avatar + name, “This profile is locked”, PIN field, **Unlock**, and “Not you? Sign out”. Wrong PIN stays locked; correct PIN reveals the app.
+  - **Attempt cooldown:** after **5 wrong PIN attempts** the profile locks for **30 seconds** — the lock gate / switch dialog shows “Too many attempts. Try again in Ns.” with a live countdown, the Unlock button is disabled, and even the correct PIN is refused until the cooldown ends. The attempt/cooldown state is stored locally (`vela.pin.guard.v1`, never synced) so restarting the app does not bypass it. A correct PIN before the limit resets the counter; setting/resetting/removing the PIN from Main clears the cooldown.
+  - **Re-lock in background (Settings → Playback → “Re-lock in background”, default ON, per profile & synced):** when the app is paused/hidden (you switch away), a PIN-locked active profile re-locks; returning shows the lock gate. Turn it off for that profile if you prefer a session that stays unlocked until restart. Unchanged: a PIN-locked active profile always starts locked on launch/relaunch.
   - **Only Main can set, reset or remove PINs:** the lock icon is available only in the Main profile (active and unlocked). Main can overwrite an existing PIN **without knowing the old PIN** (e.g. reset a forgotten Kids PIN) or **Remove PIN** (clears the hash/salt) directly. Non-Main profiles never see PIN controls and the app rejects PIN/profile-management calls from them (`canManageProfiles == false`). While Main is locked at launch, nothing can be managed until it is unlocked.
   - **Forgot Main's PIN? Two recovery paths on Main's lock gate:**
     - **“Forgot PIN? Reset with account password”** — confirm the Vela account password used to sign in on this device (checked against the local salted PBKDF2 hash without changing the session), choose a new 4-digit PIN twice → Main's PIN is replaced (fresh salt/hash), the session unlocks, and the old PIN stops working.
@@ -206,7 +208,7 @@ On first launch: **Create your account** → onboarding → **Add your first sou
 
 ```bash
 flutter analyze     # clean
-flutter test        # 57 unit tests: addon manifest parsing, URL normalization, stream ranking + preference filters, subtitles, M3U parser + EPG header, XMLTV parser/timezones/guide lookups, Xtream URL/API/stream builders, sync key derivation + AES-GCM encryption/tamper/wrong-key, sync client (pull/push/delete/401/404), account hashing/sign-in, settings round-trip incl. autoplayNext defaults and accent color validation, profile model/storage isolation + AppState profile add/switch/rename/delete, profile PIN validation/hashing/verification, owner-only profile/PIN management (non-Main rejected), Main reset without old PIN, Main locked state, Main can't be deleted, account-password verification without session change, Main PIN recovery via account password (wrong password/invalid PIN rejected, non-Main recovery refused), account password reset with email (email match required, old password invalid, new password works), Main recovery with account email (resets password + PIN, wrong email/PIN rejected, refused on non-Main lock gate), non-Main lock gate routing to Main gate
+flutter test        # 61 unit tests: addon manifest parsing, URL normalization, stream ranking + preference filters, subtitles, M3U parser + EPG header, XMLTV parser/timezones/guide lookups, Xtream URL/API/stream builders, sync key derivation + AES-GCM encryption/tamper/wrong-key, sync client (pull/push/delete/401/404), account hashing/sign-in, settings round-trip incl. autoplayNext defaults and accent color validation, profile model/storage isolation + AppState profile add/switch/rename/delete, profile PIN validation/hashing/verification, owner-only profile/PIN management (non-Main rejected), Main reset without old PIN, Main locked state, Main can't be deleted, account-password verification without session change, Main PIN recovery via account password (wrong password/invalid PIN rejected, non-Main recovery refused), account password reset with email (email match required, old password invalid, new password works), Main recovery with account email (resets password + PIN, wrong email/PIN rejected, refused on non-Main lock gate), non-Main lock gate routing to Main gate, legacy 10k vs new 50k PIN iteration compatibility, PIN attempt cooldown (limit, correct PIN refused during cooldown, persisted across relaunch, expiry, success/reset clears), background re-lock on pause (default on, per-profile opt-out, relockOnBackground settings round-trip)
 ```
 
 ### 4. iOS Simulator build
@@ -222,7 +224,7 @@ xcrun simctl launch booted app.vela.vela
 
 ### 5. End-to-end integration tests
 
-Requires the test addon server running. Ten app-flow integration tests run:
+Requires the test addon server running. Eleven app-flow integration tests run:
 
 1. **First-run addon flow** (cleared preferences): Create account (login gate before onboarding) → onboarding → add addon with rights confirmation → Home catalogs → movie detail → Play (auto-pick + fast-start) → player initialized → Subtitles → English SRT loaded.
 2. **Live TV + EPG flow**: seeded signed-in account → Live TV tab → Add M3U playlist (`/playlist.m3u` on the test server) with rights confirmation → 6 channels load with groups → EPG auto-detected from the playlist header → `Now · …` / `Next · …` appear → favourite a channel and verify the Favourites filter → open the **TV guide** timeline and verify it renders → back to channel list → play a channel → HLS stream initializes in the live player (`LIVE` strip present).
@@ -234,6 +236,7 @@ Requires the test addon server running. Ten app-flow integration tests run:
 8. **Main PIN recovery (account password) flow:** Main sets PIN 1357 → hash persisted, plaintext absent → relaunch shows Main's lock gate with "Forgot PIN? Reset with account password" → dialog → wrong account password shows "Wrong account password." and keeps the app locked → correct account password + new PIN 2468 twice resets Main and unlocks to Home (profile hash changed, no plaintext in prefs) → relaunch again → old PIN 1357 fails, new PIN 2468 unlocks.
 9. **Forgot account password flow:** seeded account (password `password123`, signed out) → sign-in screen shows **Forgot password?** → dialog notes no email is sent → wrong email shows the mismatch error → mismatched confirmation shows "Passwords do not match." → correct email + matching new password resets and signs in to onboarding; prefs contain neither plaintext password; old password no longer signs in, new password does.
 10. **Forgot PIN & password flow (email):** Main sets PIN 1357 → relaunch lock gate shows **Forgot PIN & password? Recover with account email** → wrong email rejected and nothing changes → correct email + new account password + new PIN 2468 twice resets both, unlocks to Home (account + profile hashes changed, no plaintext in prefs) → relaunch: old PIN fails, new PIN 2468 unlocks; old account password fails, new one signs in.
+11. **Security flow (background re-lock + PIN cooldown):** Main PIN 1357 → unlock → simulate app pause: lock gate reappears; unlock again → turn Re-lock in background off: pause no longer locks → turn it back on → pause locks → 5 wrong PIN attempts: first 4 show “Wrong PIN. Try again.”, 5th shows “Too many attempts. Try again in Ns.” with Unlock disabled and the correct PIN refused → relaunch app: cooldown persists (still shown, correct PIN still refused).
 
 ```bash
 # iOS Simulator
@@ -245,7 +248,7 @@ flutter test integration_test/app_test.dart -d emulator-5554 \
   --dart-define=VELA_TEST_ADDON=http://10.0.2.2:8899
 ```
 
-Last run: **All tests passed (10/10)** on both (iOS Simulator ~58s incl. build/startup, Android emulator ~88s).
+Last run: **All tests passed (11/11)** on both (iOS Simulator ~67s incl. build/startup, Android emulator ~116s).
 
 Encrypted sync integration tests (separate file, 3 tests: device A enables sync, auto-pushes a changed setting without pressing Sync now, then adds a second profile "Kids" with violet accent (Kids can't set its own PIN — the call is rejected), switches back to Main and sets the Kids PIN from there; everything is auto-pushed (only the PIN salt/hash is in the payload); device B with fresh prefs + same email/passphrase restores Main's data/settings and both profiles — Kids keeps its own settings and requires the PIN to switch into (missing/wrong PIN rejected, correct PIN accepted); wrong passphrase is rejected). Start a fresh sync server first:
 
@@ -263,7 +266,7 @@ flutter test integration_test/sync_test.dart -d emulator-5554 \
   --dart-define=VELA_SYNC_SERVER=http://10.0.2.2:8787
 ```
 
-Last run: **All tests passed (3/3)** on both (Android emulator ~32s, iOS Simulator ~20s incl. build/startup). Restart the dev sync server with a fresh `/tmp/vela-sync-test.json` between platform runs so device A always starts with no cloud copy.
+Last run: **All tests passed (3/3)** on both (Android emulator ~28s, iOS Simulator ~22s incl. build/startup). Restart the dev sync server with a fresh `/tmp/vela-sync-test.json` between platform runs so device A always starts with no cloud copy.
 
 > Note: `flutter test integration_test` installs a test-entrypoint APK/Runner. Rebuild/reinstall the normal app (`flutter build apk --debug` + `adb install -r`) before launching it manually.
 
@@ -290,7 +293,7 @@ lib/
   widgets/                  shared UI, add-source/add-playlist/add-xtream/enable-sync sheets, source picker sheet
 tools/test_addon/           dev-only Node addon server + generated media/posters/subtitles
 tools/devbin/xcrun          local Xcode SDK wrapper for iOS builds without sudo xcode-select
-integration_test/           app_test.dart (first-run, M3U/EPG, Xtream, autoplay-next, accent, profiles, profile PIN, Main PIN recovery, account password reset, Main email recovery) + sync_test.dart (E2EE cloud sync incl. profiles + PIN)
+integration_test/           app_test.dart (first-run, M3U/EPG, Xtream, autoplay-next, accent, profiles, profile PIN, recovery, security lockout/relock) + sync_test.dart (E2EE cloud sync incl. profiles + PIN)
 server/                     sync backend: Node dev/self-host server + Cloudflare Worker/KV + README
 test/                       unit tests (core, account, profiles, m3u, xmltv, xtream, sync)
 screenshots/                real Android + iOS screenshots (mockups/ = original design mockups)
@@ -299,7 +302,7 @@ screenshots/                real Android + iOS screenshots (mockups/ = original 
 ## Known limitations
 
 - **Account is local to one device** and there is one local account per device. Password recovery with the account email and Main PIN recovery (account password or email) are **device-local**: no email is sent and inbox ownership is not verified, so anyone with device access who knows the account email can reset the local account password/PIN. Real email verification (one-time code/link) requires a server/email provider and is the planned upgrade. The sync passphrase has no reset/recovery. Local library/progress files are not encrypted at rest (the cloud copy is).
-- **Profile PINs** are a casual/parental lock: 4 digits, 10k PBKDF2 iterations, salted hash, no attempt cooldown. A locked active profile re-locks on app launch/restore, not on background/resume. Only Main (owner, active + unlocked) can manage profiles/PINs; Main can't be deleted. On a locked non-Main profile gate, “Go to Main” only moves to Main's gate (still PIN-protected if Main has a PIN).
+- **Profile PINs** are a casual/parental lock: 4 digits (10k combinations), salted PBKDF2 hash (new PINs 50,000 iterations, legacy 10,000 kept), 5-attempt / 30-second cooldown (persisted locally), re-lock on app launch/restore and — by default — when the app is paused/hidden (`Re-lock in background` can be turned off per profile). PIN guard state is local only (not synced). Secrets (sync key, Xtream/playlist credentials) are still stored in app preferences, not yet OS Keychain/Keystore; sync KDF stays at 60,000 iterations for compatibility. Only Main (owner, active + unlocked) can manage profiles/PINs; Main can't be deleted. On a locked non-Main profile gate, “Go to Main” only moves to Main's gate (still PIN-protected if Main has a PIN).
 - Sync is **last-write-wins** (no per-item merge): if two devices change data at nearly the same time, the later upload wins; a device pulling a newer revision replaces its local data with the cloud snapshot. Sync is automatic while the app is running (≈2s debounce after changes, ≈15s for watch progress, every 45s periodic check, on launch and on foreground resume) — but there is **no OS background sync while the app is fully closed**; a change made right before the app is killed is pushed on the next launch. Sync KDF is 60,000 PBKDF2 iterations in this prototype and the derived sync key is stored in the app's local preferences (not yet OS Keychain/Keystore). Server auth is an HMAC token derived from that key (no server-side user database/email verification yet). A production hardening pass should raise KDF iterations, move keys to secure storage, and add per-item merge/conflict handling.
 - The Node sync server stores data in a local JSON file (no backups/rate limits); the Cloudflare Worker needs your own free Cloudflare account + KV namespace to deploy permanently.
 - Sign-in/create account is intentionally before onboarding, so clearing app data returns to account creation.

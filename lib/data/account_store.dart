@@ -69,7 +69,9 @@ class AccountStore {
   final int iterations;
   final Random _random;
 
-  AccountStore(this._prefs, {this.iterations = 20000, Random? random}) : _random = random ?? Random.secure();
+  /// [iterations] applies to newly created accounts and password resets;
+  /// existing accounts keep verifying with their stored per-account count.
+  AccountStore(this._prefs, {this.iterations = 50000, Random? random}) : _random = random ?? Random.secure();
 
   static Future<AccountStore> open() async => AccountStore(await SharedPreferences.getInstance());
 

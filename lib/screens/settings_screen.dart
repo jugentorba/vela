@@ -548,6 +548,12 @@ class SettingsScreen extends StatelessWidget {
                   value: state.settings.autoplayNext,
                   onChanged: (v) => state.setAutoplayNext(v),
                 ),
+                _SwitchRow(
+                  title: 'Re-lock in background',
+                  subtitle: 'When you leave Vela and come back, ask for the PIN again if the active profile has one. Only affects PIN-locked profiles; off lets the session stay unlocked.',
+                  value: state.settings.relockOnBackground,
+                  onChanged: (v) => state.setRelockOnBackground(v),
+                ),
                 _QualityBlock(
                   value: state.settings.preferredQuality,
                   onChanged: (v) => state.setPreferredQuality(v),
@@ -609,7 +615,7 @@ class SettingsScreen extends StatelessWidget {
                           children: [
                             const Text('Vela', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                             const SizedBox(height: 2),
-                            const Text('Version 1.12.0 (M13)', style: TextStyle(fontSize: 12, color: VelaColors.muted)),
+                            const Text('Version 1.13.0 (M14)', style: TextStyle(fontSize: 12, color: VelaColors.muted)),
                             const SizedBox(height: 8),
                             Text(
                               'A neutral media hub for your own sources. Nothing is preloaded and no content is hosted or provided.',
@@ -627,7 +633,7 @@ class SettingsScreen extends StatelessWidget {
                   onTap: () => showLicensePage(
                     context: context,
                     applicationName: 'Vela',
-                    applicationVersion: '1.12.0',
+                    applicationVersion: '1.13.0',
                     applicationLegalese: 'Vela is a neutral media player. It ships with no content or addons.',
                   ),
                 ),

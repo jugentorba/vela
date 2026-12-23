@@ -650,4 +650,80 @@ void main() {
     final signed = await fresh.signIn(email: 'recover-pin@example.com', password: 'newpass456');
     expect(signed.email, 'recover-pin@example.com');
   });
+
+  testWidgets('security: background re-lock and PIN cooldown lockout (persisted)', (tester) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    final accounts = AccountStore(prefs, iterations: 25);
+    await accounts.createAccount(email: 'security-tester@example.com', name: 'Avery', password: 'password123');
+    await prefs.setBool('vela.onboarded.v1', true);
+
+    app.main();
+    await tester.pump();
+    await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 25));
+    var state = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
+    expect(await state.setProfilePin(Profile.defaultId, '1357'), isTrue);
+    await tester.pump(const Duration(milliseconds: 400));
+
+    // Relaunch onto Main's lock gate, then unlock once.
+    await app.main();
+    await tester.pump();
+    await _pumpUntil(tester, find.byKey(const Key('lock-pin-input')), timeout: const Duration(seconds: 25));
+    await tester.enterText(find.byKey(const Key('lock-pin-input')), '1357');
+    await tester.tap(find.byKey(const Key('lock-unlock-button')));
+    await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 25));
+    state = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
+    expect(state.isActiveProfileLocked, isFalse);
+
+    // Leaving the app re-locks Main (default on).
+    expect(state.settings.relockOnBackground, isTrue);
+    state.didChangeAppLifecycleState(AppLifecycleState.paused);
+    await tester.pump(const Duration(milliseconds: 500));
+    await _pumpUntil(tester, find.byKey(const Key('lock-pin-input')), timeout: const Duration(seconds: 10));
+    expect(find.text('Your shelf is empty'), findsNothing);
+    await tester.enterText(find.byKey(const Key('lock-pin-input')), '1357');
+    await tester.tap(find.byKey(const Key('lock-unlock-button')));
+    await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 25));
+
+    // Turning the setting off keeps the session unlocked across background pauses.
+    await state.setRelockOnBackground(false);
+    await tester.pump(const Duration(milliseconds: 300));
+    state.didChangeAppLifecycleState(AppLifecycleState.paused);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byKey(const Key('lock-pin-input')), findsNothing);
+    expect(find.text('Your shelf is empty'), findsOneWidget);
+
+    // Turn it back on → background pauses lock again.
+    await state.setRelockOnBackground(true);
+    await tester.pump(const Duration(milliseconds: 300));
+    state.didChangeAppLifecycleState(AppLifecycleState.paused);
+    await tester.pump(const Duration(milliseconds: 500));
+    await _pumpUntil(tester, find.byKey(const Key('lock-pin-input')), timeout: const Duration(seconds: 10));
+
+    // Five wrong PIN attempts start a 30 s cooldown.
+    for (var i = 0; i < 5; i++) {
+      await tester.enterText(find.byKey(const Key('lock-pin-input')), '0000');
+      await tester.tap(find.byKey(const Key('lock-unlock-button')));
+      if (i < 4) {
+        await _pumpUntil(tester, find.text('Wrong PIN. Try again.'), timeout: const Duration(seconds: 10));
+      } else {
+        await _pumpUntil(tester, find.byKey(const Key('lock-cooldown')), timeout: const Duration(seconds: 10));
+      }
+    }
+    expect(find.textContaining('Too many attempts. Try again in'), findsOneWidget);
+    final locked = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
+    expect(locked.pinCooldownRemaining(Profile.defaultId), greaterThan(0));
+    expect(await locked.unlockProfile('1357'), isFalse); // correct PIN refused during cooldown
+    expect(locked.isActiveProfileLocked, isTrue);
+
+    // Cooldown persists across a relaunch.
+    await app.main();
+    await tester.pump();
+    await _pumpUntil(tester, find.byKey(const Key('lock-cooldown')), timeout: const Duration(seconds: 25));
+    expect(find.textContaining('Too many attempts. Try again in'), findsOneWidget);
+    final relaunched = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
+    expect(relaunched.pinCooldownRemaining(Profile.defaultId), greaterThan(0));
+    expect(await relaunched.unlockProfile('1357'), isFalse);
+    expect(relaunched.isActiveProfileLocked, isTrue);
+  });
 }
