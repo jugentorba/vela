@@ -429,7 +429,19 @@ void main() {
     expect(state.activeProfileId, kids.id);
     expect(state.activeProfile.name, 'Kids');
     expect(state.isActiveProfileLocked, isFalse);
+    expect(state.canManageProfiles, isFalse);
     expect(find.descendant(of: find.byKey(const Key('home-avatar')).first, matching: find.text('K')), findsOneWidget);
+
+    // Kids (not Main) gets a switch-only Profiles screen: no admin controls.
+    await tester.tap(find.byKey(const Key('home-avatar')).first);
+    await _pumpUntil(tester, find.byKey(const Key('profiles-owner-notice')), timeout: const Duration(seconds: 10));
+    expect(find.text('New profile'), findsNothing);
+    expect(find.byKey(ValueKey('pin-profile-${kids.id}')), findsNothing);
+    expect(find.byKey(ValueKey('rename-profile-${kids.id}')), findsNothing);
+    expect(find.byKey(ValueKey('delete-profile-${kids.id}')), findsNothing);
+    await tester.tap(find.byTooltip('Back'));
+    await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 10));
+    await tester.pump(const Duration(milliseconds: 400));
 
     // Relaunch the app: the active profile (Kids) is locked until the PIN is entered.
     await app.main();

@@ -81,6 +81,7 @@ class ProfilesScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     final profiles = state.profiles;
+    final canManage = state.canManageProfiles;
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -110,13 +111,50 @@ class ProfilesScreen extends StatelessWidget {
                     'Each profile keeps its own library, watch progress, channel favourites, Home layout and playback/color settings. Sources (addons, playlists, Xtream) are shared across profiles.',
                     style: TextStyle(fontSize: 13, height: 1.5, color: VelaColors.muted),
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 12),
+                  if (canManage)
+                    Row(
+                      children: [
+                        Icon(Icons.admin_panel_settings_outlined, size: 15, color: VelaColors.accentText),
+                        const SizedBox(width: 6),
+                        const Expanded(
+                          child: Text(
+                            'Main is the account owner: only Main can add, rename or delete profiles and set, reset or remove PINs.',
+                            style: TextStyle(fontSize: 11.5, height: 1.4, color: VelaColors.muted),
+                          ),
+                        ),
+                      ],
+                    )
+                  else
+                    Container(
+                      key: const Key('profiles-owner-notice'),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: VelaColors.surface,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: VelaColors.border),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.lock_outline_rounded, size: 15, color: VelaColors.accentText),
+                          const SizedBox(width: 8),
+                          const Expanded(
+                            child: Text(
+                              'Switch-only: only the Main profile can add, rename or delete profiles and set or reset PINs.',
+                              style: TextStyle(fontSize: 11.5, height: 1.4, color: VelaColors.muted),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  const SizedBox(height: 16),
                   for (final profile in profiles) ...[
                     _ProfileTile(
                       key: ValueKey('profile-tile-${profile.id}'),
                       profile: profile,
                       active: profile.id == state.activeProfileId,
-                      canDelete: profiles.length > 1,
+                      canManage: canManage,
+                      canDelete: canManage && profiles.length > 1 && profile.id != Profile.defaultId,
                       onTap: profile.id == state.activeProfileId ? null : () => _openProfile(context, profile),
                       onPin: () => _managePin(context, profile),
                       onRename: () => _rename(context, profile),
@@ -124,18 +162,22 @@ class ProfilesScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 10),
                   ],
-                  const SizedBox(height: 6),
-                  PrimaryButton(
-                    key: const Key('add-profile-button'),
-                    label: 'New profile',
-                    icon: Icons.person_add_alt_1_rounded,
-                    height: 52,
-                    onTap: () => _add(context),
-                  ),
+                  if (canManage) ...[
+                    const SizedBox(height: 6),
+                    PrimaryButton(
+                      key: const Key('add-profile-button'),
+                      label: 'New profile',
+                      icon: Icons.person_add_alt_1_rounded,
+                      height: 52,
+                      onTap: () => _add(context),
+                    ),
+                  ],
                   const SizedBox(height: 14),
-                  const Text(
-                    'Tap another profile to switch to it. A new profile starts empty with default settings. Use the lock icon to require a 4-digit PIN when opening a profile — including after restarting the app.',
-                    style: TextStyle(fontSize: 11.5, height: 1.45, color: VelaColors.faint),
+                  Text(
+                    canManage
+                        ? 'Tap another profile to switch to it. A new profile starts empty with default settings. Use the lock icon to require a 4-digit PIN — including after restarting the app. Resetting a PIN does not require the old PIN.'
+                        : 'Tap another profile to switch to it. Locked profiles ask for their 4-digit PIN. Only Main can add, rename or delete profiles or reset PINs.',
+                    style: const TextStyle(fontSize: 11.5, height: 1.45, color: VelaColors.faint),
                   ),
                 ],
               ),
@@ -152,6 +194,7 @@ class _ProfileTile extends StatelessWidget {
     super.key,
     required this.profile,
     required this.active,
+    required this.canManage,
     required this.canDelete,
     required this.onTap,
     required this.onPin,
@@ -161,6 +204,7 @@ class _ProfileTile extends StatelessWidget {
 
   final Profile profile;
   final bool active;
+  final bool canManage;
   final bool canDelete;
   final VoidCallback? onTap;
   final VoidCallback onPin;
@@ -234,24 +278,30 @@ class _ProfileTile extends StatelessWidget {
                   padding: const EdgeInsets.only(right: 2),
                   child: Icon(Icons.check_circle_rounded, size: 20, color: VelaColors.accent),
                 ),
-              IconButton(
-                key: ValueKey('pin-profile-${profile.id}'),
-                tooltip: profile.hasPin ? 'Change or remove PIN' : 'Set PIN',
-                visualDensity: VisualDensity.compact,
-                icon: Icon(
-                  profile.hasPin ? Icons.lock_rounded : Icons.lock_open_outlined,
-                  size: 18,
-                  color: profile.hasPin ? VelaColors.accentText : VelaColors.muted,
+              if (canManage) ...[
+                IconButton(
+                  key: ValueKey('pin-profile-${profile.id}'),
+                  tooltip: profile.hasPin ? 'Reset or remove PIN' : 'Set PIN',
+                  visualDensity: VisualDensity.compact,
+                  icon: Icon(
+                    profile.hasPin ? Icons.lock_rounded : Icons.lock_open_outlined,
+                    size: 18,
+                    color: profile.hasPin ? VelaColors.accentText : VelaColors.muted,
+                  ),
+                  onPressed: onPin,
                 ),
-                onPressed: onPin,
-              ),
-              IconButton(
-                key: ValueKey('rename-profile-${profile.id}'),
-                tooltip: 'Rename profile',
-                visualDensity: VisualDensity.compact,
-                icon: const Icon(Icons.edit_outlined, size: 18, color: VelaColors.muted),
-                onPressed: onRename,
-              ),
+                IconButton(
+                  key: ValueKey('rename-profile-${profile.id}'),
+                  tooltip: 'Rename profile',
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(Icons.edit_outlined, size: 18, color: VelaColors.muted),
+                  onPressed: onRename,
+                ),
+              ] else if (profile.hasPin)
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: Icon(Icons.lock_rounded, size: 18, color: VelaColors.accentText),
+                ),
               if (canDelete)
                 IconButton(
                   key: ValueKey('delete-profile-${profile.id}'),
@@ -398,7 +448,8 @@ class _PinSwitchDialogState extends State<_PinSwitchDialog> {
   }
 }
 
-/// Sets, changes or removes the optional 4-digit PIN of a profile.
+/// Owner-only dialog to set, reset or remove the 4-digit PIN of a profile.
+/// The Main profile does not need the old PIN.
 class _PinManageDialog extends StatefulWidget {
   const _PinManageDialog({required this.profile});
 
@@ -409,7 +460,6 @@ class _PinManageDialog extends StatefulWidget {
 }
 
 class _PinManageDialogState extends State<_PinManageDialog> {
-  final TextEditingController _current = TextEditingController();
   final TextEditingController _newPin = TextEditingController();
   final TextEditingController _confirm = TextEditingController();
   String? _error;
@@ -417,7 +467,6 @@ class _PinManageDialogState extends State<_PinManageDialog> {
 
   @override
   void dispose() {
-    _current.dispose();
     _newPin.dispose();
     _confirm.dispose();
     super.dispose();
@@ -425,11 +474,6 @@ class _PinManageDialogState extends State<_PinManageDialog> {
 
   Future<void> _save() async {
     if (_busy) return;
-    final hasPin = widget.profile.hasPin;
-    if (hasPin && _current.text.length != 4) {
-      setState(() => _error = 'Enter the current PIN.');
-      return;
-    }
     if (_newPin.text.length != 4) {
       setState(() => _error = 'Enter a new 4-digit PIN.');
       return;
@@ -442,11 +486,7 @@ class _PinManageDialogState extends State<_PinManageDialog> {
       _busy = true;
       _error = null;
     });
-    final ok = await context.read<AppState>().setProfilePin(
-          widget.profile.id,
-          _newPin.text,
-          currentPin: hasPin ? _current.text : null,
-        );
+    final ok = await context.read<AppState>().setProfilePin(widget.profile.id, _newPin.text);
     if (!mounted) return;
     if (ok) {
       Navigator.of(context).pop('saved');
@@ -454,22 +494,17 @@ class _PinManageDialogState extends State<_PinManageDialog> {
     }
     setState(() {
       _busy = false;
-      _error = 'Wrong current PIN. Try again.';
-      _current.clear();
+      _error = 'Only the Main profile can manage PINs.';
     });
   }
 
   Future<void> _remove() async {
     if (_busy) return;
-    if (_current.text.length != 4) {
-      setState(() => _error = 'Enter the current PIN to remove the lock.');
-      return;
-    }
     setState(() {
       _busy = true;
       _error = null;
     });
-    final ok = await context.read<AppState>().removeProfilePin(widget.profile.id, currentPin: _current.text);
+    final ok = await context.read<AppState>().removeProfilePin(widget.profile.id);
     if (!mounted) return;
     if (ok) {
       Navigator.of(context).pop('removed');
@@ -477,8 +512,7 @@ class _PinManageDialogState extends State<_PinManageDialog> {
     }
     setState(() {
       _busy = false;
-      _error = 'Wrong current PIN. Try again.';
-      _current.clear();
+      _error = 'Only the Main profile can manage PINs.';
     });
   }
 
@@ -488,7 +522,7 @@ class _PinManageDialogState extends State<_PinManageDialog> {
     return AlertDialog(
       backgroundColor: VelaColors.surface,
       title: Text(
-        hasPin ? 'Profile PIN' : 'Set profile PIN',
+        hasPin ? 'Reset profile PIN' : 'Set profile PIN',
         style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
       ),
       content: SingleChildScrollView(
@@ -498,27 +532,16 @@ class _PinManageDialogState extends State<_PinManageDialog> {
           children: [
             Text(
               hasPin
-                  ? 'Change the 4-digit PIN for ${widget.profile.name}, or remove the lock. The current PIN is required.'
-                  : 'A 4-digit PIN will be required to open ${widget.profile.name}, including after restarting the app.',
+                  ? 'Choose a new 4-digit PIN for ${widget.profile.name}, or remove the lock. Because you are in Main, the old PIN is not required.'
+                  : 'A 4-digit PIN will be required to open ${widget.profile.name}, including after restarting the app. Only the Main profile can set or reset PINs.',
               style: const TextStyle(fontSize: 13, height: 1.45, color: VelaColors.muted),
             ),
             const SizedBox(height: 14),
-            if (hasPin) ...[
-              _pinField(
-                key: const Key('profile-pin-current'),
-                controller: _current,
-                label: 'Current PIN',
-                onChanged: (_) {
-                  if (_error != null) setState(() => _error = null);
-                },
-              ),
-              const SizedBox(height: 10),
-            ],
             _pinField(
               key: const Key('profile-pin-new'),
               controller: _newPin,
-              label: 'New 4-digit PIN',
-              autofocus: !hasPin,
+              label: hasPin ? 'New 4-digit PIN' : '4-digit PIN',
+              autofocus: true,
               onChanged: (_) {
                 if (_error != null) setState(() => _error = null);
               },

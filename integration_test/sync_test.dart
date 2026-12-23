@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vela/data/account_store.dart';
 import 'package:vela/main.dart' as app;
+import 'package:vela/models/models.dart';
 import 'package:vela/state/app_state.dart';
 
 /// End-to-end encrypted cloud sync test across two simulated devices.
@@ -118,8 +119,12 @@ void main() {
     final kids = await state.addProfile('Kids');
     expect(kids, isNotNull);
     await state.setAccent('violet');
-    // Also lock the Kids profile with a PIN; the salted hash syncs with the profile.
-    expect(await state.setProfilePin(kids!.id, '2468'), isTrue);
+    // Kids is not Main, so it cannot set a PIN on itself. Switch back to Main
+    // (owner) and reset/set the Kids PIN from there.
+    expect(await state.setProfilePin(kids!.id, '2468'), isFalse);
+    expect(await state.switchProfile(Profile.defaultId), isTrue);
+    expect(state.canManageProfiles, isTrue);
+    expect(await state.setProfilePin(kids.id, '2468'), isTrue);
     final pushDeadline = DateTime.now().add(const Duration(seconds: 20));
     while (DateTime.now().isBefore(pushDeadline)) {
       await tester.pump(const Duration(milliseconds: 400));
@@ -127,11 +132,12 @@ void main() {
       if (!state.syncBusy && ts > beforeProfilePush) break;
     }
     expect(state.lastSyncedAt!.millisecondsSinceEpoch, greaterThan(beforeProfilePush));
-    expect(state.activeProfile.name, 'Kids');
+    expect(state.activeProfile.name, 'Main');
     expect(state.profiles.length, 2);
-    expect(state.settings.accent, 'violet');
-    expect(prefs.getString('vela.settings.v1.${kids.id}'), contains('"accent":"violet"'));
+    expect(state.settings.accent, 'ember');
     expect(state.profiles.firstWhere((p) => p.id == kids.id).hasPin, isTrue);
+    expect(state.profiles.firstWhere((p) => p.id == kids.id).pinHash.contains('2468'), isFalse);
+    expect(prefs.getString('vela.settings.v1.${kids.id}'), contains('"accent":"violet"'));
     expect(prefs.getString('vela.profiles.v1'), contains('"pinHash"'));
     expect(prefs.getString('vela.profiles.v1'), isNot(contains('2468')));
 

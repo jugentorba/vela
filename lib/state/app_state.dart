@@ -50,6 +50,11 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   /// starts locked on app launch / restore until its PIN is verified.
   bool profileUnlocked = true;
   bool get isActiveProfileLocked => activeProfile.hasPin && !profileUnlocked;
+
+  /// Only the owner profile ("Main") may add/rename/delete profiles or set,
+  /// reset and remove profile PINs, and only while its session is unlocked.
+  bool get canManageProfiles =>
+      activeProfileId == Profile.defaultId && !isActiveProfileLocked;
   bool get hasLocalAccount => _accounts.hasAccount;
   String? get knownAccountEmail => _accounts.knownEmail;
 
@@ -307,23 +312,12 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     return true;
   }
 
-  /// Sets a 4-digit PIN on [profileId]. If the profile already has a PIN,
-  /// [currentPin] must match it first. Returns false for invalid input or a
-  /// wrong current PIN.
-  Future<bool> setProfilePin(String profileId, String pin, {String? currentPin}) async {
-    if (!isValidProfilePin(pin)) return false;
-    Profile? target;
-    for (final p in profiles) {
-      if (p.id == profileId) {
-        target = p;
-        break;
-      }
-    }
-    if (target == null) return false;
-    if (target.hasPin) {
-      final ok = currentPin != null && await verifyProfilePin(currentPin, salt: target.pinSalt, hash: target.pinHash);
-      if (!ok) return false;
-    }
+  /// Sets or resets the 4-digit PIN on [profileId]. Owner-only: requires the
+  /// Main profile to be active and unlocked. The old PIN is not needed, so
+  /// Main can reset a forgotten PIN for any profile (including its own).
+  Future<bool> setProfilePin(String profileId, String pin) async {
+    if (!isValidProfilePin(pin) || !canManageProfiles) return false;
+    if (!profiles.any((p) => p.id == profileId)) return false;
     final salt = generateProfilePinSalt();
     final hash = await hashProfilePin(pin, salt);
     profiles = profiles.map((p) => p.id == profileId ? p.copyWith(pinSalt: salt, pinHash: hash) : p).toList();
@@ -333,8 +327,10 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     return true;
   }
 
-  /// Removes the PIN from [profileId] after verifying [currentPin].
-  Future<bool> removeProfilePin(String profileId, {required String currentPin}) async {
+  /// Removes the PIN from [profileId]. Owner-only: requires the Main profile
+  /// to be active and unlocked; no current PIN is needed.
+  Future<bool> removeProfilePin(String profileId) async {
+    if (!canManageProfiles) return false;
     Profile? target;
     for (final p in profiles) {
       if (p.id == profileId) {
@@ -343,8 +339,6 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       }
     }
     if (target == null || !target.hasPin) return false;
-    final ok = await verifyProfilePin(currentPin, salt: target.pinSalt, hash: target.pinHash);
-    if (!ok) return false;
     profiles = profiles.map((p) => p.id == profileId ? p.copyWith(pinSalt: '', pinHash: '') : p).toList();
     await _storage.saveProfiles(profiles);
     if (profileId == activeProfileId) profileUnlocked = true;
@@ -353,11 +347,11 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     return true;
   }
 
-  /// Creates a new empty profile and makes it active. Returns null if the
-  /// name is blank.
+  /// Creates a new empty profile and makes it active. Owner-only (Main
+  /// active and unlocked). Returns null if the name is blank or not allowed.
   Future<Profile?> addProfile(String rawName) async {
     final name = rawName.trim();
-    if (name.isEmpty) return null;
+    if (name.isEmpty || !canManageProfiles) return null;
     _ensureProfiles();
     var id = 'p${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}';
     while (profiles.any((p) => p.id == id)) {
@@ -367,8 +361,8 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     profiles = [...profiles, profile];
     await _storage.saveProfiles(profiles);
     activeProfileId = id;
-    await _storage.saveActiveProfileId(id);
     profileUnlocked = true;
+    await _storage.saveActiveProfileId(id);
     // A brand new profile starts with defaults; its storage keys are empty.
     _loadActiveProfileData();
     notifyListeners();
@@ -376,17 +370,22 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     return profile;
   }
 
+  /// Renames a profile. Owner-only (Main active and unlocked).
   Future<void> renameProfile(String id, String rawName) async {
     final name = rawName.trim();
-    if (name.isEmpty || !profiles.any((p) => p.id == id)) return;
+    if (name.isEmpty || !profiles.any((p) => p.id == id) || !canManageProfiles) return;
     profiles = profiles.map((p) => p.id == id ? p.copyWith(name: name) : p).toList();
     await _storage.saveProfiles(profiles);
     notifyListeners();
     _markSyncDirty();
   }
 
+  /// Deletes a profile and its per-profile data. Owner-only (Main active and
+  /// unlocked); the Main owner profile itself can never be deleted.
   Future<void> deleteProfile(String id) async {
-    if (profiles.length <= 1 || !profiles.any((p) => p.id == id)) return;
+    if (profiles.length <= 1 || id == Profile.defaultId || !profiles.any((p) => p.id == id) || !canManageProfiles) {
+      return;
+    }
     profiles = profiles.where((p) => p.id != id).toList();
     await _storage.saveProfiles(profiles);
     await _storage.removeProfileData(id);

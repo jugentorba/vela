@@ -145,8 +145,18 @@ void main() {
       expect(reopened.settings.accent, 'violet');
       expect(reopened.library.map((e) => e.id), ['vela-kids']);
 
+      // Non-Main profiles cannot rename/delete/add profiles.
+      expect(reopened.canManageProfiles, isFalse);
+      await reopened.renameProfile(kids.id, 'Nope');
+      expect(reopened.profiles.firstWhere((p) => p.id == kids.id).name, 'Kids');
+      await reopened.deleteProfile(kids.id);
+      expect(reopened.profiles.length, 2);
+
+      // Back in Main (owner): rename and delete are allowed for other profiles.
+      expect(await reopened.switchProfile(Profile.defaultId), isTrue);
+      expect(reopened.canManageProfiles, isTrue);
       await reopened.renameProfile(kids.id, 'Little Ones');
-      expect(reopened.activeProfile.name, 'Little Ones');
+      expect(reopened.profiles.firstWhere((p) => p.id == kids.id).name, 'Little Ones');
 
       await reopened.deleteProfile(kids.id);
       expect(reopened.profiles.map((p) => p.name).toList(), ['Main']);
@@ -155,7 +165,7 @@ void main() {
       expect(VelaColors.activeAccent.id, 'ocean');
       expect(prefs.getString('vela.library.v1.${kids.id}'), isNull);
 
-      // The last remaining profile cannot be deleted, and blank names are ignored.
+      // The Main owner can never be deleted, and blank names are ignored.
       await reopened.deleteProfile(Profile.defaultId);
       expect(reopened.profiles.length, 1);
       expect(await reopened.addProfile('   '), isNull);
@@ -207,7 +217,7 @@ void main() {
       expect(const Profile(id: 'main', name: 'Main', createdAt: 0).hasPin, isFalse);
     });
 
-    test('AppState requires the PIN to switch into a locked profile and to change/remove it', () async {
+    test('only Main manages profiles/PINs and can reset any PIN without the old one', () async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
       final accounts = AccountStore(prefs, iterations: 25);
@@ -215,42 +225,76 @@ void main() {
       final state = AppState(Storage(prefs), accounts);
       await state.init();
 
+      // Adding a profile from Main is allowed and switches to the new profile.
       final kids = await state.addProfile('Kids');
       expect(kids, isNotNull);
-      expect(await state.setProfilePin(kids!.id, '12'), isFalse);
+      expect(state.activeProfileId, kids!.id);
+      expect(state.canManageProfiles, isFalse);
+
+      // Kids (not Main) cannot manage PINs or profiles at all — not even its own.
+      expect(await state.setProfilePin(kids.id, '2468'), isFalse);
+      expect(await state.removeProfilePin(kids.id), isFalse);
+      expect(await state.addProfile('Teens'), isNull);
+      await state.renameProfile(kids.id, 'Nope');
+      expect(state.profiles.firstWhere((p) => p.id == kids.id).name, 'Kids');
+      await state.deleteProfile(kids.id);
+      expect(state.profiles.length, 2);
+      expect(state.profiles.firstWhere((p) => p.id == kids.id).hasPin, isFalse);
+
+      // Back in Main (owner): invalid input rejected, PIN set on Kids.
+      expect(await state.switchProfile(Profile.defaultId), isTrue);
+      expect(state.canManageProfiles, isTrue);
+      expect(await state.setProfilePin(kids.id, '12'), isFalse);
       expect(await state.setProfilePin('missing', '1234'), isFalse);
       expect(await state.setProfilePin(kids.id, '2468'), isTrue);
       expect(state.profiles.firstWhere((p) => p.id == kids.id).hasPin, isTrue);
       expect(state.profiles.firstWhere((p) => p.id == kids.id).pinHash.contains('2468'), isFalse);
 
-      // Switch to Main (no PIN), then try to come back to locked Kids.
-      expect(await state.switchProfile(Profile.defaultId), isTrue);
-      expect(state.activeProfileId, Profile.defaultId);
+      // Switching to a locked profile always requires the correct PIN.
       expect(await state.switchProfile(kids.id), isFalse);
-      expect(state.activeProfileId, Profile.defaultId);
       expect(await state.switchProfile(kids.id, pin: '0000'), isFalse);
       expect(state.activeProfileId, Profile.defaultId);
       expect(await state.switchProfile(kids.id, pin: '2468'), isTrue);
       expect(state.activeProfileId, kids.id);
+      expect(state.canManageProfiles, isFalse);
 
-      // A locked active profile starts locked after a relaunch until unlocked.
+      // Reset/remove must be done from Main and do not require the old PIN.
+      expect(await state.setProfilePin(kids.id, '9999'), isFalse);
+      expect(await state.removeProfilePin(kids.id), isFalse);
+      expect(await state.switchProfile(Profile.defaultId), isTrue);
+      expect(await state.setProfilePin(kids.id, '9999'), isTrue);
+      expect(await state.switchProfile(kids.id, pin: '2468'), isFalse); // old PIN no longer works
+      expect(await state.switchProfile(kids.id, pin: '9999'), isTrue);
+      expect(await state.switchProfile(Profile.defaultId), isTrue);
+      expect(await state.removeProfilePin(kids.id), isTrue);
+      expect(state.profiles.firstWhere((p) => p.id == kids.id).hasPin, isFalse);
+
+      // Main owner profile can't be deleted even with other profiles present.
+      await state.deleteProfile(Profile.defaultId);
+      expect(state.profiles.map((p) => p.id).toList(), [Profile.defaultId, kids.id]);
+
+      // Locking Main: a relaunch starts locked, and nothing can be managed while locked.
+      expect(await state.setProfilePin(Profile.defaultId, '1357'), isTrue);
       final reopened = AppState(Storage(await SharedPreferences.getInstance()), accounts);
       await reopened.init();
-      expect(reopened.activeProfileId, kids.id);
+      expect(reopened.activeProfileId, Profile.defaultId);
       expect(reopened.isActiveProfileLocked, isTrue);
+      expect(reopened.canManageProfiles, isFalse);
+      expect(await reopened.setProfilePin(kids.id, '1111'), isFalse);
+      expect(await reopened.removeProfilePin(Profile.defaultId), isFalse);
+      expect(await reopened.addProfile('Teens'), isNull);
       expect(await reopened.unlockProfile('1111'), isFalse);
       expect(reopened.isActiveProfileLocked, isTrue);
-      expect(await reopened.unlockProfile('2468'), isTrue);
+      expect(await reopened.unlockProfile('1357'), isTrue);
       expect(reopened.isActiveProfileLocked, isFalse);
+      expect(reopened.canManageProfiles, isTrue);
+      expect(await reopened.removeProfilePin(Profile.defaultId), isTrue);
 
-      // Changing or removing the PIN requires the current PIN.
-      expect(await reopened.setProfilePin(kids.id, '9999'), isFalse);
-      expect(await reopened.setProfilePin(kids.id, '9999', currentPin: '0000'), isFalse);
-      expect(await reopened.setProfilePin(kids.id, '9999', currentPin: '2468'), isTrue);
-      expect(await reopened.removeProfilePin(kids.id, currentPin: '2468'), isFalse);
-      expect(await reopened.removeProfilePin(kids.id, currentPin: '9999'), isTrue);
-      expect(reopened.profiles.firstWhere((p) => p.id == kids.id).hasPin, isFalse);
-      expect(reopened.isActiveProfileLocked, isFalse);
+      // Owner can rename and delete Kids afterwards.
+      await reopened.renameProfile(kids.id, 'Little Ones');
+      expect(reopened.profiles.firstWhere((p) => p.id == kids.id).name, 'Little Ones');
+      await reopened.deleteProfile(kids.id);
+      expect(reopened.profiles.map((p) => p.id).toList(), [Profile.defaultId]);
 
       state.dispose();
       reopened.dispose();
