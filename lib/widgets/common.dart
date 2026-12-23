@@ -520,12 +520,12 @@ class PosterCard extends StatelessWidget {
                         item.name,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 11.5,
+                        style: TextStyle(
+                          fontSize: (11.5 * (width / 112).clamp(0.88, 1.16)).toDouble(),
                           fontWeight: FontWeight.w700,
                           height: 1.2,
                           color: Colors.white,
-                          shadows: [Shadow(color: Colors.black, blurRadius: 6)],
+                          shadows: const [Shadow(color: Colors.black, blurRadius: 6)],
                         ),
                       ),
                     ),

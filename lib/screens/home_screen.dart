@@ -7,6 +7,7 @@ import '../theme.dart';
 import '../widgets/add_source_sheet.dart';
 import '../widgets/common.dart';
 import '../widgets/source_picker_sheet.dart';
+import 'customize_screen.dart';
 import 'detail_screen.dart';
 import 'player_screen.dart';
 import 'search_screen.dart';
@@ -145,6 +146,10 @@ class HomeScreen extends StatelessWidget {
       spotlightBadge = 'FROM YOUR LIBRARY';
     }
 
+    final showHero = state.settings.showHeroSpotlight && spotlight != null;
+    final visibleSections = state.homeSections.where((section) => section.visible).toList();
+    final posterScale = state.settings.posterScale;
+
     return RefreshIndicator(
       onRefresh: () => state.refreshSources(),
       color: VelaColors.accent,
@@ -153,7 +158,7 @@ class HomeScreen extends StatelessWidget {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.zero,
         children: [
-          if (spotlight != null)
+          if (showHero)
             _HeroSection(
               item: spotlight,
               badge: spotlightBadge,
@@ -170,40 +175,77 @@ class HomeScreen extends StatelessWidget {
               onSearch: () => _openSearch(context),
             )
           else
-            SafeArea(
-              bottom: false,
-              child: _TopBar(showSearch: true),
-            ),
+            const _TopBar(showSearch: true),
           const SizedBox(height: 8),
-          if (watch.isNotEmpty) ...[
-            const SectionHeader(title: 'Continue Watching'),
-            _PosterRow(data: [
-              for (final e in watch)
-                _PosterRowData(
-                  item: e.item,
-                  progress: e.durationMs > 0 ? (e.positionMs / e.durationMs).clamp(0.0, 1.0) : null,
-                  onTap: () => _resumeEntry(context, e),
-                  onLongPress: () => _openProgressOptions(context, e, state),
+          for (final section in visibleSections) ...[
+            if (section.isContinue && watch.isNotEmpty) ...[
+              const SectionHeader(title: 'Continue Watching'),
+              _PosterRow(posterScale: posterScale, data: [
+                for (final e in watch)
+                  _PosterRowData(
+                    item: e.item,
+                    progress: e.durationMs > 0 ? (e.positionMs / e.durationMs).clamp(0.0, 1.0) : null,
+                    onTap: () => _resumeEntry(context, e),
+                    onLongPress: () => _openProgressOptions(context, e, state),
+                  ),
+              ]),
+              const SizedBox(height: 22),
+            ],
+            if (section.isLibrary && library.isNotEmpty) ...[
+              SectionHeader(title: 'Your Library', trailing: '${library.length} titles'),
+              _PosterRow(posterScale: posterScale, data: [
+                for (final item in library)
+                  _PosterRowData(item: item, onTap: () => _openDetail(context, item)),
+              ]),
+              const SizedBox(height: 22),
+            ],
+            if (section.catalog != null && section.catalog!.items.isNotEmpty) ...[
+              SectionHeader(
+                title: section.catalog!.catalog.name.isNotEmpty ? section.catalog!.catalog.name : section.catalog!.addonName,
+                trailing: section.catalog!.addonName,
+              ),
+              _PosterRow(posterScale: posterScale, data: [
+                for (final item in section.catalog!.items)
+                  _PosterRowData(item: item, onTap: () => _openDetail(context, item)),
+              ]),
+              const SizedBox(height: 22),
+            ],
+          ],
+          if (visibleSections.isEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(22, 12, 22, 8),
+              child: Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.03),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
                 ),
-            ]),
-            const SizedBox(height: 22),
-          ],
-          if (library.isNotEmpty) ...[
-            SectionHeader(title: 'Your Library', trailing: '${library.length} titles'),
-            _PosterRow(data: [
-              for (final item in library)
-                _PosterRowData(item: item, onTap: () => _openDetail(context, item)),
-            ]),
-            const SizedBox(height: 22),
-          ],
-          for (final row in rows) ...[
-            SectionHeader(title: row.catalog.name.isNotEmpty ? row.catalog.name : row.addonName, trailing: row.addonName),
-            _PosterRow(data: [
-              for (final item in row.items)
-                _PosterRowData(item: item, onTap: () => _openDetail(context, item)),
-            ]),
-            const SizedBox(height: 22),
-          ],
+                child: Column(
+                  children: [
+                    const Icon(Icons.visibility_off_outlined, size: 24, color: VelaColors.faint),
+                    const SizedBox(height: 10),
+                    const Text(
+                      'All Home sections are hidden',
+                      style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Turn sections back on or reorder them in Customize home.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 12.5, height: 1.4, color: VelaColors.muted),
+                    ),
+                    const SizedBox(height: 12),
+                    GhostButton(
+                      label: 'Customize home',
+                      icon: Icons.dashboard_customize_outlined,
+                      height: 42,
+                      onTap: () => _openCustomize(context),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           if (state.catalogsLoading)
             const Padding(
               padding: EdgeInsets.only(top: 4, bottom: 12),
@@ -234,6 +276,10 @@ class HomeScreen extends StatelessWidget {
 
   void _openSearch(BuildContext context) {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SearchScreen()));
+  }
+
+  void _openCustomize(BuildContext context) {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CustomizeScreen()));
   }
 
   Future<void> _openProgressOptions(BuildContext context, ProgressEntry entry, AppState state) async {
@@ -296,7 +342,7 @@ class _TopBar extends StatelessWidget {
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SearchScreen())),
               ),
             const SizedBox(width: 8),
-            const _Avatar(),
+            _Avatar(),
           ],
         ),
       ),
@@ -402,7 +448,7 @@ class _HeroSection extends StatelessWidget {
                     const Spacer(),
                     GlassIconButton(icon: Icons.search_rounded, tooltip: 'Search', onTap: onSearch),
                     const SizedBox(width: 8),
-                    const _Avatar(),
+                    _Avatar(),
                   ],
                 ),
               ),
@@ -515,14 +561,17 @@ class _PosterRowData {
 }
 
 class _PosterRow extends StatelessWidget {
-  const _PosterRow({required this.data});
+  const _PosterRow({required this.data, this.posterScale = 1.0});
 
   final List<_PosterRowData> data;
+  final double posterScale;
 
   @override
   Widget build(BuildContext context) {
+    final width = 112.0 * posterScale;
+    final height = width * 158.0 / 112.0;
     return SizedBox(
-      height: 158,
+      height: height,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 22),
@@ -533,6 +582,8 @@ class _PosterRow extends StatelessWidget {
           final card = PosterCard(
             item: d.item,
             progress: d.progress,
+            width: width,
+            height: height,
             onTap: d.onTap,
           );
           if (d.onLongPress == null) return card;

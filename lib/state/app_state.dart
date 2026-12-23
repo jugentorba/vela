@@ -4,18 +4,25 @@ import 'package:flutter/foundation.dart';
 
 import '../core/addon_client.dart';
 import '../core/stream_ranker.dart';
+import '../data/account_store.dart';
 import '../data/storage.dart';
 import '../models/models.dart';
 
 class AppState extends ChangeNotifier {
-  AppState(this._storage);
+  AppState(this._storage, this._accounts);
 
   final Storage _storage;
+  final AccountStore _accounts;
   final AddonClient _client = AddonClient();
 
   bool ready = false;
   bool onboarded = false;
   bool catalogsLoading = false;
+
+  LocalAccount? account;
+  bool get signedIn => account != null;
+  bool get hasLocalAccount => _accounts.hasAccount;
+  String? get knownAccountEmail => _accounts.knownEmail;
 
   List<AddonConfig> addons = [];
   final Map<String, AddonManifest> manifests = {};
@@ -29,6 +36,15 @@ class AppState extends ChangeNotifier {
   // ---------------------------------------------------------------- lifecycle
 
   Future<void> init() async {
+    account = _accounts.signedInAccount;
+    if (account != null) _readLocalUserData();
+    ready = true;
+    notifyListeners();
+    if (account != null) unawaited(refreshSources());
+  }
+
+  /// Reads the signed-in user's local data into memory.
+  void _readLocalUserData() {
     onboarded = _storage.onboarded;
     // Normalize on load so old or hand-edited configs that include
     // "manifest.json" (or a trailing slash) still resolve correctly.
@@ -42,9 +58,63 @@ class AppState extends ChangeNotifier {
     _library = _storage.loadLibrary();
     _progress = _storage.loadProgress();
     settings = _storage.loadSettings();
-    ready = true;
+    catalogRows = [];
+    manifests.clear();
+    addonErrors.clear();
+  }
+
+  void _clearInMemoryUserData() {
+    onboarded = false;
+    addons = [];
+    manifests.clear();
+    addonErrors.clear();
+    catalogRows = [];
+    catalogsLoading = false;
+    _library = [];
+    _progress = {};
+    settings = const AppSettings();
+  }
+
+  // ------------------------------------------------------------------ account
+
+  Future<void> createAccount({
+    required String email,
+    required String name,
+    required String password,
+  }) async {
+    final created = await _accounts.createAccount(email: email, name: name, password: password);
+    account = created;
+    _readLocalUserData();
     notifyListeners();
     unawaited(refreshSources());
+  }
+
+  Future<void> signIn({required String email, required String password}) async {
+    final signed = await _accounts.signIn(email: email, password: password);
+    account = signed;
+    _readLocalUserData();
+    notifyListeners();
+    unawaited(refreshSources());
+  }
+
+  Future<void> signOut() async {
+    await _accounts.signOut();
+    account = null;
+    _clearInMemoryUserData();
+    notifyListeners();
+  }
+
+  Future<void> deleteAccount() async {
+    await _accounts.deleteAccount();
+    await _storage.clearUserData();
+    account = null;
+    _clearInMemoryUserData();
+    notifyListeners();
+  }
+
+  Future<void> updateDisplayName(String name) async {
+    account = await _accounts.updateName(name);
+    notifyListeners();
   }
 
   Future<void> completeOnboarding() async {
@@ -270,7 +340,11 @@ class AppState extends ChangeNotifier {
         // One addon failing must not block the others.
       }
     }));
-    return StreamRanker.rank(all);
+    return StreamRanker.applyPreferences(
+      StreamRanker.rank(all),
+      preferredQuality: settings.preferredQuality,
+      allowCam: settings.allowCamSources,
+    );
   }
 
   Future<List<SubtitleTrack>> fetchSubtitles(String type, String id) async {
@@ -363,6 +437,92 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  // --------------------------------------------------------- home customization
+
+  String _catalogSectionId(CatalogRow row) => 'catalog:${row.addonUrl}|${row.catalog.type}|${row.catalog.id}';
+
+  List<HomeSectionInfo> get homeSections {
+    final canonical = <HomeSectionInfo>[
+      const HomeSectionInfo(
+        id: 'continue',
+        title: 'Continue Watching',
+        subtitle: 'Titles you are part-way through',
+        isContinue: true,
+      ),
+      const HomeSectionInfo(
+        id: 'library',
+        title: 'Your Library',
+        subtitle: 'Your saved watchlist',
+        isLibrary: true,
+      ),
+      for (final row in catalogRows)
+        HomeSectionInfo(
+          id: _catalogSectionId(row),
+          title: row.catalog.name.isNotEmpty ? row.catalog.name : row.addonName,
+          subtitle: 'Catalog · ${row.addonName}',
+          catalog: row,
+        ),
+    ];
+    final byId = {for (final s in canonical) s.id: s};
+    final result = <HomeSectionInfo>[];
+    final seen = <String>{};
+    for (final pref in settings.homeSections) {
+      final section = byId[pref.id];
+      if (section != null && seen.add(pref.id)) {
+        result.add(section.copyWith(visible: pref.visible));
+      }
+    }
+    for (final section in canonical) {
+      if (seen.add(section.id)) result.add(section);
+    }
+    return result;
+  }
+
+  /// Snapshot of the current Home sections in display order, keeping prefs for
+  /// sections that are not loaded right now (e.g. an addon temporarily offline).
+  List<HomeSectionPref> _homePrefsSnapshot() {
+    final visibleList = homeSections;
+    final snapshot = visibleList.map((s) => HomeSectionPref(id: s.id, visible: s.visible)).toList();
+    final known = snapshot.map((p) => p.id).toSet();
+    for (final old in settings.homeSections) {
+      if (!known.contains(old.id)) snapshot.add(old);
+    }
+    return snapshot;
+  }
+
+  Future<void> _saveHomeLayout(List<HomeSectionPref> prefs) async {
+    settings = settings.copyWith(homeSections: prefs);
+    await _storage.saveSettings(settings);
+    notifyListeners();
+  }
+
+  Future<void> setHomeSectionVisible(String id, bool visible) async {
+    final prefs = _homePrefsSnapshot();
+    final index = prefs.indexWhere((p) => p.id == id);
+    if (index >= 0) {
+      prefs[index] = prefs[index].copyWith(visible: visible);
+    } else {
+      prefs.add(HomeSectionPref(id: id, visible: visible));
+    }
+    await _saveHomeLayout(prefs);
+  }
+
+  /// [oldIndex]/[newIndex] follow `ReorderableListView.onReorderItem`
+  /// semantics (newIndex is already adjusted for the removed item).
+  Future<void> reorderHomeSections(int oldIndex, int newIndex) async {
+    final prefs = _homePrefsSnapshot();
+    if (oldIndex < 0 || oldIndex >= prefs.length) return;
+    final item = prefs.removeAt(oldIndex);
+    prefs.insert(newIndex.clamp(0, prefs.length), item);
+    await _saveHomeLayout(prefs);
+  }
+
+  Future<void> resetHomeCustomization() async {
+    settings = settings.copyWith(showHeroSpotlight: true, posterScale: 1.0, homeSections: const []);
+    await _storage.saveSettings(settings);
+    notifyListeners();
+  }
+
   // ----------------------------------------------------------------- settings
 
   Future<void> setAutoPick(bool value) async {
@@ -373,6 +533,31 @@ class AppState extends ChangeNotifier {
 
   Future<void> setFastStart(bool value) async {
     settings = settings.copyWith(fastStart: value);
+    await _storage.saveSettings(settings);
+    notifyListeners();
+  }
+
+  Future<void> setPreferredQuality(String value) async {
+    if (!const ['best', '1080p', '720p'].contains(value)) return;
+    settings = settings.copyWith(preferredQuality: value);
+    await _storage.saveSettings(settings);
+    notifyListeners();
+  }
+
+  Future<void> setAllowCamSources(bool value) async {
+    settings = settings.copyWith(allowCamSources: value);
+    await _storage.saveSettings(settings);
+    notifyListeners();
+  }
+
+  Future<void> setShowHeroSpotlight(bool value) async {
+    settings = settings.copyWith(showHeroSpotlight: value);
+    await _storage.saveSettings(settings);
+    notifyListeners();
+  }
+
+  Future<void> setPosterScale(double value) async {
+    settings = settings.copyWith(posterScale: value.clamp(0.8, 1.25));
     await _storage.saveSettings(settings);
     notifyListeners();
   }

@@ -91,4 +91,14 @@ class Storage {
 
   Future<void> saveSettings(AppSettings settings) =>
       _prefs.setString(_kSettings, jsonEncode(settings.toJson()));
+
+  /// Removes all on-device media/library/settings data (used when deleting the
+  /// local account). The account record itself is handled by AccountStore.
+  Future<void> clearUserData() async {
+    await _prefs.remove(_kAddons);
+    await _prefs.remove(_kLibrary);
+    await _prefs.remove(_kProgress);
+    await _prefs.remove(_kSettings);
+    await _prefs.remove(_kOnboarded);
+  }
 }

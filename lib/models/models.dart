@@ -358,6 +358,24 @@ class StreamCandidate {
     this.headers = const {},
   });
 
+  StreamCandidate copyWith({double? score, bool? playable, String? unsupportedReason}) => StreamCandidate(
+        addonName: addonName,
+        addonUrl: addonUrl,
+        url: url,
+        name: name,
+        title: title,
+        description: description,
+        fileName: fileName,
+        resolution: resolution,
+        qualityTag: qualityTag,
+        sourceTier: sourceTier,
+        videoSize: videoSize,
+        score: score ?? this.score,
+        playable: playable ?? this.playable,
+        unsupportedReason: unsupportedReason ?? this.unsupportedReason,
+        headers: headers,
+      );
+
   String get displayTitle {
     if (title.isNotEmpty) return title;
     if (name.isNotEmpty) return name;
@@ -426,26 +444,124 @@ class CatalogRow {
   });
 }
 
+class HomeSectionPref {
+  final String id;
+  final bool visible;
+
+  const HomeSectionPref({required this.id, this.visible = true});
+
+  HomeSectionPref copyWith({bool? visible}) => HomeSectionPref(id: id, visible: visible ?? this.visible);
+
+  Map<String, dynamic> toJson() => {'id': id, 'visible': visible};
+
+  factory HomeSectionPref.fromJson(Map<String, dynamic> json) =>
+      HomeSectionPref(id: (json['id'] ?? '').toString(), visible: json['visible'] != false);
+}
+
+/// A Home row (or special section) as it should be shown right now, in order.
+class HomeSectionInfo {
+  final String id;
+  final String title;
+  final String subtitle;
+  final bool visible;
+  final bool isContinue;
+  final bool isLibrary;
+  final CatalogRow? catalog;
+
+  const HomeSectionInfo({
+    required this.id,
+    required this.title,
+    required this.subtitle,
+    this.visible = true,
+    this.isContinue = false,
+    this.isLibrary = false,
+    this.catalog,
+  });
+
+  HomeSectionInfo copyWith({bool? visible}) => HomeSectionInfo(
+        id: id,
+        title: title,
+        subtitle: subtitle,
+        visible: visible ?? this.visible,
+        isContinue: isContinue,
+        isLibrary: isLibrary,
+        catalog: catalog,
+      );
+}
+
 class AppSettings {
   final bool autoPickBestSource;
   final bool fastStart;
 
-  const AppSettings({this.autoPickBestSource = true, this.fastStart = true});
+  /// 'best', '1080p' or '720p'.
+  final String preferredQuality;
+  final bool allowCamSources;
+  final bool showHeroSpotlight;
+  final double posterScale;
+  final List<HomeSectionPref> homeSections;
 
-  AppSettings copyWith({bool? autoPickBestSource, bool? fastStart}) => AppSettings(
+  const AppSettings({
+    this.autoPickBestSource = true,
+    this.fastStart = true,
+    this.preferredQuality = 'best',
+    this.allowCamSources = false,
+    this.showHeroSpotlight = true,
+    this.posterScale = 1.0,
+    this.homeSections = const [],
+  });
+
+  AppSettings copyWith({
+    bool? autoPickBestSource,
+    bool? fastStart,
+    String? preferredQuality,
+    bool? allowCamSources,
+    bool? showHeroSpotlight,
+    double? posterScale,
+    List<HomeSectionPref>? homeSections,
+  }) =>
+      AppSettings(
         autoPickBestSource: autoPickBestSource ?? this.autoPickBestSource,
         fastStart: fastStart ?? this.fastStart,
+        preferredQuality: preferredQuality ?? this.preferredQuality,
+        allowCamSources: allowCamSources ?? this.allowCamSources,
+        showHeroSpotlight: showHeroSpotlight ?? this.showHeroSpotlight,
+        posterScale: posterScale ?? this.posterScale,
+        homeSections: homeSections ?? this.homeSections,
       );
 
   Map<String, dynamic> toJson() => {
         'autoPickBestSource': autoPickBestSource,
         'fastStart': fastStart,
+        'preferredQuality': preferredQuality,
+        'allowCamSources': allowCamSources,
+        'showHeroSpotlight': showHeroSpotlight,
+        'posterScale': posterScale,
+        'homeSections': homeSections.map((s) => s.toJson()).toList(),
       };
 
-  factory AppSettings.fromJson(Map<String, dynamic> json) => AppSettings(
-        autoPickBestSource: json['autoPickBestSource'] != false,
-        fastStart: json['fastStart'] != false,
-      );
+  factory AppSettings.fromJson(Map<String, dynamic> json) {
+    final rawSections = json['homeSections'];
+    final sections = <HomeSectionPref>[];
+    if (rawSections is List) {
+      for (final s in rawSections) {
+        if (s is Map) {
+          final pref = HomeSectionPref.fromJson(Map<String, dynamic>.from(s));
+          if (pref.id.isNotEmpty) sections.add(pref);
+        }
+      }
+    }
+    final quality = (json['preferredQuality'] ?? 'best').toString();
+    final scale = (json['posterScale'] as num?)?.toDouble() ?? 1.0;
+    return AppSettings(
+      autoPickBestSource: json['autoPickBestSource'] != false,
+      fastStart: json['fastStart'] != false,
+      preferredQuality: const ['best', '1080p', '720p'].contains(quality) ? quality : 'best',
+      allowCamSources: json['allowCamSources'] == true,
+      showHeroSpotlight: json['showHeroSpotlight'] != false,
+      posterScale: scale < 0.7 ? 0.7 : (scale > 1.4 ? 1.4 : scale),
+      homeSections: sections,
+    );
+  }
 }
 
 class AddonException implements Exception {

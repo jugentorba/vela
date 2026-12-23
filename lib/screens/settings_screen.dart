@@ -6,6 +6,7 @@ import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/add_source_sheet.dart';
 import '../widgets/common.dart';
+import 'customize_screen.dart';
 import 'legal_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -41,6 +42,90 @@ class SettingsScreen extends StatelessWidget {
     }
   }
 
+  Future<void> _editName(BuildContext context, AppState state) async {
+    final controller = TextEditingController(text: state.account?.name ?? '');
+    final result = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: VelaColors.surface2,
+        title: const Text('Display name', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+        content: TextField(
+          key: const Key('account-name-field'),
+          controller: controller,
+          autofocus: true,
+          textCapitalization: TextCapitalization.words,
+          style: const TextStyle(fontSize: 14.5),
+          onSubmitted: (v) => Navigator.of(dialogContext).pop(v),
+          decoration: const InputDecoration(hintText: 'Your name'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(controller.text),
+            child: const Text('Save', style: TextStyle(color: VelaColors.accent2, fontWeight: FontWeight.w700)),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (result == null) return;
+    final trimmed = result.trim();
+    if (trimmed.isEmpty) {
+      if (context.mounted) showVelaSnack(context, 'Name cannot be empty.');
+      return;
+    }
+    try {
+      await state.updateDisplayName(trimmed);
+      if (context.mounted) showVelaSnack(context, 'Name updated');
+    } catch (_) {
+      if (context.mounted) showVelaSnack(context, 'Could not update your name.');
+    }
+  }
+
+  Future<void> _signOut(BuildContext context, AppState state) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: VelaColors.surface2,
+        title: const Text('Sign out?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+        content: const Text(
+          'Your local sources, library and progress stay on this device. Sign back in any time to open them again.',
+          style: velaMutedStyle,
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Sign out', style: TextStyle(color: VelaColors.accent2, fontWeight: FontWeight.w700)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) await state.signOut();
+  }
+
+  Future<void> _deleteAccount(BuildContext context, AppState state) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: VelaColors.surface2,
+        title: const Text('Delete account?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+        content: const Text(
+          'This deletes your account and every piece of Vela data on this device: sources, library, watch history, progress, settings and onboarding. This cannot be undone.',
+          style: velaMutedStyle,
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Delete account', style: TextStyle(color: Color(0xFFFF8A8A), fontWeight: FontWeight.w700)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) await state.deleteAccount();
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
@@ -53,6 +138,55 @@ class SettingsScreen extends StatelessWidget {
             padding: EdgeInsets.fromLTRB(22, 0, 22, 6),
             child: Text('Settings', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -1.0)),
           ),
+          const _SectionLabel('Account'),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 22),
+            child: _Panel(
+              children: _withDividers([
+                Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Row(
+                    children: [
+                      AddonLetterBadge(
+                        name: (state.account?.name.isNotEmpty ?? false) ? state.account!.name : (state.account?.email ?? 'V'),
+                        size: 46,
+                      ),
+                      const SizedBox(width: 13),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              state.account?.name ?? 'Vela user',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, letterSpacing: -0.2),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              state.account?.email ?? '',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 12, color: VelaColors.muted),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                _NavRow(icon: Icons.badge_outlined, title: 'Edit display name', onTap: () => _editName(context, state)),
+                _ActionRow(icon: Icons.logout_rounded, title: 'Sign out', onTap: () => _signOut(context, state)),
+                _ActionRow(
+                  icon: Icons.delete_forever_outlined,
+                  title: 'Delete account & local data',
+                  destructive: true,
+                  onTap: () => _deleteAccount(context, state),
+                ),
+              ]),
+            ),
+          ),
+          const SizedBox(height: 24),
           const _SectionLabel('Sources'),
           if (state.addons.isEmpty)
             const Padding(
@@ -89,6 +223,20 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 24),
+          const _SectionLabel('Customization'),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 22),
+            child: _Panel(
+              children: [
+                _NavRow(
+                  icon: Icons.dashboard_customize_outlined,
+                  title: 'Home layout, posters & sections',
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CustomizeScreen())),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
           const _SectionLabel('Playback'),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 22),
@@ -105,6 +253,16 @@ class SettingsScreen extends StatelessWidget {
                   subtitle: 'Try the top two sources at once and keep whichever starts first. Only runs when you press Play.',
                   value: state.settings.fastStart,
                   onChanged: (v) => state.setFastStart(v),
+                ),
+                _QualityBlock(
+                  value: state.settings.preferredQuality,
+                  onChanged: (v) => state.setPreferredQuality(v),
+                ),
+                _SwitchRow(
+                  title: 'Allow CAM/TS rips',
+                  subtitle: 'Off by default. When off, camera recordings and telesyncs appear greyed out as unsupported in Sources.',
+                  value: state.settings.allowCamSources,
+                  onChanged: (v) => state.setAllowCamSources(v),
                 ),
               ]),
             ),
@@ -157,7 +315,7 @@ class SettingsScreen extends StatelessWidget {
                           children: [
                             const Text('Vela', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                             const SizedBox(height: 2),
-                            const Text('Version 1.0.0 (M1)', style: TextStyle(fontSize: 12, color: VelaColors.muted)),
+                            const Text('Version 1.1.0 (M2)', style: TextStyle(fontSize: 12, color: VelaColors.muted)),
                             const SizedBox(height: 8),
                             Text(
                               'A neutral media hub for your own sources. Nothing is preloaded and no content is hosted or provided.',
@@ -175,7 +333,7 @@ class SettingsScreen extends StatelessWidget {
                   onTap: () => showLicensePage(
                     context: context,
                     applicationName: 'Vela',
-                    applicationVersion: '1.0.0',
+                    applicationVersion: '1.1.0',
                     applicationLegalese: 'Vela is a neutral media player. It ships with no content or addons.',
                   ),
                 ),
@@ -380,6 +538,123 @@ class _SwitchRow extends StatelessWidget {
             const SizedBox(width: 8),
             Switch(value: value, onChanged: onChanged),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ActionRow extends StatelessWidget {
+  const _ActionRow({
+    required this.icon,
+    required this.title,
+    required this.onTap,
+    this.destructive = false,
+  });
+
+  final IconData icon;
+  final String title;
+  final VoidCallback onTap;
+  final bool destructive;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = destructive ? const Color(0xFFFF8A8A) : VelaColors.text;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+        child: Row(
+          children: [
+            Icon(icon, size: 20, color: destructive ? const Color(0xFFFF8A8A) : VelaColors.muted),
+            const SizedBox(width: 13),
+            Expanded(
+              child: Text(
+                title,
+                style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: color),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _QualityBlock extends StatelessWidget {
+  const _QualityBlock({required this.value, required this.onChanged});
+
+  final String value;
+  final ValueChanged<String> onChanged;
+
+  static const _choices = [('best', 'Best available'), ('1080p', 'Up to 1080p'), ('720p', 'Up to 720p')];
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 13, 16, 15),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Preferred quality', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 3),
+          const Text(
+            'Auto-pick prefers sources at or below this. Higher-quality sources stay available to pick manually in Sources.',
+            style: TextStyle(fontSize: 12, height: 1.4, color: VelaColors.muted),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              for (final (key, label) in _choices) ...[
+                Expanded(
+                  child: _PillChoice(
+                    label: label,
+                    selected: value == key,
+                    onTap: () => onChanged(key),
+                  ),
+                ),
+                if (key != '720p') const SizedBox(width: 8),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PillChoice extends StatelessWidget {
+  const _PillChoice({required this.label, required this.selected, required this.onTap});
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected ? VelaColors.accent : Colors.white.withValues(alpha: 0.05),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(100),
+        side: BorderSide(color: selected ? VelaColors.accent : Colors.white.withValues(alpha: 0.08)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 6),
+          child: Center(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: selected ? const Color(0xFF1B0A04) : VelaColors.textDim,
+              ),
+            ),
+          ),
         ),
       ),
     );

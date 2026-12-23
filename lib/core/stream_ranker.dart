@@ -103,6 +103,37 @@ class StreamRanker {
     return [...playable, ...unsupported];
   }
 
+  /// Applies the user's playback preferences to a ranked list:
+  /// - CAM/TS rips are moved to unsupported unless the user allows them.
+  /// - Sources above the preferred quality cap get a large score penalty so
+  ///   the auto-picker prefers the best source at or below the cap (but higher
+  ///   quality stays selectable manually in the Sources sheet).
+  static List<StreamCandidate> applyPreferences(
+    List<StreamCandidate> ranked, {
+    required String preferredQuality,
+    required bool allowCam,
+  }) {
+    final cap = switch (preferredQuality) {
+      '1080p' => 1080,
+      '720p' => 720,
+      _ => null,
+    };
+    final adjusted = ranked.map((c) {
+      if (!c.playable) return c;
+      if (!allowCam && c.sourceTier == 'CAM') {
+        return c.copyWith(
+          playable: false,
+          unsupportedReason: 'CAM/TS rips are hidden by your quality filter',
+        );
+      }
+      if (cap != null && c.resolution != null && c.resolution! > cap) {
+        return c.copyWith(score: c.score - 1000);
+      }
+      return c;
+    }).toList();
+    return rank(adjusted);
+  }
+
   static double _score({
     required String text,
     required int? resolution,

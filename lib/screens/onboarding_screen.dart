@@ -12,11 +12,9 @@ class OnboardingScreen extends StatelessWidget {
   Future<void> _addSource(BuildContext context) async {
     final manifest = await showAddSourceSheet(context);
     if (manifest == null || !context.mounted) return;
-    final state = context.read<AppState>();
-    await state.completeOnboarding();
-    if (context.mounted) {
-      showVelaSnack(context, 'Added ${manifest.name}');
-    }
+    // The home screen appears with the new addon's rows; no snackbar here so
+    // nothing animates across the onboarding -> home transition.
+    await context.read<AppState>().completeOnboarding();
   }
 
   void _comingSoon(BuildContext context, String feature) {

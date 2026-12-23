@@ -2,7 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import 'data/account_store.dart';
 import 'data/storage.dart';
+import 'screens/auth_screen.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/root_shell.dart';
 import 'state/app_state.dart';
@@ -22,7 +24,8 @@ Future<void> main() async {
   ));
 
   final storage = await Storage.open();
-  final appState = AppState(storage);
+  final accounts = await AccountStore.open();
+  final appState = AppState(storage, accounts);
   await appState.init();
 
   runApp(ChangeNotifierProvider.value(value: appState, child: const VelaApp()));
@@ -53,9 +56,21 @@ class _Gate extends StatelessWidget {
     if (!state.ready) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
+    final Widget child;
+    final String keyName;
+    if (!state.signedIn) {
+      child = const AuthScreen();
+      keyName = 'auth';
+    } else if (!state.onboarded) {
+      child = const OnboardingScreen();
+      keyName = 'onboarding';
+    } else {
+      child = const RootShell();
+      keyName = 'root';
+    }
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 320),
-      child: state.onboarded ? const RootShell(key: ValueKey('root')) : const OnboardingScreen(key: ValueKey('onboarding')),
+      child: KeyedSubtree(key: ValueKey(keyName), child: child),
     );
   }
 }

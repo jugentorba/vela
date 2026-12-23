@@ -118,6 +118,7 @@ class _AddSourceSheetState extends State<_AddSourceSheet> {
             ),
             const SizedBox(height: 20),
             TextField(
+              key: const Key('addon-url'),
               controller: _controller,
               enabled: !_busy,
               autofocus: widget.initialUrl == null,
@@ -134,6 +135,7 @@ class _AddSourceSheetState extends State<_AddSourceSheet> {
             ),
             const SizedBox(height: 14),
             GestureDetector(
+              key: const Key('addon-rights'),
               onTap: _busy ? null : () => setState(() => _accepted = !_accepted),
               behavior: HitTestBehavior.opaque,
               child: Row(

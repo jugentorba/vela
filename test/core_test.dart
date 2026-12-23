@@ -141,4 +141,45 @@ void main() {
       expect(cues.single.text, 'Hi');
     });
   });
+
+  group('stream preference filters', () {
+    StreamCandidate parse(String name, String title, String url, {String tier = ''}) => StreamRanker.fromJson(
+          {
+            'name': name,
+            'title': tier.isEmpty ? title : '$title $tier',
+            'url': url,
+          },
+          addonName: 'Test',
+          addonUrl: 'http://example.com',
+        );
+
+    List<StreamCandidate> ranked() => StreamRanker.rank([
+          parse('A', 'Clip 2160p', 'http://x/2160.mp4', tier: 'REMUX'),
+          parse('B', 'Clip 1080p', 'http://x/1080.mp4', tier: 'WEB-DL'),
+          parse('C', 'Clip 720p', 'http://x/720.mp4', tier: 'WEB'),
+          parse('D', 'Clip 1080p', 'http://x/cam.mp4', tier: 'CAM'),
+        ]);
+
+    test('1080p cap + CAM off: 1080p wins, then 720p, 4K penalized, CAM unsupported', () {
+      final list = StreamRanker.applyPreferences(ranked(), preferredQuality: '1080p', allowCam: false);
+      expect(list.first.url, 'http://x/1080.mp4');
+      expect(list[1].url, 'http://x/720.mp4');
+      expect(list[2].url, 'http://x/2160.mp4');
+      expect(list[2].playable, isTrue);
+      expect(list.last.url, 'http://x/cam.mp4');
+      expect(list.last.playable, isFalse);
+      expect(list.last.unsupportedReason, contains('CAM'));
+    });
+
+    test('720p cap prefers 720p; Best + CAM on keeps CAM playable last', () {
+      final capped = StreamRanker.applyPreferences(ranked(), preferredQuality: '720p', allowCam: false);
+      expect(capped.first.url, 'http://x/720.mp4');
+      expect(capped.last.playable, isFalse);
+
+      final best = StreamRanker.applyPreferences(ranked(), preferredQuality: 'best', allowCam: true);
+      expect(best.first.url, 'http://x/2160.mp4');
+      expect(best.every((c) => c.playable), isTrue);
+      expect(best.where((c) => c.playable).last.sourceTier, 'CAM');
+    });
+  });
 }
