@@ -7,6 +7,7 @@ import '../widgets/add_playlist_sheet.dart';
 import '../widgets/add_xtream_sheet.dart';
 import '../widgets/add_source_sheet.dart';
 import '../widgets/common.dart';
+import 'local_media_screen.dart';
 
 class OnboardingScreen extends StatelessWidget {
   const OnboardingScreen({super.key});
@@ -31,8 +32,11 @@ class OnboardingScreen extends StatelessWidget {
     await context.read<AppState>().completeOnboarding();
   }
 
-  void _comingSoon(BuildContext context, String feature) {
-    showVelaSnack(context, '$feature is coming in a future update. Addon links work today.');
+  Future<void> _openLocalFiles(BuildContext context) async {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LocalMediaScreen()));
+    if (!context.mounted) return;
+    final state = context.read<AppState>();
+    if (state.localMedia.isNotEmpty) await state.completeOnboarding();
   }
 
   Future<void> _skip(BuildContext context) async {
@@ -99,9 +103,8 @@ class OnboardingScreen extends StatelessWidget {
                           _SourceOption(
                             icon: Icons.folder_rounded,
                             title: 'Local files',
-                            subtitle: 'Pick a folder on this device',
-                            badge: 'Soon',
-                            onTap: () => _comingSoon(context, 'Local files'),
+                            subtitle: 'Pick videos from this device',
+                            onTap: () => _openLocalFiles(context),
                           ),
                           const Spacer(),
                           const SizedBox(height: 28),
@@ -146,14 +149,12 @@ class _SourceOption extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.onTap,
-    this.badge,
   });
 
   final IconData icon;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
-  final String? badge;
 
   @override
   Widget build(BuildContext context) {
@@ -185,29 +186,9 @@ class _SourceOption extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            title,
-                            style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, letterSpacing: -0.2),
-                          ),
-                        ),
-                        if (badge != null) ...[
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.07),
-                              borderRadius: BorderRadius.circular(100),
-                            ),
-                            child: Text(
-                              badge!,
-                              style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: VelaColors.muted, letterSpacing: 0.5),
-                            ),
-                          ),
-                        ],
-                      ],
+                    Text(
+                      title,
+                      style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, letterSpacing: -0.2),
                     ),
                     const SizedBox(height: 2),
                     Text(subtitle, style: const TextStyle(fontSize: 12.5, color: VelaColors.faint)),

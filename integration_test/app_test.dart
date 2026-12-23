@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:integration_test/integration_test.dart';
@@ -1152,5 +1153,69 @@ void main() {
       }
     }
     expect(switched, isTrue);
+  });
+
+  testWidgets('local files: import video -> Home section -> local playback -> remove', (tester) async {
+    const addonBase = String.fromEnvironment('VELA_TEST_ADDON', defaultValue: 'http://127.0.0.1:8899');
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    await const FlutterSecureStorage().deleteAll();
+    final accounts = AccountStore(prefs, iterations: 25);
+    await accounts.createAccount(email: 'local-files@example.com', name: 'Avery', password: 'password123');
+    await prefs.setBool('vela.onboarded.v1', true);
+
+    app.main();
+    await tester.pump();
+    await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 25));
+    final state = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
+
+    // Download a sample test video and import it through the app's public API.
+    final client = HttpClient();
+    final req = await client.getUrl(Uri.parse('$addonBase/media/vela-orbit-720.mp4'));
+    final resp = await req.close();
+    final bytes = <int>[];
+    await for (final chunk in resp) {
+      bytes.addAll(chunk);
+    }
+    client.close();
+    expect(bytes.length, greaterThan(1000));
+    final tmpFile = File('${Directory.systemTemp.path}/vela-local-sample.mp4');
+    await tmpFile.writeAsBytes(bytes);
+    final saved = await state.importLocalMediaFile(tmpFile.path, name: 'Local Sample.mp4');
+    expect(saved, isNotNull);
+    await tester.pump(const Duration(milliseconds: 500));
+
+    // Home switches from the empty shelf to the Local files section.
+    await _pumpUntil(tester, find.text('Local files'), timeout: const Duration(seconds: 10));
+    await _pumpUntil(tester, find.text('Local Sample.mp4'), timeout: const Duration(seconds: 10));
+    expect(find.text('1 on this device'), findsOneWidget);
+    expect(find.text('Your shelf is empty'), findsNothing);
+
+    // Tap it → local file plays in the player and doesn't touch watch progress.
+    await tester.tap(find.text('Local Sample.mp4'));
+    await _pumpUntil(tester, find.byType(VideoPlayer), timeout: const Duration(seconds: 30));
+    final player = tester.widget<VideoPlayer>(find.byType(VideoPlayer));
+    expect(player.controller.value.isInitialized, isTrue);
+    expect(player.controller.value.duration.inMilliseconds, greaterThan(1000));
+    expect(prefs.getString('vela.progress.v1'), isNull);
+
+    // Back to Home → Settings → Local files → remove.
+    await tester.tap(find.byTooltip('Back'));
+    await _pumpUntil(tester, find.text('Local files'), timeout: const Duration(seconds: 10));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.scrollUntilVisible(find.text('Local files (1)'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Local files (1)'));
+    await _pumpUntil(tester, find.text('Local Sample.mp4'), timeout: const Duration(seconds: 10));
+    await tester.tap(find.byKey(ValueKey('local-delete-${saved!.id}')));
+    await _pumpUntil(tester, find.byKey(const Key('confirm-delete-local')), timeout: const Duration(seconds: 10));
+    await tester.tap(find.byKey(const Key('confirm-delete-local')));
+    await _pumpUntil(tester, find.byKey(const Key('local-empty')), timeout: const Duration(seconds: 10));
+    expect(state.localMedia, isEmpty);
+    expect(await File(saved.path).exists(), isFalse);
+    expect(await tmpFile.exists(), isTrue);
+    expect(prefs.getString('vela.local.media.v1'), '[]');
   });
 }

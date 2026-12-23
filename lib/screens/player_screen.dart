@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -213,10 +214,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final completer = Completer<_InitResult?>();
     var failed = 0;
     for (final c in batch) {
-      final controller = VideoPlayerController.networkUrl(
-        Uri.parse(c.url),
-        httpHeaders: c.headers,
-      );
+      final localPath = c.localPath;
+      final controller = (localPath != null && localPath.isNotEmpty)
+          ? VideoPlayerController.file(File(localPath))
+          : VideoPlayerController.networkUrl(
+              Uri.parse(c.url),
+              httpHeaders: c.headers,
+            );
       _controllers.add(controller);
       () async {
         try {
@@ -480,7 +484,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 
   void _saveProgress() {
-    if (widget.isLive) return;
+    if (widget.isLive || _item.type == 'local') return;
     final controller = _controller;
     if (controller == null) return;
     final duration = controller.value.duration.inMilliseconds;

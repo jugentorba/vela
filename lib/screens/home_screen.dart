@@ -20,6 +20,29 @@ class HomeScreen extends StatelessWidget {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailScreen(item: item)));
   }
 
+  static void _playLocal(BuildContext context, LocalMediaFile file) {
+    final candidate = StreamCandidate(
+      addonName: 'Local files',
+      addonUrl: 'local',
+      url: '',
+      name: 'Local file',
+      title: file.name,
+      score: 1,
+      playable: true,
+      localPath: file.path,
+    );
+    final item = MediaItem(id: 'local:${file.id}', type: 'local', name: file.name);
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => PlayerScreen(
+        item: item,
+        type: 'local',
+        streamId: item.id,
+        displayTitle: file.name,
+        preCandidates: [candidate],
+      ),
+    ));
+  }
+
   static Future<void> _resumeEntry(BuildContext context, ProgressEntry entry) async {
     final state = context.read<AppState>();
     final item = entry.item;
@@ -61,9 +84,10 @@ class HomeScreen extends StatelessWidget {
     final watch = state.continueWatching;
     final library = state.library;
     final rows = state.catalogRows;
-    final hasContent = watch.isNotEmpty || library.isNotEmpty || rows.isNotEmpty;
+    final localMedia = state.localMedia;
+    final hasContent = watch.isNotEmpty || library.isNotEmpty || rows.isNotEmpty || localMedia.isNotEmpty;
 
-    if (enabledAddons.isEmpty) {
+    if (enabledAddons.isEmpty && localMedia.isEmpty) {
       return _frame(
         context,
         children: [
@@ -197,6 +221,17 @@ class HomeScreen extends StatelessWidget {
               _PosterRow(posterScale: posterScale, data: [
                 for (final item in library)
                   _PosterRowData(item: item, onTap: () => _openDetail(context, item)),
+              ]),
+              const SizedBox(height: 22),
+            ],
+            if (section.isLocal && localMedia.isNotEmpty) ...[
+              SectionHeader(title: 'Local files', trailing: '${localMedia.length} on this device'),
+              _PosterRow(posterScale: posterScale, data: [
+                for (final f in localMedia)
+                  _PosterRowData(
+                    item: MediaItem(id: 'local:${f.id}', type: 'local', name: f.name),
+                    onTap: () => _playLocal(context, f),
+                  ),
               ]),
               const SizedBox(height: 22),
             ],

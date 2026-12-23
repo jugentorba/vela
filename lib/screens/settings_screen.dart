@@ -12,6 +12,7 @@ import '../widgets/add_xtream_sheet.dart';
 import '../widgets/enable_sync_sheet.dart';
 import '../widgets/common.dart';
 import 'customize_screen.dart';
+import 'local_media_screen.dart';
 import 'profiles_screen.dart';
 import 'legal_screen.dart';
 
@@ -473,6 +474,16 @@ class SettingsScreen extends StatelessWidget {
                   icon: Icons.cast_connected_rounded,
                   onTap: () => _addXtream(context),
                 ),
+                const SizedBox(height: 12),
+                _Panel(
+                  children: [
+                    _NavRow(
+                      icon: Icons.folder_outlined,
+                      title: state.localMedia.isEmpty ? 'Local files' : 'Local files (${state.localMedia.length})',
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LocalMediaScreen())),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
@@ -630,7 +641,7 @@ class SettingsScreen extends StatelessWidget {
                           children: [
                             const Text('Vela', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                             const SizedBox(height: 2),
-                            const Text('Version 1.18.0 (M19)', style: TextStyle(fontSize: 12, color: VelaColors.muted)),
+                            const Text('Version 1.19.0 (M20)', style: TextStyle(fontSize: 12, color: VelaColors.muted)),
                             const SizedBox(height: 8),
                             Text(
                               'A neutral media hub for your own sources. Nothing is preloaded and no content is hosted or provided.',
@@ -648,7 +659,7 @@ class SettingsScreen extends StatelessWidget {
                   onTap: () => showLicensePage(
                     context: context,
                     applicationName: 'Vela',
-                    applicationVersion: '1.18.0',
+                    applicationVersion: '1.19.0',
                     applicationLegalese: 'Vela is a neutral media player. It ships with no content or addons.',
                   ),
                 ),

@@ -24,6 +24,7 @@ class Storage {
   static const _kSyncConfig = 'vela.sync.v1';
   static const _kPinGuard = 'vela.pin.guard.v1';
   static const _kIntroMarkers = 'vela.intro.markers.v1';
+  static const _kLocalMedia = 'vela.local.media.v1';
   static const _kProfiles = 'vela.profiles.v1';
   static const _kActiveProfile = 'vela.profile.active.v1';
 
@@ -271,6 +272,25 @@ class Storage {
   Future<void> saveXtreamAccounts(List<XtreamAccount> accounts) =>
       _writeSecret(_kXtreamAccounts, jsonEncode(accounts.map((e) => e.toJson()).toList()));
 
+  // --- local media files (device-only; paths are never synced) ---
+  List<LocalMediaFile> loadLocalMedia() {
+    final raw = _prefs.getString(_kLocalMedia);
+    if (raw == null || raw.isEmpty) return [];
+    try {
+      final list = jsonDecode(raw) as List;
+      return list
+          .whereType<Map>()
+          .map((e) => LocalMediaFile.fromJson(Map<String, dynamic>.from(e)))
+          .where((e) => e.id.isNotEmpty && e.path.isNotEmpty)
+          .toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> saveLocalMedia(List<LocalMediaFile> files) =>
+      _prefs.setString(_kLocalMedia, jsonEncode(files.map((e) => e.toJson()).toList()));
+
   // --- per-series intro markers (synced in the cloud snapshot) ---
   Map<String, IntroMarker> loadIntroMarkers() {
     final raw = _prefs.getString(_kIntroMarkers);
@@ -339,6 +359,7 @@ class Storage {
     await _deleteSecret(_kSyncConfig);
     await _prefs.remove(_kPinGuard);
     await _prefs.remove(_kIntroMarkers);
+    await _prefs.remove(_kLocalMedia);
     await _prefs.remove(_kProfiles);
     await _prefs.remove(_kActiveProfile);
     final stale = <String>[];

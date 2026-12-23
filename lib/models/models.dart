@@ -340,6 +340,10 @@ class StreamCandidate {
   final String? unsupportedReason;
   final Map<String, String> headers;
 
+  /// Absolute path of a local device file; when set the player opens the file
+  /// directly instead of [url].
+  final String? localPath;
+
   const StreamCandidate({
     required this.addonName,
     required this.addonUrl,
@@ -356,6 +360,7 @@ class StreamCandidate {
     this.playable = true,
     this.unsupportedReason,
     this.headers = const {},
+    this.localPath,
   });
 
   StreamCandidate copyWith({double? score, bool? playable, String? unsupportedReason}) => StreamCandidate(
@@ -374,6 +379,7 @@ class StreamCandidate {
         playable: playable ?? this.playable,
         unsupportedReason: unsupportedReason ?? this.unsupportedReason,
         headers: headers,
+        localPath: localPath,
       );
 
   String get displayTitle {
@@ -466,6 +472,7 @@ class HomeSectionInfo {
   final bool visible;
   final bool isContinue;
   final bool isLibrary;
+  final bool isLocal;
   final CatalogRow? catalog;
 
   const HomeSectionInfo({
@@ -475,6 +482,7 @@ class HomeSectionInfo {
     this.visible = true,
     this.isContinue = false,
     this.isLibrary = false,
+    this.isLocal = false,
     this.catalog,
   });
 
@@ -485,6 +493,7 @@ class HomeSectionInfo {
         visible: visible ?? this.visible,
         isContinue: isContinue,
         isLibrary: isLibrary,
+        isLocal: isLocal,
         catalog: catalog,
       );
 }
@@ -844,6 +853,40 @@ class SyncConfig {
         lastSyncedAt: (json['lastSyncedAt'] as num?)?.toInt() ?? 0,
         lastSyncedHash: (json['lastSyncedHash'] ?? '').toString(),
         enabled: json['enabled'] != false,
+      );
+}
+
+/// One of the user's own video files copied into app-private storage on this
+/// device. Never uploaded or synced (paths are device-local).
+class LocalMediaFile {
+  final String id;
+  final String name;
+  final String path;
+  final int sizeBytes;
+  final int addedAt;
+
+  const LocalMediaFile({
+    required this.id,
+    required this.name,
+    required this.path,
+    required this.sizeBytes,
+    required this.addedAt,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'path': path,
+        'sizeBytes': sizeBytes,
+        'addedAt': addedAt,
+      };
+
+  factory LocalMediaFile.fromJson(Map<String, dynamic> json) => LocalMediaFile(
+        id: (json['id'] ?? '').toString(),
+        name: (json['name'] ?? '').toString(),
+        path: (json['path'] ?? '').toString(),
+        sizeBytes: (json['sizeBytes'] as num?)?.toInt() ?? 0,
+        addedAt: (json['addedAt'] as num?)?.toInt() ?? 0,
       );
 }
 

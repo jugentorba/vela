@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart' as crypto;
+import 'package:path_provider/path_provider.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -15,6 +16,7 @@ import '../core/stream_ranker.dart';
 import '../core/sync_client.dart';
 import '../core/sync_crypto.dart';
 import '../data/account_store.dart';
+import '../data/local_media_store.dart';
 import '../data/storage.dart';
 import '../models/models.dart';
 import '../theme.dart';
@@ -25,6 +27,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     this._accounts, {
     this.pinMaxAttempts = 5,
     this.pinCooldown = const Duration(seconds: 30),
+    this.localMediaStore,
   });
 
   final Storage _storage;
@@ -34,6 +37,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   /// cooldown lasts. Injectable for tests; defaults to 5 attempts / 30 s.
   final int pinMaxAttempts;
   final Duration pinCooldown;
+  LocalMediaStore? localMediaStore;
   final Map<String, int> _pinFailures = {};
   final Map<String, int> _pinLockedUntil = {};
   final AddonClient _client = AddonClient();
@@ -100,6 +104,9 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   List<MediaItem> _library = [];
   Map<String, ProgressEntry> _progress = {};
   Map<String, IntroMarker> introMarkers = {};
+
+  /// User's own video files copied into app storage on this device (never synced).
+  List<LocalMediaFile> localMedia = [];
   AppSettings settings = const AppSettings();
 
   // ---------------------------------------------------------------- lifecycle
@@ -144,6 +151,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     profileUnlocked = !activeProfile.hasPin;
     _library = _storage.loadLibrary(profileId: activeProfileId);
     _progress = _storage.loadProgress(profileId: activeProfileId);
+    localMedia = _storage.loadLocalMedia();
     introMarkers = _storage.loadIntroMarkers();
     settings = _storage.loadSettings(profileId: activeProfileId);
     VelaColors.applyAccent(settings.accent);
@@ -193,6 +201,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     catalogsLoading = false;
     _library = [];
     _progress = {};
+    localMedia = [];
     introMarkers = {};
     settings = const AppSettings();
     VelaColors.applyAccent('ember');
@@ -276,6 +285,12 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       } catch (_) {
         // The local key is erased below, so a leftover cloud blob stays unreadable.
       }
+    }
+    for (final f in localMedia) {
+      try {
+        final store = await _mediaStore();
+        await store.deleteFile(f);
+      } catch (_) {}
     }
     await _accounts.deleteAccount();
     await _storage.clearUserData();
@@ -1788,6 +1803,12 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
         subtitle: 'Your saved watchlist',
         isLibrary: true,
       ),
+      const HomeSectionInfo(
+        id: 'local',
+        title: 'Local files',
+        subtitle: 'Your own videos on this device',
+        isLocal: true,
+      ),
       for (final row in catalogRows)
         HomeSectionInfo(
           id: _catalogSectionId(row),
@@ -1859,6 +1880,51 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   // ----------------------------------------------------------------- settings
+
+  Future<LocalMediaStore> _mediaStore() async {
+    return localMediaStore ??= LocalMediaStore(await getApplicationSupportDirectory());
+  }
+
+  /// Copies a file already on disk into app-private storage and records it.
+  Future<LocalMediaFile?> importLocalMediaFile(String sourcePath, {String? name}) async {
+    try {
+      final store = await _mediaStore();
+      final file = await store.importFile(sourcePath, displayName: name);
+      localMedia = [file, ...localMedia];
+      await _storage.saveLocalMedia(localMedia);
+      notifyListeners();
+      return file;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Streams picked bytes into app-private storage (works with content URIs).
+  Future<LocalMediaFile?> importLocalMediaStream(Stream<List<int>> stream, {required String name}) async {
+    try {
+      final store = await _mediaStore();
+      final file = await store.importFromStream(stream, displayName: name);
+      localMedia = [file, ...localMedia];
+      await _storage.saveLocalMedia(localMedia);
+      notifyListeners();
+      return file;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> removeLocalMedia(String id) async {
+    final index = localMedia.indexWhere((f) => f.id == id);
+    if (index < 0) return;
+    final file = localMedia[index];
+    localMedia = [...localMedia]..removeAt(index);
+    await _storage.saveLocalMedia(localMedia);
+    try {
+      final store = await _mediaStore();
+      await store.deleteFile(file);
+    } catch (_) {}
+    notifyListeners();
+  }
 
   IntroMarker? introMarkerFor(String seriesKey) => introMarkers[seriesKey];
 
