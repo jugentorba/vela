@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:video_player/video_player.dart';
 
+import '../core/sleep_timer.dart';
 import '../core/subtitles.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
@@ -70,6 +71,15 @@ class _PlayerScreenState extends State<PlayerScreen> {
   int _upNextSeconds = 0;
   Timer? _upNextTimer;
 
+  // Playback speed & sleep timer
+  double _playbackSpeed = 1.0;
+  int _sleepPreset = 0; // 0 off, -1 end of episode, >0 minutes
+  int _sleepRemainingSec = 0;
+  bool _sleepEndOfEpisode = false;
+  bool _sleepElapsedNotice = false;
+  SleepTimerRunner? _sleepRunner;
+  static const _speedOptions = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0];
+
   // Controls
   bool _showControls = true;
   Timer? _hideTimer;
@@ -99,6 +109,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _displayTitle = widget.displayTitle;
     _manualCandidates = widget.preCandidates;
     _queueIndex = widget.queueIndex;
+    _sleepRunner = SleepTimerRunner(onTick: _onSleepTick, onElapsed: _onSleepElapsed);
     SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     _start(manualCandidates: _manualCandidates);
@@ -111,6 +122,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _hideTimer?.cancel();
     _resumeTimer?.cancel();
     _upNextTimer?.cancel();
+    _sleepRunner?.dispose();
     for (final c in _controllers.toList()) {
       _disposeQuietly(c);
     }
@@ -228,6 +240,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
         await controller.seekTo(Duration(milliseconds: resumeMs));
       } catch (_) {}
     }
+    if (_playbackSpeed != 1.0) {
+      try {
+        await controller.setPlaybackSpeed(_playbackSpeed);
+      } catch (_) {}
+    }
     try {
       await controller.play();
     } catch (_) {}
@@ -292,10 +309,23 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   void _handlePlaybackEnded() {
     _saveProgress();
+    final sleepEndedHere = _sleepEndOfEpisode;
+    if (sleepEndedHere) {
+      // Sleep timer set to "End of episode": consume it, pause and don't
+      // auto-start the next episode.
+      _sleepEndOfEpisode = false;
+      _sleepPreset = 0;
+      _sleepElapsedNotice = true;
+      final controller = _controller;
+      if (controller != null) unawaited(controller.pause());
+    }
     final queue = widget.queue;
     final next = (queue != null && _queueIndex + 1 < queue.length) ? queue[_queueIndex + 1] : null;
-    if (next == null) return;
-    final auto = _state.settings.autoplayNext && _state.settings.autoPickBestSource;
+    if (next == null) {
+      if (sleepEndedHere && mounted) setState(() {});
+      return;
+    }
+    final auto = !sleepEndedHere && _state.settings.autoplayNext && _state.settings.autoPickBestSource;
     _upNextTimer?.cancel();
     if (!mounted) return;
     setState(() {
@@ -392,6 +422,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       _positionMs = 0;
       _durationMs = 0;
       _showResumeHint = false;
+      _sleepElapsedNotice = false;
       _showControls = true;
     });
     await _start(manualCandidates: manualCandidates);
@@ -442,6 +473,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       if (!widget.isLive && dur > Duration.zero && value.position >= dur - const Duration(milliseconds: 500)) {
         await controller.seekTo(Duration.zero);
       }
+      if (_sleepElapsedNotice) setState(() => _sleepElapsedNotice = false);
       await controller.play();
     }
     _wakeControls();
@@ -452,6 +484,107 @@ class _PlayerScreenState extends State<PlayerScreen> {
     if (controller == null) return;
     final target = (_positionMs + deltaMs).clamp(0, _durationMs);
     await controller.seekTo(Duration(milliseconds: target));
+    _wakeControls();
+  }
+
+  void _onSleepTick(int remaining) {
+    if (!mounted) return;
+    setState(() => _sleepRemainingSec = remaining);
+  }
+
+  void _onSleepElapsed() {
+    if (!mounted) return;
+    final controller = _controller;
+    if (controller != null && controller.value.isPlaying) {
+      unawaited(controller.pause());
+      _saveProgress();
+    }
+    setState(() {
+      _sleepRemainingSec = 0;
+      _sleepPreset = 0;
+      _sleepEndOfEpisode = false;
+      _sleepElapsedNotice = true;
+    });
+  }
+
+  void _applySleepChoice(int choice) {
+    // 0 = Off, -1 = End of episode, >0 = minutes
+    _sleepRunner?.cancel();
+    setState(() {
+      _sleepPreset = choice;
+      _sleepRemainingSec = 0;
+      _sleepEndOfEpisode = choice == -1;
+      _sleepElapsedNotice = false;
+    });
+    if (choice > 0) {
+      _sleepRunner?.start(Duration(minutes: choice));
+    }
+  }
+
+  Future<void> _openSleepTimerSheet() async {
+    _wakeControls();
+    final selected = await showModalBottomSheet<int>(
+      context: context,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _PlayerOptionsSheet<int>(
+        title: 'Sleep timer',
+        subtitle: 'Stop playback after a set time, or pause at the end of this episode.',
+        options: [
+          _PlayerSheetOption(value: 0, label: 'Off', selected: _sleepPreset == 0, key: const ValueKey('player-sleep-off')),
+          for (final m in const [15, 30, 45, 60])
+            _PlayerSheetOption(value: m, label: '$m minutes', selected: _sleepPreset == m, key: ValueKey('player-sleep-$m')),
+          _PlayerSheetOption(value: -1, label: 'End of episode', selected: _sleepPreset == -1, key: const ValueKey('player-sleep-end')),
+        ],
+      ),
+    );
+    if (selected != null && mounted) _applySleepChoice(selected);
+  }
+
+  static String _speedLabel(double speed) =>
+      speed == speed.roundToDouble() ? '${speed.round()}×' : '${speed.toString()}×';
+
+  String _formatSleep(int totalSeconds) {
+    final m = (totalSeconds ~/ 60).clamp(0, 999);
+    final s = (totalSeconds % 60).clamp(0, 59);
+    return '$m:${s.toString().padLeft(2, '0')}';
+  }
+
+  Future<void> _openSpeedSheet() async {
+    _wakeControls();
+    final selected = await showModalBottomSheet<double>(
+      context: context,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _PlayerOptionsSheet<double>(
+        title: 'Playback speed',
+        subtitle: 'Applies to video and audio, and carries over to the next episode in this player.',
+        options: [
+          for (final s in _speedOptions)
+            _PlayerSheetOption(
+              value: s,
+              label: _speedLabel(s),
+              subtitle: s == 1.0 ? 'Normal' : null,
+              selected: (_playbackSpeed - s).abs() < 0.001,
+              key: ValueKey('player-speed-${s.toString()}'),
+            ),
+        ],
+      ),
+    );
+    if (selected != null && mounted) await _setPlaybackSpeed(selected);
+  }
+
+  Future<void> _setPlaybackSpeed(double speed) async {
+    final controller = _controller;
+    if (controller == null) return;
+    try {
+      await controller.setPlaybackSpeed(speed);
+    } catch (_) {
+      if (mounted) showVelaSnack(context, 'This player can’t change speed for this video.');
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _playbackSpeed = speed);
     _wakeControls();
   }
 
@@ -621,9 +754,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final auto = _upNextSeconds > 0;
     final hint = auto
         ? 'Playing automatically in ${_upNextSeconds}s'
-        : (!_state.settings.autoplayNext
-            ? 'Autoplay next episode is off'
-            : (_state.settings.autoPickBestSource ? 'Ready for the next episode' : 'Pick a source to continue'));
+        : (_sleepElapsedNotice
+            ? 'Sleep timer ended · tap Play next when ready'
+            : (!_state.settings.autoplayNext
+                ? 'Autoplay next episode is off'
+                : (_state.settings.autoPickBestSource ? 'Ready for the next episode' : 'Pick a source to continue')));
     return Positioned(
       left: 16,
       right: 16,
@@ -759,6 +894,34 @@ class _PlayerScreenState extends State<PlayerScreen> {
             ),
           ),
 
+        if (_sleepElapsedNotice)
+          Positioned(
+            top: 70,
+            left: 0,
+            right: 0,
+            child: IgnorePointer(
+              child: Center(
+                child: Container(
+                  key: const Key('player-sleep-ended'),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.72),
+                    borderRadius: BorderRadius.circular(100),
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.bedtime_rounded, size: 14, color: VelaColors.accentText),
+                      const SizedBox(width: 6),
+                      const Text('Sleep timer ended · playback paused', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: VelaColors.text)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+
         // Controls
         IgnorePointer(
           ignoring: !_showControls,
@@ -796,6 +959,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
                               tooltip: _subtitleLang == null ? 'Subtitles' : 'Subtitles · $_subtitleLang',
                               onTap: _openSubtitles,
                             ),
+                            const SizedBox(width: 10),
+                            GlassIconButton(
+                              icon: Icons.speed_rounded,
+                              tooltip: 'Playback speed',
+                              onTap: _openSpeedSheet,
+                            ),
                             const SizedBox(width: 12),
                             Expanded(
                               child: Column(
@@ -822,6 +991,18 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                 ],
                               ),
                             ),
+                            if (_playbackSpeed != 1.0) ...[
+                              const SizedBox(width: 8),
+                              _PlayerPill(key: const Key('player-speed-chip'), label: _speedLabel(_playbackSpeed)),
+                            ],
+                            if (_sleepPreset != 0) ...[
+                              const SizedBox(width: 8),
+                              _PlayerPill(
+                                key: const Key('player-sleep-chip'),
+                                icon: Icons.bedtime_rounded,
+                                label: _sleepEndOfEpisode ? 'Sleep: end of episode' : 'Sleep ${_formatSleep(_sleepRemainingSec)}',
+                              ),
+                            ],
                           ],
                         ),
                       ),
@@ -945,6 +1126,17 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                   onPressed: () => _seekRelative(10000),
                                   icon: const Icon(Icons.forward_10_rounded, size: 30, color: Colors.white),
                                   tooltip: 'Forward 10 seconds',
+                                ),
+                                const SizedBox(width: 6),
+                                IconButton(
+                                  key: const Key('player-sleep-button'),
+                                  onPressed: _openSleepTimerSheet,
+                                  icon: Icon(
+                                    _sleepPreset != 0 ? Icons.bedtime_rounded : Icons.bedtime_outlined,
+                                    size: 24,
+                                    color: _sleepPreset != 0 ? VelaColors.accent2 : Colors.white,
+                                  ),
+                                  tooltip: 'Sleep timer',
                                 ),
                               ],
                             ),
@@ -1116,6 +1308,134 @@ class _SubtitleSheet extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+
+class _PlayerSheetOption<T> {
+  final T value;
+  final String label;
+  final String? subtitle;
+  final bool selected;
+  final Key? key;
+
+  const _PlayerSheetOption({required this.value, required this.label, this.subtitle, this.selected = false, this.key});
+}
+
+class _PlayerOptionsSheet<T> extends StatelessWidget {
+  const _PlayerOptionsSheet({required this.title, required this.subtitle, required this.options});
+
+  final String title;
+  final String subtitle;
+  final List<_PlayerSheetOption<T>> options;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        color: VelaColors.surface,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        border: Border(top: BorderSide(color: VelaColors.border)),
+      ),
+      padding: const EdgeInsets.fromLTRB(0, 12, 0, 18),
+      child: SafeArea(
+        top: false,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.7),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 42,
+                height: 4,
+                decoration: BoxDecoration(color: const Color(0xFF3A3B46), borderRadius: BorderRadius.circular(4)),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(22, 16, 22, 6),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: velaH2(context)),
+                    const SizedBox(height: 4),
+                    Text(subtitle, style: const TextStyle(fontSize: 12, height: 1.4, color: VelaColors.muted)),
+                  ],
+                ),
+              ),
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(14, 8, 14, 4),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final o in options)
+                        Padding(
+                          key: o.key,
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: Material(
+                            color: o.selected ? VelaColors.accent.withValues(alpha: 0.12) : Colors.white.withValues(alpha: 0.035),
+                            borderRadius: BorderRadius.circular(14),
+                            clipBehavior: Clip.antiAlias,
+                            child: InkWell(
+                              onTap: () => Navigator.of(context).pop(o.value),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(o.label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                                          if (o.subtitle != null)
+                                            Text(o.subtitle!, style: const TextStyle(fontSize: 11.5, color: VelaColors.faint)),
+                                        ],
+                                      ),
+                                    ),
+                                    if (o.selected) Icon(Icons.check_rounded, size: 18, color: VelaColors.accent2),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PlayerPill extends StatelessWidget {
+  const _PlayerPill({super.key, required this.label, this.icon});
+
+  final String label;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(100),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 13, color: VelaColors.accentText),
+            const SizedBox(width: 4),
+          ],
+          Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: VelaColors.text)),
+        ],
       ),
     );
   }

@@ -2,20 +2,20 @@
 
 A neutral, empty-by-default media hub. Vela ships with no content, no addons, no channels, and no credentials. The user creates an account first, then adds their own sources — starting with Stremio-compatible addon manifest links — and Vela turns them into one library with fast, automatic playback.
 
-> **Status:** M15 (1.14.0). Verified on the Android emulator and the iOS Simulator on this Mac — 64 unit tests plus 14 automated integration tests (11 app flows incl. profiles, PIN management/recovery, PIN cooldown lockout, background re-lock + 3 encrypted-sync flows across two simulated devices) pass on both. Physical iPhone install is next. $0 spent on development.
+> **Status:** M16 (1.15.0). Verified on the Android emulator and the iOS Simulator on this Mac — 66 unit tests plus 16 automated integration tests (13 app flows incl. profiles, PIN recovery/security, playback speed & sleep timer + 3 encrypted-sync flows across two simulated devices) pass on both. Physical iPhone install is next. $0 spent on development.
 > Working title and contact details are placeholders; do a trademark check and legal review before publishing.
 
 ## Download (GitHub Releases)
 
 Builds are attached to GitHub Releases: https://github.com/jugentorba/vela/releases
 
-- **Android:** `Vela-1.14.0-m15-android.apk` — release build (dev-signed with the Flutter debug keystore, for sideloading/testing; not a Play Store upload). Enable "Install unknown apps" on the phone and open the APK.
-- **iOS:** `Vela-1.14.0-m15-ios-unsigned.ipa` — **unsigned** release build for sideloading/re-signing with your own signing tool/certificate (for example Sideloadly, AltStore, ESign or a signing service). It will not install on a stock iPhone as-is.
-- `SHA256SUMS-m15.txt` — checksums for both files.
+- **Android:** `Vela-1.15.0-m16-android.apk` — release build (dev-signed with the Flutter debug keystore, for sideloading/testing; not a Play Store upload). Enable "Install unknown apps" on the phone and open the APK.
+- **iOS:** `Vela-1.15.0-m16-ios-unsigned.ipa` — **unsigned** release build for sideloading/re-signing with your own signing tool/certificate (for example Sideloadly, AltStore, ESign or a signing service). It will not install on a stock iPhone as-is.
+- `SHA256SUMS-m16.txt` — checksums for both files.
 
 The app ships empty by design — after installing, create an account, then add your own addon manifest URL, M3U playlist link, or Xtream-compatible account on the onboarding screen.
 
-## What works in M15
+## What works in M16
 
 ### Account first
 
@@ -131,6 +131,10 @@ The app ships empty by design — after installing, create an account, then add 
 - Fast start: tries the top two playable sources at once, keeps whichever initializes first, disposes the loser, and falls back to the next batch automatically.
 - Manual Sources sheet: all results with addon badge, quality/tier/size tags; unsupported entries greyed with reasons.
 - Player: landscape fullscreen, scrubber, ±10s, auto-hiding controls while playing; controls stay visible while paused or buffering; pressing Play at the end restarts from 0.
+- **Playback speed:** the player's speed button (top bar) opens a sheet with **0.5×, 0.75×, 1×, 1.25×, 1.5×, 2×**. Applies to video and audio through the platform player (`setPlaybackSpeed`), shows a pill chip with the current speed when it isn't 1×, and carries over to the next episode in the same player session. If the platform rejects a speed, a snack explains it and speed stays unchanged.
+- **Sleep timer:** the moon button in the player controls opens **Off / 15 / 30 / 45 / 60 minutes / End of episode**.
+  - Timed: shows a “Sleep N:NN” countdown pill; at zero it pauses playback (saving progress) and shows “Sleep timer ended · playback paused”. Selecting Off cancels it.
+  - End of episode: when the episode ends the timer is consumed, playback pauses, and **Up next does not auto-start** — the card appears without a countdown with “Sleep timer ended · tap Play next when ready”; tapping **Play next** still moves to the next episode. Resuming playback clears the notice.
 - Resume + Continue Watching (saved every 5s and on pause/exit); Library; History.
 - Subtitles from subtitle addons, rendered by the app (SRT/WebVTT, language switch during playback; previous selection reflected in the button tooltip).
 - Series: episode list with per-episode progress, Play resumes the latest in-progress episode or the next unfinished one; per-episode manual source picker; episode titles like `Series · S01E02 · Episode`.
@@ -209,7 +213,7 @@ On first launch: **Create your account** → onboarding → **Add your first sou
 
 ```bash
 flutter analyze     # clean
-flutter test        # 64 unit tests: addon manifest parsing, URL normalization, stream ranking + preference filters, subtitles, M3U parser + EPG header, XMLTV parser/timezones/guide lookups, Xtream URL/API/stream builders, sync key derivation + AES-GCM encryption/tamper/wrong-key, sync client (pull/push/delete/401/404), account hashing/sign-in, settings round-trip incl. autoplayNext defaults and accent color validation, profile model/storage isolation + AppState profile add/switch/rename/delete, profile PIN validation/hashing/verification, owner-only profile/PIN management (non-Main rejected), Main reset without old PIN, Main locked state, Main can't be deleted, account-password verification without session change, Main PIN recovery via account password (wrong password/invalid PIN rejected, non-Main recovery refused), account password reset with email (email match required, old password invalid, new password works), Main recovery with account email (resets password + PIN, wrong email/PIN rejected, refused on non-Main lock gate), non-Main lock gate routing to Main gate, legacy 10k vs new 50k PIN iteration compatibility, PIN attempt cooldown (limit, correct PIN refused during cooldown, persisted across relaunch, expiry, success/reset clears), background re-lock on pause (default on, per-profile opt-out, relockOnBackground settings round-trip), secure storage (memory store, legacy plaintext sync/xtream/playlist migration into secure storage + prefs cleanup, writes never return to prefs, reopen persistence, clearSyncConfig/clearUserData cleanup, secure value wins over stale prefs copy)
+flutter test        # 66 unit tests: addon manifest parsing, URL normalization, stream ranking + preference filters, subtitles, M3U parser + EPG header, XMLTV parser/timezones/guide lookups, Xtream URL/API/stream builders, sync key derivation + AES-GCM encryption/tamper/wrong-key, sync client (pull/push/delete/401/404), account hashing/sign-in, settings round-trip incl. autoplayNext defaults and accent color validation, profile model/storage isolation + AppState profile add/switch/rename/delete, profile PIN validation/hashing/verification, owner-only profile/PIN management (non-Main rejected), Main reset without old PIN, Main locked state, Main can't be deleted, account-password verification without session change, Main PIN recovery via account password (wrong password/invalid PIN rejected, non-Main recovery refused), account password reset with email (email match required, old password invalid, new password works), Main recovery with account email (resets password + PIN, wrong email/PIN rejected, refused on non-Main lock gate), non-Main lock gate routing to Main gate, legacy 10k vs new 50k PIN iteration compatibility, PIN attempt cooldown (limit, correct PIN refused during cooldown, persisted across relaunch, expiry, success/reset clears), background re-lock on pause (default on, per-profile opt-out, relockOnBackground settings round-trip), secure storage (memory store, legacy plaintext sync/xtream/playlist migration into secure storage + prefs cleanup, writes never return to prefs, reopen persistence, clearSyncConfig/clearUserData cleanup, secure value wins over stale prefs copy), sleep timer runner (per-second countdown, fires once at zero, cancel, replace/restart, zero duration ignored)
 ```
 
 ### 4. iOS Simulator build
@@ -225,7 +229,7 @@ xcrun simctl launch booted app.vela.vela
 
 ### 5. End-to-end integration tests
 
-Requires the test addon server running. Eleven app-flow integration tests run:
+Requires the test addon server running. Thirteen app-flow integration tests run:
 
 1. **First-run addon flow** (cleared preferences): Create account (login gate before onboarding) → onboarding → add addon with rights confirmation → Home catalogs → movie detail → Play (auto-pick + fast-start) → player initialized → Subtitles → English SRT loaded.
 2. **Live TV + EPG flow**: seeded signed-in account → Live TV tab → Add M3U playlist (`/playlist.m3u` on the test server) with rights confirmation → 6 channels load with groups → EPG auto-detected from the playlist header → `Now · …` / `Next · …` appear → favourite a channel and verify the Favourites filter → open the **TV guide** timeline and verify it renders → back to channel list → play a channel → HLS stream initializes in the live player (`LIVE` strip present).
@@ -238,6 +242,8 @@ Requires the test addon server running. Eleven app-flow integration tests run:
 9. **Forgot account password flow:** seeded account (password `password123`, signed out) → sign-in screen shows **Forgot password?** → dialog notes no email is sent → wrong email shows the mismatch error → mismatched confirmation shows "Passwords do not match." → correct email + matching new password resets and signs in to onboarding; prefs contain neither plaintext password; old password no longer signs in, new password does.
 10. **Forgot PIN & password flow (email):** Main sets PIN 1357 → relaunch lock gate shows **Forgot PIN & password? Recover with account email** → wrong email rejected and nothing changes → correct email + new account password + new PIN 2468 twice resets both, unlocks to Home (account + profile hashes changed, no plaintext in prefs) → relaunch: old PIN fails, new PIN 2468 unlocks; old account password fails, new one signs in.
 11. **Security flow (background re-lock + PIN cooldown):** Main PIN 1357 → unlock → simulate app pause: lock gate reappears; unlock again → turn Re-lock in background off: pause no longer locks → turn it back on → pause locks → 5 wrong PIN attempts: first 4 show “Wrong PIN. Try again.”, 5th shows “Too many attempts. Try again in Ns.” with Unlock disabled and the correct PIN refused → relaunch app: cooldown persists (still shown, correct PIN still refused).
+12. **Player speed & sleep timer presets flow:** play a movie → default speed 1.0 with no chips → open Playback speed → pick 1.5× → player `playbackSpeed` becomes 1.5 and the “1.5×” chip appears → open Sleep timer → pick 15 minutes → “Sleep 1x:xx” countdown chip appears → reopen Sleep timer → Off → sleep chip gone, speed chip stays.
+13. **Sleep timer “End of episode” flow:** play series episode 1 (4s clip) → set sleep timer to End of episode → episode ends → UP NEXT card appears but **no auto countdown** (“Sleep timer ended” notice/hint shown) → wait past the normal 8-second autoplay window: still on the card, nothing auto-switched → tap **Play next** → switches to episode 2 (S01E02).
 
 ```bash
 # iOS Simulator
@@ -249,7 +255,7 @@ flutter test integration_test/app_test.dart -d emulator-5554 \
   --dart-define=VELA_TEST_ADDON=http://10.0.2.2:8899
 ```
 
-Last run: **All tests passed (11/11)** on both (iOS Simulator ~70s incl. build/startup, Android emulator ~113s).
+Last run: **All tests passed (13/13)** on both (iOS Simulator ~93s incl. build/startup, Android emulator ~143s).
 
 Encrypted sync integration tests (separate file, 3 tests: device A enables sync, auto-pushes a changed setting without pressing Sync now, then adds a second profile "Kids" with violet accent (Kids can't set its own PIN — the call is rejected), switches back to Main and sets the Kids PIN from there; everything is auto-pushed (only the PIN salt/hash is in the payload); device B with fresh prefs + same email/passphrase restores Main's data/settings and both profiles — Kids keeps its own settings and requires the PIN to switch into (missing/wrong PIN rejected, correct PIN accepted); wrong passphrase is rejected). Start a fresh sync server first:
 
@@ -267,7 +273,7 @@ flutter test integration_test/sync_test.dart -d emulator-5554 \
   --dart-define=VELA_SYNC_SERVER=http://10.0.2.2:8787
 ```
 
-Last run: **All tests passed (3/3)** on both (Android emulator ~30s, iOS Simulator ~19s incl. build/startup). Device A asserts the sync config | derived key is in OS secure storage and `vela.sync.v1` is absent from SharedPreferences. Restart the dev sync server with a fresh `/tmp/vela-sync-test.json` between platform runs so device A always starts with no cloud copy.
+Last run: **All tests passed (3/3)** on both (Android emulator ~30s, iOS Simulator ~22s incl. build/startup). Device A asserts the sync config | derived key is in OS secure storage and `vela.sync.v1` is absent from SharedPreferences. Restart the dev sync server with a fresh `/tmp/vela-sync-test.json` between platform runs so device A always starts with no cloud copy.
 
 > Note: `flutter test integration_test` installs a test-entrypoint APK/Runner. Rebuild/reinstall the normal app (`flutter build apk --debug` + `adb install -r`) before launching it manually.
 
@@ -283,6 +289,7 @@ lib/
   data/account_store.dart   local account + PBKDF2 password hashing + session
   core/addon_client.dart    addon HTTP client (manifest/catalog/meta/stream/subtitles)
   core/profile_pin.dart     4-digit profile PIN validation, salted PBKDF2 hash + constant-time verify
+  core/sleep_timer.dart     player sleep-timer countdown runner (tick/cancel/elapsed)
   core/stream_ranker.dart   quality detection, source ranking, preference filters
   core/subtitles.dart       SRT/WebVTT parser + active-cue lookup
   core/m3u.dart             M3U / M3U8 playlist parser + x-tvg-url detection
@@ -295,7 +302,7 @@ lib/
   widgets/                  shared UI, add-source/add-playlist/add-xtream/enable-sync sheets, source picker sheet
 tools/test_addon/           dev-only Node addon server + generated media/posters/subtitles
 tools/devbin/xcrun          local Xcode SDK wrapper for iOS builds without sudo xcode-select
-integration_test/           app_test.dart (first-run, M3U/EPG, Xtream, autoplay-next, accent, profiles, profile PIN, recovery, security lockout/relock) + sync_test.dart (E2EE cloud sync incl. profiles + PIN; verifies secure storage)
+integration_test/           app_test.dart (first-run, M3U/EPG, Xtream, autoplay-next, accent, profiles, profile PIN, recovery, security lockout/relock, player speed & sleep timer) + sync_test.dart (E2EE cloud sync incl. profiles + PIN; verifies secure storage)
 server/                     sync backend: Node dev/self-host server + Cloudflare Worker/KV + README
 test/                       unit tests (core, account, profiles, m3u, xmltv, xtream, sync)
 screenshots/                real Android + iOS screenshots (mockups/ = original design mockups)
@@ -314,7 +321,7 @@ screenshots/                real Android + iOS screenshots (mockups/ = original 
 - Live streams play via the platform HLS support (ExoPlayer/AVPlayer). Unsupported formats show the normal player error/retry. Channel favourites are matched by channel id (tvg-id or generated hash of name+URL).
 - Local files and media servers (Jellyfin/Emby/WebDAV) are not wired yet.
 - iOS uses AVPlayer through `video_player`; no libmpv fallback yet (MKV/HEVC limited on iOS). Embedded subtitle tracks and ASS styling are not rendered.
-- Default Flutter app icon/splash; profiles, PIN lock, accent colors and autoplay-next exist; no PiP, skip-intro, local files or external player handoff yet.
+- Default Flutter app icon/splash; profiles, PIN lock, accent colors, autoplay-next, playback speed and sleep timer exist; no PiP, skip-intro markers, audio-track selection, external player handoff or local files yet. Playback speed options are limited to the platform player's supported rates (0.5×–2×).
 - Accent colors are customizable (six presets); surfaces stay in the neutral dark theme (no light theme yet).
 - Physical iPhone installation not tested yet; the installed Mac provisioning profile targets another app ID, so a profile for `app.vela.vela` (or an App Store Connect API key / Xcode sign-in) is needed for a signed IPA.
 - Legal texts and `support@vela.app` are placeholders; review with a qualified attorney before publishing.

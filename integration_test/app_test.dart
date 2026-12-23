@@ -738,4 +738,135 @@ void main() {
     expect(await relaunched.unlockProfile('1357'), isFalse);
     expect(relaunched.isActiveProfileLocked, isTrue);
   });
+
+  testWidgets('player: playback speed and sleep timer presets', (tester) async {
+    const addonBase = String.fromEnvironment('VELA_TEST_ADDON', defaultValue: 'http://127.0.0.1:8899');
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    await const FlutterSecureStorage().deleteAll();
+    final accounts = AccountStore(prefs, iterations: 25);
+    await accounts.createAccount(email: 'player-tester@example.com', name: 'Avery', password: 'password123');
+    await prefs.setBool('vela.onboarded.v1', true);
+    await prefs.setString('vela.addons.v1', jsonEncode([
+      {'url': addonBase, 'enabled': true},
+    ]));
+
+    app.main();
+    await tester.pump();
+    await _pumpUntil(tester, find.text('Vela Test Films'), timeout: const Duration(seconds: 25));
+    await tester.tap(find.text('More info'));
+    await _pumpUntil(tester, find.text('Play'));
+    await tester.tap(find.text('Play'));
+    await _pumpUntil(tester, find.byType(VideoPlayer), timeout: const Duration(seconds: 30));
+    await tester.pump(const Duration(milliseconds: 600));
+
+    // Default speed is 1.0; no chips are shown.
+    var player = tester.widget<VideoPlayer>(find.byType(VideoPlayer));
+    expect(player.controller.value.playbackSpeed, closeTo(1.0, 0.001));
+    expect(find.byKey(const Key('player-speed-chip')), findsNothing);
+    expect(find.byKey(const Key('player-sleep-chip')), findsNothing);
+
+    // Open speed sheet and pick 1.5×.
+    await tester.tap(find.byTooltip('Playback speed'));
+    await _pumpUntil(tester, find.text('Playback speed'), timeout: const Duration(seconds: 10));
+    expect(find.text('0.5×'), findsOneWidget);
+    expect(find.text('2×'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('player-speed-1.5')));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.byKey(const ValueKey('player-speed-1.5')));
+    await tester.pump(const Duration(milliseconds: 600));
+    await _pumpUntil(tester, find.byKey(const Key('player-speed-chip')), timeout: const Duration(seconds: 10));
+    player = tester.widget<VideoPlayer>(find.byType(VideoPlayer));
+    expect(player.controller.value.playbackSpeed, closeTo(1.5, 0.001));
+    expect(find.descendant(of: find.byKey(const Key('player-speed-chip')), matching: find.text('1.5×')), findsOneWidget);
+
+    // Open sleep timer sheet and pick 15 minutes → chip with countdown.
+    await tester.tap(find.byKey(const Key('player-sleep-button')));
+    await _pumpUntil(tester, find.text('Sleep timer'), timeout: const Duration(seconds: 10));
+    expect(find.text('End of episode'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('player-sleep-15')));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.byKey(const ValueKey('player-sleep-15')));
+    await _pumpUntil(tester, find.byKey(const Key('player-sleep-chip')), timeout: const Duration(seconds: 10));
+    final sleepChipText = tester
+        .widget<Text>(find.descendant(of: find.byKey(const Key('player-sleep-chip')), matching: find.byType(Text)))
+        .data ?? '';
+    expect(sleepChipText, startsWith('Sleep 1'));
+    expect(sleepChipText, contains(':'));
+
+    // Cancel the timer via the sheet (Off) → sleep chip disappears; speed chip stays.
+    await tester.tap(find.byKey(const Key('player-sleep-button')));
+    await _pumpUntil(tester, find.text('Sleep timer'), timeout: const Duration(seconds: 10));
+    await tester.ensureVisible(find.byKey(const ValueKey('player-sleep-off')));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.byKey(const ValueKey('player-sleep-off')));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byKey(const Key('player-sleep-chip')), findsNothing);
+    expect(find.byKey(const Key('player-speed-chip')), findsOneWidget);
+  });
+
+  testWidgets('sleep timer: End of episode pauses instead of autoplaying next', (tester) async {
+    const addonBase = String.fromEnvironment('VELA_TEST_ADDON', defaultValue: 'http://127.0.0.1:8899');
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    await const FlutterSecureStorage().deleteAll();
+    final accounts = AccountStore(prefs, iterations: 25);
+    await accounts.createAccount(email: 'sleep-tester@example.com', name: 'Avery', password: 'password123');
+    await prefs.setBool('vela.onboarded.v1', true);
+    await prefs.setString('vela.addons.v1', jsonEncode([
+      {'url': addonBase, 'enabled': true},
+    ]));
+
+    app.main();
+    await tester.pump();
+    await _pumpUntil(tester, find.text('Vela Test Films'), timeout: const Duration(seconds: 25));
+
+    // Open the test series and play episode 1 (a 4-second clip).
+    await tester.tap(find.byTooltip('Search'));
+    await tester.pump(const Duration(milliseconds: 500));
+    await _pumpUntil(tester, find.byType(TextField), timeout: const Duration(seconds: 10));
+    await tester.enterText(find.byType(TextField), 'Vela Test Show');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await _pumpUntil(tester, find.byType(PosterCard), timeout: const Duration(seconds: 15));
+    final showResult = find.descendant(of: find.byType(PosterCard), matching: find.text('Vela Test Show'));
+    await tester.tap(showResult);
+    await _pumpUntil(tester, find.text('Pilot'), timeout: const Duration(seconds: 15));
+    await tester.tap(find.text('Play'));
+    await _pumpUntil(tester, find.byType(VideoPlayer), timeout: const Duration(seconds: 30));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    // Set the sleep timer to End of episode while episode 1 plays.
+    await tester.tap(find.byKey(const Key('player-sleep-button')));
+    await _pumpUntil(tester, find.text('Sleep timer'), timeout: const Duration(seconds: 10));
+    await tester.ensureVisible(find.byKey(const ValueKey('player-sleep-end')));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.byKey(const ValueKey('player-sleep-end')));
+    await tester.pump(const Duration(milliseconds: 300));
+
+    // Episode ends → UP NEXT card without a countdown or autoplay.
+    await _pumpUntil(tester, find.text('UP NEXT'), timeout: const Duration(seconds: 20));
+    expect(find.textContaining('Playing automatically in'), findsNothing);
+    expect(find.textContaining('Sleep timer ended'), findsWidgets);
+
+    // Wait beyond the normal 8-second autoplay window: still not switched.
+    final waitUntil = DateTime.now().add(const Duration(seconds: 9));
+    while (DateTime.now().isBefore(waitUntil)) {
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+    expect(find.text('UP NEXT'), findsOneWidget);
+    expect(find.textContaining('Sleep timer ended'), findsWidgets);
+
+    // Manual "Play next" still moves to episode 2.
+    await tester.tap(find.text('Play next'));
+    final end = DateTime.now().add(const Duration(seconds: 20));
+    var switched = false;
+    while (DateTime.now().isBefore(end)) {
+      await tester.pump(const Duration(milliseconds: 500));
+      if (find.text('UP NEXT').evaluate().isEmpty && find.textContaining('S01E02').evaluate().isNotEmpty) {
+        switched = true;
+        break;
+      }
+    }
+    expect(switched, isTrue);
+  });
 }
