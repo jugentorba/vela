@@ -13,6 +13,7 @@ class Storage {
   static const _kOnboarded = 'vela.onboarded.v1';
   static const _kPlaylists = 'vela.playlists.v1';
   static const _kChannelFavorites = 'vela.iptv.favorites.v1';
+  static const _kXtreamAccounts = 'vela.xtream.v1';
 
   final SharedPreferences _prefs;
 
@@ -117,6 +118,24 @@ class Storage {
 
   Future<void> saveChannelFavorites(List<String> ids) => _prefs.setStringList(_kChannelFavorites, ids);
 
+  List<XtreamAccount> loadXtreamAccounts() {
+    final raw = _prefs.getString(_kXtreamAccounts);
+    if (raw == null || raw.isEmpty) return [];
+    try {
+      final list = jsonDecode(raw) as List;
+      return list
+          .whereType<Map>()
+          .map((e) => XtreamAccount.fromJson(Map<String, dynamic>.from(e)))
+          .where((e) => e.server.isNotEmpty && e.username.isNotEmpty)
+          .toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> saveXtreamAccounts(List<XtreamAccount> accounts) =>
+      _prefs.setString(_kXtreamAccounts, jsonEncode(accounts.map((e) => e.toJson()).toList()));
+
   /// Removes all on-device media/library/settings data (used when deleting the
   /// local account). The account record itself is handled by AccountStore.
   Future<void> clearUserData() async {
@@ -127,5 +146,6 @@ class Storage {
     await _prefs.remove(_kOnboarded);
     await _prefs.remove(_kPlaylists);
     await _prefs.remove(_kChannelFavorites);
+    await _prefs.remove(_kXtreamAccounts);
   }
 }

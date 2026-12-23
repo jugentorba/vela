@@ -2,20 +2,20 @@
 
 A neutral, empty-by-default media hub. Vela ships with no content, no addons, no channels, and no credentials. The user creates an account first, then adds their own sources — starting with Stremio-compatible addon manifest links — and Vela turns them into one library with fast, automatic playback.
 
-> **Status:** M4 (1.3.0). Verified on the Android emulator and the iOS Simulator on this Mac — 29 unit tests plus 2 automated integration tests (first-run addon flow, M3U/Live TV/EPG guide flow) pass on both. Physical iPhone install, Xtream accounts, and cloud sync are next. $0 spent on development.
+> **Status:** M5 (1.4.0). Verified on the Android emulator and the iOS Simulator on this Mac — 34 unit tests plus 3 automated integration tests (first-run addon flow, M3U/Live TV/EPG guide flow, Xtream flow) pass on both. Physical iPhone install and cloud sync are next. $0 spent on development.
 > Working title and contact details are placeholders; do a trademark check and legal review before publishing.
 
 ## Download (GitHub Releases)
 
 Builds are attached to GitHub Releases: https://github.com/jugentorba/vela/releases
 
-- **Android:** `Vela-1.3.0-m4-android.apk` — release build (dev-signed with the Flutter debug keystore, for sideloading/testing; not a Play Store upload). Enable "Install unknown apps" on the phone and open the APK.
-- **iOS:** `Vela-1.3.0-m4-ios-unsigned.ipa` — **unsigned** release build for sideloading/re-signing with your own signing tool/certificate (for example Sideloadly, AltStore, ESign or a signing service). It will not install on a stock iPhone as-is.
-- `SHA256SUMS-m4.txt` — checksums for both files.
+- **Android:** `Vela-1.4.0-m5-android.apk` — release build (dev-signed with the Flutter debug keystore, for sideloading/testing; not a Play Store upload). Enable "Install unknown apps" on the phone and open the APK.
+- **iOS:** `Vela-1.4.0-m5-ios-unsigned.ipa` — **unsigned** release build for sideloading/re-signing with your own signing tool/certificate (for example Sideloadly, AltStore, ESign or a signing service). It will not install on a stock iPhone as-is.
+- `SHA256SUMS-m5.txt` — checksums for both files.
 
-The app ships empty by design — after installing, create an account, then add your own addon manifest URL or M3U playlist link on the onboarding screen.
+The app ships empty by design — after installing, create an account, then add your own addon manifest URL, M3U playlist link, or Xtream-compatible account on the onboarding screen.
 
-## What works in M4
+## What works in M5
 
 ### Account first
 
@@ -27,8 +27,9 @@ The app ships empty by design — after installing, create an account, then add 
 
 ### Sources and browsing
 
-- Onboarding with four source cards (Addon link and M3U playlist active; Xtream and Local files marked Soon) and a required rights confirmation before adding a source.
-- M3U playlist source: add an M3U/M3U8 link (optional name) with a rights checkbox; validate and parse channels; enable/disable/remove in Settings. If your only source is an M3U playlist, the app opens on Live TV after onboarding.
+- Onboarding with four source cards: **Addon link**, **M3U playlist** and **Xtream account** are active; only Local files is marked Soon. Every source requires a rights confirmation before adding.
+- M3U playlist source: add an M3U/M3U8 link (optional name, optional EPG link) with a rights checkbox; validate and parse channels; enable/disable/remove in Settings. If your only sources are M3U playlists or Xtream accounts, the app opens on Live TV after onboarding.
+- Xtream-compatible source: server URL, username, password (optional name) with a rights checkbox. The app verifies the account against `player_api.php`, loads live categories and streams, builds HLS live URLs (`/live/<user>/<pass>/<stream_id>.m3u8`), maps categories to Live TV groups, loads EPG from `xmltv.php`, and lists the account in Settings with channel count, enable/disable, and remove.
 - Add addon by manifest URL, validate, enable/disable, remove. URL normalization handles links ending in `/manifest.json`. No bundled addons, no directory, no suggested sources.
 - Addon engine: manifest parsing (string and object resources), catalogs (with optional `search` extra), metadata, streams, subtitles. Requests go directly from the device to the user's addon.
 - Home: hero spotlight, Continue Watching, Your Library, one row per addon catalog (deterministic addon + catalog order).
@@ -45,6 +46,16 @@ The app ships empty by design — after installing, create an account, then add 
 - **Live playback**: tapping a channel opens the fullscreen player in live mode — HLS (`.m3u8`) via the platform engine (ExoPlayer/AVPlayer). Red **LIVE** strip with playlist name instead of the scrubber; no resume, no watch progress saved, channels never appear in Continue Watching/History.
 - **M3U parser**: `#EXTINF` attributes (`tvg-id`, `tvg-name`, `tvg-logo`, `group-title`), display names with commas, `#EXTGRP`, `#EXTVLCOPT` (User-Agent / Referer / Origin), URL-derived names, CRLF/BOM, dedupe, non-http entries skipped with pending reset.
 - **Empty/loading/error states**: no playlists → Add M3U playlist; loading indicators; channel load errors with Try again; guide loading/no-data states (with EPG error or hint); per-playlist error in Settings.
+
+### Xtream accounts
+
+- **Onboarding → Xtream account** card is active; the Add Xtream account sheet collects optional name, server URL, username, password (show/hide), and requires the rights confirmation.
+- **Verification:** normalizes `host:port` / trailing slash / `player_api.php` server inputs; checks `user_info.auth`/`status`; friendly errors for wrong details, timeouts, unreachable servers and non-Xtream responses. `Connected, but no live channels were found` is shown for empty accounts.
+- **Live channels:** fetches `get_live_categories` and `get_live_streams` in parallel; maps `category_id` → category name as the channel group, `stream_icon` as logo, `epg_channel_id` (or `stream_id`) as the EPG channel id, and builds unique local channel ids. Accounts with custom names show that name in channel subtitles; otherwise `username@host`.
+- **EPG:** `xmltv.php?username=…&password=…` is merged into the same XMLTV guide as M3U playlists, so Xtream channels get Now/Next, progress bars and TV guide listings automatically.
+- **Everywhere:** Xtream channels join the Live TV list, search, groups, favourites, TV guide and the live player (LIVE strip, no resume/history) alongside M3U channels. The header shows counts like `6 channels · 1 playlist · 1 account`.
+- **Manage:** Settings → Sources lists Xtream accounts (avatar badge, channel count, `username@host`), with enable/disable and remove (confirmation; saved credentials deleted). Live TV's + menu and empty state offer Add M3U playlist / Add Xtream account.
+- Errors while loading (e.g. account disabled or expired) show per-account messages in Settings and the Live TV retry state.
 
 ### Customization
 
@@ -115,6 +126,13 @@ For **Live TV** testing it also serves a dev M3U playlist and a locally generate
 
 Add it from onboarding's **M3U playlist** card or from Live TV → Add M3U playlist. The playlist has 6 channels across News / Sports / Movies / Documentary / Kids / Music, all pointing to a 24s HLS test pattern with locally generated poster logos. Its `#EXTM3U` header includes `x-tvg-url="…/epg.xml"`, so Now/Next and the TV guide fill in automatically; the dev server generates 48 programme listings around the current time (8 one-hour slots per channel, so there is always a current and next programme).
 
+The dev server also has a **mock Xtream-compatible API** for testing (not a real provider):
+
+- Server URL: `http://<computer-or-emulator-address>:8899` (no path)
+- Username: `demo`
+- Password: `secret`
+- Endpoints: `player_api.php` (account check, `get_live_categories`, `get_live_streams`), `xmltv.php` (EPG), `/live/<user>/<pass>/<stream_id>.m3u8` (rewritten HLS playlist). Wrong credentials return `auth: 0`; wrong live credentials return 403.
+
 ### 2. Run the app
 
 ```bash
@@ -131,7 +149,7 @@ On first launch: **Create your account** → onboarding → **Add your first sou
 
 ```bash
 flutter analyze     # clean
-flutter test        # 29 unit tests: manifest parsing, URL normalization, ranking + preference filters, subtitles, M3U parser + EPG header, XMLTV parser/timezones/guide lookups, account hashing/sign-in, settings round-trip
+flutter test        # 34 unit tests: manifest parsing, URL normalization, ranking + preference filters, subtitles, M3U parser + EPG header, XMLTV parser/timezones/guide lookups, Xtream URL normalization/API/stream URL builders, account hashing/sign-in, settings round-trip
 ```
 
 ### 4. iOS Simulator build
@@ -147,10 +165,11 @@ xcrun simctl launch booted app.vela.vela
 
 ### 5. End-to-end integration test
 
-Requires the test addon server running. Two integration tests run:
+Requires the test addon server running. Three integration tests run:
 
 1. **First-run addon flow** (cleared preferences): Create account (login gate before onboarding) → onboarding → add addon with rights confirmation → Home catalogs → movie detail → Play (auto-pick + fast-start) → player initialized → Subtitles → English SRT loaded.
 2. **Live TV + EPG flow**: seeded signed-in account → Live TV tab → Add M3U playlist (`/playlist.m3u` on the test server) with rights confirmation → 6 channels load with groups → EPG auto-detected from the playlist header → `Now · …` / `Next · …` appear → favourite a channel and verify the Favourites filter → open the **TV guide** timeline and verify it renders → back to channel list → play a channel → HLS stream initializes in the live player (`LIVE` strip present).
+3. **Xtream flow**: signed-in account → Live TV → Add Xtream account (`http://<server>`, username `demo`, password `secret` on the dev test server) with rights confirmation → verification + 6 channels load (`6 channels · 1 account`) → EPG arrives via `xmltv.php` (`Now · …` / `Next · …`) → play a channel → stream initializes via the Xtream `/live/...m3u8` URL (`LIVE` strip present).
 
 ```bash
 # iOS Simulator
@@ -162,7 +181,7 @@ flutter test integration_test/app_test.dart -d emulator-5554 \
   --dart-define=VELA_TEST_ADDON=http://10.0.2.2:8899
 ```
 
-Last run: **All tests passed (2/2)** on both (iOS Simulator ~20s, Android emulator ~35s).
+Last run: **All tests passed (3/3)** on both (iOS Simulator ~21s, Android emulator ~34s).
 
 > Note: `flutter test integration_test` installs a test-entrypoint APK/Runner. Rebuild/reinstall the normal app (`flutter build apk --debug` + `adb install -r`) before launching it manually.
 
@@ -180,13 +199,14 @@ lib/
   core/subtitles.dart       SRT/WebVTT parser + active-cue lookup
   core/m3u.dart             M3U / M3U8 playlist parser + x-tvg-url detection
   core/xmltv.dart           XMLTV EPG parser, timezone handling, Now/Next + guide lookups
+  core/xtream_client.dart   Xtream API client (account check, live categories/streams, stream + XMLTV URLs)
   state/app_state.dart      ChangeNotifier: account, sources, catalogs, library, progress, settings, layout
   screens/                  auth, onboarding, root shell, home, live TV, search, detail, player, library, settings, customize, legal
-  widgets/                  shared UI, add-source sheet, add-playlist sheet, source picker sheet
+  widgets/                  shared UI, add-source/add-playlist/add-xtream sheets, source picker sheet
 tools/test_addon/           dev-only Node addon server + generated media/posters/subtitles
 tools/devbin/xcrun          local Xcode SDK wrapper for iOS builds without sudo xcode-select
 integration_test/           first-run end-to-end smoke test (both platforms)
-test/                       unit tests (core, account, m3u, xmltv)
+test/                       unit tests (core, account, m3u, xmltv, xtream)
 screenshots/                real Android + iOS screenshots (mockups/ = original design mockups)
 ```
 
@@ -194,7 +214,8 @@ screenshots/                real Android + iOS screenshots (mockups/ = original 
 
 - **Account is local to one device** and there is one local account per device. No password reset/recovery (delete the account and its data to start over); no cloud sync yet. Local library/progress files are not encrypted at rest; only the password is hashed.
 - Sign-in/create account is intentionally before onboarding, so clearing app data returns to account creation.
-- Live TV is M3U-link only: no Xtream accounts yet, no local M3U file picker, no channel-number zapping, no recording/timeshift/catch-up, no reminder notifications. Playlists + EPG reload on launch/refresh (no background refresh while the app sits open).
+- Xtream support is **live TV only** (no Xtream VOD/series endpoints yet), always requests `.m3u8` HLS live URLs (providers that only allow `.ts` are not supported yet), and accounts cannot be edited in place (remove and re-add). Usernames/passwords are stored in the app's local preferences on this device (not yet in the OS keychain/keystore) and are sent only to your provider — a hardening pass should move them to secure storage before release.
+- Live TV has no local M3U file picker, no channel-number zapping, no recording/timeshift/catch-up, and no reminder notifications. Live sources + EPG reload on launch/refresh (no background refresh while the app sits open).
 - EPG must be XMLTV (URL or `x-tvg-url`/`url-tvg` in the M3U header); no support for provider-specific EPG APIs yet. The guide shows a 24-hour window from 30 minutes before the current half-hour and renders up to 200 channels from the current filter. Whole XMLTV is held in memory (large guides may use significant RAM).
 - Live streams play via the platform HLS support (ExoPlayer/AVPlayer). Unsupported formats show the normal player error/retry. Channel favourites are matched by channel id (tvg-id or generated hash of name+URL).
 - Local files and media servers (Jellyfin/Emby/WebDAV) are not wired yet.

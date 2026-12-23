@@ -8,6 +8,7 @@ import '../models/models.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/add_playlist_sheet.dart';
+import '../widgets/add_xtream_sheet.dart';
 import '../widgets/common.dart';
 import 'player_screen.dart';
 
@@ -37,6 +38,14 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
     if (cfg != null && mounted) {
       final count = context.read<AppState>().countChannelsForPlaylist(cfg.url);
       showVelaSnack(context, 'Added ${cfg.name} · $count channels');
+    }
+  }
+
+  Future<void> _addXtream() async {
+    final account = await showAddXtreamSheet(context);
+    if (account != null && mounted) {
+      final count = context.read<AppState>().countChannelsForXtream(account);
+      showVelaSnack(context, 'Added ${account.displayName} · $count channels');
     }
   }
 
@@ -141,6 +150,11 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
       selected = null;
     }
     final enabledPlaylists = state.playlists.where((p) => p.enabled).length;
+    final enabledXtream = state.xtreamAccounts.where((a) => a.enabled).length;
+    final sourceParts = <String>[
+      if (enabledPlaylists > 0) '$enabledPlaylists playlist${enabledPlaylists == 1 ? '' : 's'}',
+      if (enabledXtream > 0) '$enabledXtream account${enabledXtream == 1 ? '' : 's'}',
+    ];
 
     return Stack(
       fit: StackFit.expand,
@@ -162,9 +176,11 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                           const Text('Live TV', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -1.0)),
                           const SizedBox(height: 3),
                           Text(
-                            state.hasPlaylists
-                                ? '${all.length} channels · $enabledPlaylists playlist${enabledPlaylists == 1 ? '' : 's'}'
-                                : 'Your own M3U channels',
+                            state.hasLiveSources
+                                ? (sourceParts.isEmpty
+                                    ? '${all.length} channels · no active sources'
+                                    : '${all.length} channels · ${sourceParts.join(' · ')}')
+                                : 'Your own M3U or Xtream channels',
                             style: const TextStyle(fontSize: 12, color: VelaColors.muted, fontWeight: FontWeight.w500),
                           ),
                         ],
@@ -188,11 +204,49 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                       }),
                     ),
                     const SizedBox(width: 8),
-                    GlassIconButton(
-                      icon: Icons.playlist_add_rounded,
-                      tooltip: 'Add M3U playlist',
-                      onDark: false,
-                      onTap: _addPlaylist,
+                    PopupMenuButton<String>(
+                      tooltip: 'Add live source',
+                      color: VelaColors.surface2,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        side: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
+                      ),
+                      onSelected: (value) {
+                        if (value == 'm3u') _addPlaylist();
+                        if (value == 'xtream') _addXtream();
+                      },
+                      itemBuilder: (context) => const [
+                        PopupMenuItem(
+                          value: 'm3u',
+                          child: Row(
+                            children: [
+                              Icon(Icons.playlist_add_rounded, size: 20, color: VelaColors.accent2),
+                              SizedBox(width: 10),
+                              Text('Add M3U playlist', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                            ],
+                          ),
+                        ),
+                        PopupMenuItem(
+                          value: 'xtream',
+                          child: Row(
+                            children: [
+                              Icon(Icons.cast_connected_rounded, size: 20, color: Color(0xFF9CC4FF)),
+                              SizedBox(width: 10),
+                              Text('Add Xtream account', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                            ],
+                          ),
+                        ),
+                      ],
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: VelaColors.surface2,
+                          border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+                        ),
+                        child: const Icon(Icons.add_rounded, size: 22, color: VelaColors.text),
+                      ),
                     ),
                   ],
                 ),
@@ -229,43 +283,66 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
   }
 
   Widget _buildBody(BuildContext context, AppState state, List<IptvChannel> all, List<String> groups, String? selected) {
-    if (!state.hasPlaylists) {
+    if (!state.hasLiveSources) {
       return Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.only(bottom: 70),
-          child: EmptyState(
-            icon: Icons.live_tv_rounded,
-            title: 'No playlists yet',
-            message: 'Add your own M3U playlist link to bring channels and groups into Live TV. Vela ships with no channels.',
-            actionLabel: 'Add M3U playlist',
-            onAction: _addPlaylist,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const EmptyState(
+                icon: Icons.live_tv_rounded,
+                title: 'No live sources yet',
+                message: 'Add your own M3U playlist or Xtream-compatible account to watch channels here. Vela ships with no channels.',
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 30),
+                child: Column(
+                  children: [
+                    PrimaryButton(
+                      label: 'Add M3U playlist',
+                      icon: Icons.playlist_add_rounded,
+                      height: 50,
+                      onTap: _addPlaylist,
+                    ),
+                    const SizedBox(height: 10),
+                    GhostButton(
+                      label: 'Add Xtream account',
+                      icon: Icons.cast_connected_rounded,
+                      onTap: _addXtream,
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       );
     }
-    if (state.playlistsLoading && all.isEmpty) {
+    if ((state.playlistsLoading || state.xtreamLoading) && all.isEmpty) {
       return const Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 2.4)),
             SizedBox(height: 16),
-            Text('Loading playlists…', style: TextStyle(color: VelaColors.muted, fontSize: 13)),
+            Text('Loading live sources…', style: TextStyle(color: VelaColors.muted, fontSize: 13)),
           ],
         ),
       );
     }
     if (all.isEmpty) {
-      final firstError = state.playlistErrors.values.isNotEmpty ? state.playlistErrors.values.first : null;
+      final allErrors = [...state.playlistErrors.values, ...state.xtreamErrors.values];
+      final firstError = allErrors.isNotEmpty ? allErrors.first : null;
       return Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.only(bottom: 70),
           child: EmptyState(
             icon: Icons.playlist_remove_rounded,
-            title: 'Couldn\'t load your playlists',
-            message: firstError ?? 'Your playlists did not return any channels.',
+            title: 'Couldn\'t load your live sources',
+            message: firstError ?? 'Your playlists and accounts did not return any channels.',
             actionLabel: 'Try again',
-            onAction: () => state.refreshPlaylists(),
+            onAction: () => state.refreshLiveSources(),
           ),
         ),
       );

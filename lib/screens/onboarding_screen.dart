@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/add_playlist_sheet.dart';
+import '../widgets/add_xtream_sheet.dart';
 import '../widgets/add_source_sheet.dart';
 import '../widgets/common.dart';
 
@@ -21,6 +22,12 @@ class OnboardingScreen extends StatelessWidget {
   Future<void> _addPlaylist(BuildContext context) async {
     final cfg = await showAddPlaylistSheet(context);
     if (cfg == null || !context.mounted) return;
+    await context.read<AppState>().completeOnboarding();
+  }
+
+  Future<void> _addXtream(BuildContext context) async {
+    final account = await showAddXtreamSheet(context);
+    if (account == null || !context.mounted) return;
     await context.read<AppState>().completeOnboarding();
   }
 
@@ -83,11 +90,10 @@ class OnboardingScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 10),
                           _SourceOption(
-                            icon: Icons.public_rounded,
+                            icon: Icons.cast_connected_rounded,
                             title: 'Xtream account',
-                            subtitle: 'Server, username, password',
-                            badge: 'Soon',
-                            onTap: () => _comingSoon(context, 'Xtream accounts'),
+                            subtitle: 'Server, username, password · Live TV',
+                            onTap: () => _addXtream(context),
                           ),
                           const SizedBox(height: 10),
                           _SourceOption(

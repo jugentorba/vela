@@ -592,6 +592,55 @@ class PlaylistConfig {
       );
 }
 
+class XtreamAccount {
+  final String server;
+  final String username;
+  final String password;
+  final String name;
+  final bool enabled;
+
+  const XtreamAccount({
+    required this.server,
+    required this.username,
+    required this.password,
+    this.name = '',
+    this.enabled = true,
+  });
+
+  String get key => '$server|$username';
+
+  String get host {
+    final uri = Uri.tryParse(server);
+    return uri == null ? server : '${uri.host}${uri.hasPort ? ':${uri.port}' : ''}';
+  }
+
+  String get displayName => name.trim().isNotEmpty ? name.trim() : '$username@$host';
+
+  XtreamAccount copyWith({String? name, bool? enabled}) => XtreamAccount(
+        server: server,
+        username: username,
+        password: password,
+        name: name ?? this.name,
+        enabled: enabled ?? this.enabled,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'server': server,
+        'username': username,
+        'password': password,
+        'name': name,
+        'enabled': enabled,
+      };
+
+  factory XtreamAccount.fromJson(Map<String, dynamic> json) => XtreamAccount(
+        server: (json['server'] ?? '').toString(),
+        username: (json['username'] ?? '').toString(),
+        password: (json['password'] ?? '').toString(),
+        name: (json['name'] ?? '').toString(),
+        enabled: json['enabled'] != false,
+      );
+}
+
 class IptvChannel {
   final String id;
   final String name;

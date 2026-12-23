@@ -118,7 +118,7 @@ void main() {
     await _pumpUntil(tester, find.text('Live TV'), timeout: const Duration(seconds: 10));
     await tester.tap(find.text('Live TV').last);
     await tester.pump(const Duration(milliseconds: 500));
-    await _pumpUntil(tester, find.text('No playlists yet'), timeout: const Duration(seconds: 10));
+    await _pumpUntil(tester, find.text('No live sources yet'), timeout: const Duration(seconds: 10));
 
     // Add the dev M3U playlist through the sheet (with rights confirmation).
     await tester.tap(find.text('Add M3U playlist'));
@@ -156,6 +156,57 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
 
     // Play a channel → HLS stream initializes in the live player.
+    await tester.tap(find.text('Aurora News'));
+    await _pumpUntil(tester, find.byType(VideoPlayer), timeout: const Duration(seconds: 30));
+    expect(find.byType(VideoPlayer), findsOneWidget);
+    expect(find.text('LIVE'), findsWidgets);
+  });
+
+  testWidgets('Xtream account -> channels, EPG and playback', (tester) async {
+    const addonBase = String.fromEnvironment('VELA_TEST_ADDON', defaultValue: 'http://127.0.0.1:8899');
+
+    // Signed-in, onboarded account with no sources yet.
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    final accounts = AccountStore(prefs, iterations: 25);
+    await accounts.createAccount(email: 'tester@example.com', name: 'Tester', password: 'password123');
+    await prefs.setBool('vela.onboarded.v1', true);
+
+    app.main();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    // Open Live TV from the bottom navigation.
+    await _pumpUntil(tester, find.text('Live TV'), timeout: const Duration(seconds: 10));
+    await tester.tap(find.text('Live TV').last);
+    await tester.pump(const Duration(milliseconds: 500));
+    await _pumpUntil(tester, find.text('No live sources yet'), timeout: const Duration(seconds: 10));
+
+    // Add an Xtream-compatible account (mock API on the dev test server).
+    await tester.tap(find.text('Add Xtream account'));
+    await _pumpUntil(tester, find.byKey(const Key('xtream-server')), timeout: const Duration(seconds: 10));
+    await tester.ensureVisible(find.byKey(const Key('xtream-rights')));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.byKey(const Key('xtream-rights')));
+    await tester.ensureVisible(find.byKey(const Key('xtream-name')));
+    await tester.enterText(find.byKey(const Key('xtream-name')), 'Mock Provider');
+    await tester.ensureVisible(find.byKey(const Key('xtream-server')));
+    await tester.enterText(find.byKey(const Key('xtream-server')), addonBase);
+    await tester.ensureVisible(find.byKey(const Key('xtream-username')));
+    await tester.enterText(find.byKey(const Key('xtream-username')), 'demo');
+    await tester.ensureVisible(find.byKey(const Key('xtream-password')));
+    await tester.enterText(find.byKey(const Key('xtream-password')), 'secret');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+
+    // Channels load, account chip count updates, EPG arrives via xmltv.php.
+    await _pumpUntil(tester, find.text('Aurora News'), timeout: const Duration(seconds: 25));
+    expect(find.text('6 channels · 1 account'), findsOneWidget);
+    expect(find.text('Sport One'), findsOneWidget);
+    await _pumpUntil(tester, find.textContaining('Now · '), timeout: const Duration(seconds: 20));
+    expect(find.textContaining('Next · '), findsWidgets);
+
+    // Play a channel → HLS stream through the Xtream live URL initializes.
     await tester.tap(find.text('Aurora News'));
     await _pumpUntil(tester, find.byType(VideoPlayer), timeout: const Duration(seconds: 30));
     expect(find.byType(VideoPlayer), findsOneWidget);

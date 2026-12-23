@@ -6,6 +6,7 @@ import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/add_playlist_sheet.dart';
 import '../widgets/add_source_sheet.dart';
+import '../widgets/add_xtream_sheet.dart';
 import '../widgets/common.dart';
 import 'customize_screen.dart';
 import 'legal_screen.dart';
@@ -23,6 +24,39 @@ class SettingsScreen extends StatelessWidget {
     if (cfg != null && context.mounted) {
       final count = context.read<AppState>().countChannelsForPlaylist(cfg.url);
       showVelaSnack(context, 'Added ${cfg.name} · $count channels');
+    }
+  }
+
+  Future<void> _addXtream(BuildContext context) async {
+    final account = await showAddXtreamSheet(context);
+    if (account != null && context.mounted) {
+      final count = context.read<AppState>().countChannelsForXtream(account);
+      showVelaSnack(context, 'Added ${account.displayName} · $count channels');
+    }
+  }
+
+  Future<void> _confirmRemoveXtream(BuildContext context, AppState state, XtreamAccount account) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: VelaColors.surface2,
+        title: Text('Remove ${account.displayName}?', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+        content: const Text(
+          'This removes the Xtream account and its channels from Live TV. The saved username and password are deleted from this device.',
+          style: velaMutedStyle,
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Remove', style: TextStyle(color: VelaColors.accent2, fontWeight: FontWeight.w700)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await state.removeXtreamAccount(account.key);
+      if (context.mounted) showVelaSnack(context, 'Removed ${account.displayName}');
     }
   }
 
@@ -264,6 +298,12 @@ class SettingsScreen extends StatelessWidget {
                   icon: Icons.playlist_add_rounded,
                   onTap: () => _addPlaylist(context),
                 ),
+                const SizedBox(height: 8),
+                GhostButton(
+                  label: 'Add Xtream account',
+                  icon: Icons.cast_connected_rounded,
+                  onTap: () => _addXtream(context),
+                ),
               ],
             ),
           ),
@@ -279,6 +319,22 @@ class SettingsScreen extends StatelessWidget {
                   loading: state.playlistsLoading,
                   onToggle: (v) => state.setPlaylistEnabled(cfg.url, v),
                   onRemove: () => _confirmRemovePlaylist(context, state, cfg),
+                ),
+              ),
+            ],
+          ],
+          if (state.xtreamAccounts.isNotEmpty) ...[
+            const SizedBox(height: 2),
+            for (final account in state.xtreamAccounts) ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(22, 0, 22, 8),
+                child: _XtreamTile(
+                  account: account,
+                  channelCount: state.countChannelsForXtream(account),
+                  error: state.xtreamErrors[account.key],
+                  loading: state.xtreamLoading,
+                  onToggle: (v) => state.setXtreamEnabled(account.key, v),
+                  onRemove: () => _confirmRemoveXtream(context, state, account),
                 ),
               ),
             ],
@@ -376,7 +432,7 @@ class SettingsScreen extends StatelessWidget {
                           children: [
                             const Text('Vela', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                             const SizedBox(height: 2),
-                            const Text('Version 1.3.0 (M4)', style: TextStyle(fontSize: 12, color: VelaColors.muted)),
+                            const Text('Version 1.4.0 (M5)', style: TextStyle(fontSize: 12, color: VelaColors.muted)),
                             const SizedBox(height: 8),
                             Text(
                               'A neutral media hub for your own sources. Nothing is preloaded and no content is hosted or provided.',
@@ -394,7 +450,7 @@ class SettingsScreen extends StatelessWidget {
                   onTap: () => showLicensePage(
                     context: context,
                     applicationName: 'Vela',
-                    applicationVersion: '1.3.0',
+                    applicationVersion: '1.4.0',
                     applicationLegalese: 'Vela is a neutral media player. It ships with no content or addons.',
                   ),
                 ),
@@ -520,6 +576,102 @@ class _PlaylistTile extends StatelessWidget {
           IconButton(
             onPressed: onRemove,
             tooltip: 'Remove playlist',
+            icon: const Icon(Icons.delete_outline_rounded, size: 21, color: VelaColors.muted),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _XtreamTile extends StatelessWidget {
+  const _XtreamTile({
+    required this.account,
+    required this.channelCount,
+    required this.error,
+    required this.loading,
+    required this.onToggle,
+    required this.onRemove,
+  });
+
+  final XtreamAccount account;
+  final int channelCount;
+  final String? error;
+  final bool loading;
+  final ValueChanged<bool> onToggle;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final hostInfo = '${account.username}@${account.host}';
+    final String subtitle;
+    if (!account.enabled) {
+      subtitle = 'Disabled · $hostInfo';
+    } else if (loading && channelCount == 0 && error == null) {
+      subtitle = 'Loading channels… · $hostInfo';
+    } else if (error != null && channelCount == 0) {
+      subtitle = 'Could not connect · $hostInfo';
+    } else {
+      subtitle = '$channelCount channels · $hostInfo';
+    }
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 12, 6, 12),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.035),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
+      ),
+      child: Row(
+        children: [
+          Opacity(
+            opacity: account.enabled ? 1 : 0.45,
+            child: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(13),
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFF7FB6FF), Color(0xFF2A55B8)],
+                ),
+              ),
+              child: const Icon(Icons.cast_connected_rounded, color: Colors.white, size: 21),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  account.displayName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w600,
+                    color: account.enabled ? VelaColors.text : VelaColors.muted,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 11.5, color: VelaColors.faint),
+                ),
+                if (account.enabled && error != null && channelCount == 0) ...[
+                  const SizedBox(height: 5),
+                  Text(error!, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: Color(0xFFFFA0A0))),
+                ],
+              ],
+            ),
+          ),
+          Switch(value: account.enabled, onChanged: onToggle),
+          IconButton(
+            onPressed: onRemove,
+            tooltip: 'Remove Xtream account',
             icon: const Icon(Icons.delete_outline_rounded, size: 21, color: VelaColors.muted),
           ),
         ],

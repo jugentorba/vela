@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../core/addon_client.dart';
 import '../core/m3u.dart';
 import '../core/xmltv.dart';
+import '../core/xtream_client.dart';
 import '../core/stream_ranker.dart';
 import '../data/account_store.dart';
 import '../data/storage.dart';
@@ -16,6 +17,7 @@ class AppState extends ChangeNotifier {
   final Storage _storage;
   final AccountStore _accounts;
   final AddonClient _client = AddonClient();
+  final XtreamClient _xtreamClient = XtreamClient();
 
   bool ready = false;
   bool onboarded = false;
@@ -40,6 +42,11 @@ class AppState extends ChangeNotifier {
   bool epgLoading = false;
   String? epgError;
 
+  List<XtreamAccount> xtreamAccounts = [];
+  final Map<String, List<IptvChannel>> _xtreamChannels = {};
+  final Map<String, String> xtreamErrors = {};
+  bool xtreamLoading = false;
+
   List<MediaItem> _library = [];
   Map<String, ProgressEntry> _progress = {};
   AppSettings settings = const AppSettings();
@@ -54,6 +61,7 @@ class AppState extends ChangeNotifier {
     if (account != null) {
       unawaited(refreshSources());
       unawaited(refreshPlaylists());
+      unawaited(refreshXtream());
     }
   }
 
@@ -79,6 +87,10 @@ class AppState extends ChangeNotifier {
     epg = EpgData.empty;
     epgLoading = false;
     epgError = null;
+    xtreamAccounts = _storage.loadXtreamAccounts();
+    _xtreamChannels.clear();
+    xtreamErrors.clear();
+    xtreamLoading = false;
     catalogRows = [];
     manifests.clear();
     addonErrors.clear();
@@ -102,6 +114,10 @@ class AppState extends ChangeNotifier {
     epg = EpgData.empty;
     epgLoading = false;
     epgError = null;
+    xtreamAccounts = [];
+    _xtreamChannels.clear();
+    xtreamErrors.clear();
+    xtreamLoading = false;
   }
 
   // ------------------------------------------------------------------ account
@@ -117,6 +133,7 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     unawaited(refreshSources());
     unawaited(refreshPlaylists());
+    unawaited(refreshXtream());
   }
 
   Future<void> signIn({required String email, required String password}) async {
@@ -126,6 +143,7 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     unawaited(refreshSources());
     unawaited(refreshPlaylists());
+    unawaited(refreshXtream());
   }
 
   Future<void> signOut() async {
@@ -472,12 +490,19 @@ class AppState extends ChangeNotifier {
 
   bool get hasPlaylists => playlists.isNotEmpty;
 
+  bool get hasLiveSources => playlists.isNotEmpty || xtreamAccounts.isNotEmpty;
+
   int countChannelsForPlaylist(String url) => _playlistChannels[url]?.length ?? 0;
+
+  int countChannelsForXtream(XtreamAccount account) => _xtreamChannels[account.key]?.length ?? 0;
 
   List<IptvChannel> get channels {
     final out = <IptvChannel>[];
     for (final cfg in playlists.where((p) => p.enabled)) {
       out.addAll(_playlistChannels[cfg.url] ?? const []);
+    }
+    for (final account in xtreamAccounts.where((a) => a.enabled)) {
+      out.addAll(_xtreamChannels[account.key] ?? const []);
     }
     return out;
   }
@@ -551,7 +576,11 @@ class AppState extends ChangeNotifier {
   /// EPG link. EPG failures never block channels from showing.
   Future<void> refreshEpg() async {
     if (!signedIn) return;
-    final sources = playlists.where((p) => p.enabled && p.epgUrl.trim().isNotEmpty).toList();
+    final sources = <String>[
+      for (final p in playlists.where((p) => p.enabled))
+        if (p.epgUrl.trim().isNotEmpty) p.epgUrl.trim(),
+      for (final a in xtreamAccounts.where((a) => a.enabled)) XtreamClient.xmltvUrl(a),
+    ];
     if (sources.isEmpty) {
       final changed = epg.isNotEmpty || epgLoading || epgError != null;
       epg = EpgData.empty;
@@ -566,9 +595,9 @@ class AppState extends ChangeNotifier {
 
     final results = <EpgData>[];
     final errors = <String>[];
-    await Future.wait(sources.map((cfg) async {
+    await Future.wait(sources.map((url) async {
       try {
-        final text = await _client.fetchText(cfg.epgUrl.trim(), requestTimeout: const Duration(seconds: 25));
+        final text = await _client.fetchText(url, requestTimeout: const Duration(seconds: 25));
         results.add(parseXmltv(text));
       } on FormatException {
         errors.add('That EPG link did not return valid XMLTV data.');
@@ -641,6 +670,99 @@ class AppState extends ChangeNotifier {
     await _storage.savePlaylists(playlists);
     notifyListeners();
     await refreshPlaylists();
+  }
+
+  // ------------------------------------------------------------ xtream accounts
+
+  Future<void> refreshXtream() async {
+    if (!signedIn) return;
+    final enabled = xtreamAccounts.where((a) => a.enabled).toList();
+    if (enabled.isEmpty) {
+      _xtreamChannels.clear();
+      xtreamErrors.clear();
+      if (xtreamLoading) {
+        xtreamLoading = false;
+        notifyListeners();
+      }
+      return;
+    }
+    xtreamLoading = true;
+    notifyListeners();
+
+    await Future.wait(enabled.map((account) async {
+      try {
+        final list = await _xtreamClient.verifyAndFetchLiveChannels(account);
+        _xtreamChannels[account.key] = list;
+        xtreamErrors.remove(account.key);
+      } on XtreamException catch (e) {
+        xtreamErrors[account.key] = e.message;
+        _xtreamChannels.remove(account.key);
+      } catch (_) {
+        xtreamErrors[account.key] = 'Could not load this Xtream account.';
+        _xtreamChannels.remove(account.key);
+      }
+    }));
+
+    final active = enabled.map((a) => a.key).toSet();
+    _xtreamChannels.removeWhere((key, _) => !active.contains(key));
+    xtreamErrors.removeWhere((key, _) => !active.contains(key));
+    xtreamLoading = false;
+    notifyListeners();
+    await refreshEpg();
+  }
+
+  Future<XtreamAccount> addXtreamAccount({
+    required String server,
+    required String username,
+    required String password,
+    String name = '',
+  }) async {
+    final normalized = XtreamClient.normalizeServer(server);
+    final user = username.trim();
+    final pass = password.trim();
+    if (user.isEmpty) throw const XtreamException('Enter the account username.');
+    if (pass.isEmpty) throw const XtreamException('Enter the account password.');
+    final candidate = XtreamAccount(
+      server: normalized,
+      username: user,
+      password: pass,
+      name: name.trim(),
+      enabled: true,
+    );
+    if (xtreamAccounts.any((a) => a.key == candidate.key)) {
+      throw const XtreamException('That Xtream account is already added.');
+    }
+    final list = await _xtreamClient.verifyAndFetchLiveChannels(candidate);
+    if (list.isEmpty) {
+      throw const XtreamException('Connected, but no live channels were found on this account.');
+    }
+    xtreamAccounts = [...xtreamAccounts, candidate];
+    _xtreamChannels[candidate.key] = list;
+    xtreamErrors.remove(candidate.key);
+    await _storage.saveXtreamAccounts(xtreamAccounts);
+    notifyListeners();
+    unawaited(refreshEpg());
+    return candidate;
+  }
+
+  Future<void> removeXtreamAccount(String key) async {
+    xtreamAccounts = xtreamAccounts.where((a) => a.key != key).toList();
+    _xtreamChannels.remove(key);
+    xtreamErrors.remove(key);
+    await _storage.saveXtreamAccounts(xtreamAccounts);
+    notifyListeners();
+    unawaited(refreshEpg());
+  }
+
+  Future<void> setXtreamEnabled(String key, bool enabled) async {
+    xtreamAccounts = xtreamAccounts.map((a) => a.key == key ? a.copyWith(enabled: enabled) : a).toList();
+    await _storage.saveXtreamAccounts(xtreamAccounts);
+    notifyListeners();
+    await refreshXtream();
+  }
+
+  Future<void> refreshLiveSources() async {
+    await Future.wait([refreshPlaylists(), refreshXtream()]);
   }
 
   // --------------------------------------------------------- home customization

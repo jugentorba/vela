@@ -31,8 +31,9 @@ class _RootShellState extends State<RootShell> {
     final state = context.read<AppState>();
     final hasAddons = state.addons.any((a) => a.enabled);
     final hasPlaylists = state.playlists.any((p) => p.enabled);
-    // If the user's only sources are M3U playlists, open on Live TV.
-    if (!hasAddons && hasPlaylists) _index = 1;
+    final hasXtream = state.xtreamAccounts.any((a) => a.enabled);
+    // If the user's only sources are M3U playlists or Xtream accounts, open on Live TV.
+    if (!hasAddons && (hasPlaylists || hasXtream)) _index = 1;
   }
 
   @override

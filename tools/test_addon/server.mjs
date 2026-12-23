@@ -274,6 +274,116 @@ function testEpg() {
   return lines.join('\n') + '\n';
 }
 
+// ---------------------------------------------------------------------------
+// Dev-only Xtream-compatible mock API (username: demo, password: secret)
+// ---------------------------------------------------------------------------
+const XTREAM_USER = 'demo';
+const XTREAM_PASS = 'secret';
+const XTREAM_CATEGORIES = [
+  ['1', 'News'],
+  ['2', 'Sports'],
+  ['3', 'Movies'],
+  ['4', 'Documentary'],
+  ['5', 'Kids'],
+  ['6', 'Music'],
+];
+const XTREAM_STREAMS = [
+  ['101', 'Aurora News', '1', 'aurora-news', 'orbit.jpg'],
+  ['102', 'Sport One', '2', 'sport-one', 'ember.jpg'],
+  ['103', 'Cinema Plus', '3', 'cinema-plus', 'moons.jpg'],
+  ['104', 'Deep Science', '4', 'deep-science', 'show.jpg'],
+  ['105', 'Kids Island', '5', 'kids-island', 'orbit.jpg'],
+  ['106', 'Music Box', '6', 'music-box', 'ember.jpg'],
+];
+
+function xtreamAuthOk(searchParams) {
+  return searchParams.get('username') === XTREAM_USER && searchParams.get('password') === XTREAM_PASS;
+}
+
+function handleXtreamApi(req, res, url, base) {
+  const q = url.searchParams;
+  if (!xtreamAuthOk(q)) {
+    return sendJson(res, { user_info: { auth: 0, status: 'Disabled' } });
+  }
+  const action = q.get('action');
+  if (!action) {
+    return sendJson(res, {
+      user_info: {
+        username: XTREAM_USER,
+        password: XTREAM_PASS,
+        auth: 1,
+        status: 'Active',
+        exp_date: null,
+        is_trial: '0',
+        active_cons: '1',
+        created_at: '1700000000',
+        max_connections: '1',
+      },
+      server_info: {
+        url: new URL(base).hostname,
+        port: new URL(base).port || '80',
+        server_protocol: 'http',
+        timezone: 'UTC',
+      },
+    });
+  }
+  if (action === 'get_live_categories') {
+    return sendJson(res, XTREAM_CATEGORIES.map(([id, name]) => ({ category_id: id, category_name: name, parent_id: 0 })));
+  }
+  if (action === 'get_live_streams') {
+    return sendJson(
+      res,
+      XTREAM_STREAMS.map(([id, name, category, epgId, poster], index) => ({
+        num: index + 1,
+        name,
+        stream_type: 'live',
+        stream_id: id,
+        stream_icon: `${base}/posters/${poster}`,
+        epg_channel_id: epgId,
+        added: '1700000000',
+        category_id: category,
+        custom_sid: '',
+        tv_archive: 0,
+        direct_source: '',
+        tv_archive_duration: 0,
+      })),
+    );
+  }
+  return sendJson(res, []);
+}
+
+function handleXtreamLive(res, pathname, base) {
+  // /live/<user>/<pass>/<streamId>.m3u8
+  const m = pathname.match(/^\/live\/([^/]+)\/([^/]+)\/([^/]+)\.m3u8$/);
+  if (!m) return sendJson(res, { error: 'Not found' }, 404);
+  let user;
+  let pass;
+  let streamId;
+  try {
+    user = decodeURIComponent(m[1]);
+    pass = decodeURIComponent(m[2]);
+    streamId = decodeURIComponent(m[3]);
+  } catch {
+    return sendJson(res, { error: 'Bad request' }, 400);
+  }
+  if (user !== XTREAM_USER || pass !== XTREAM_PASS || !XTREAM_STREAMS.some(([id]) => id === streamId)) {
+    return sendJson(res, { error: 'Forbidden' }, 403);
+  }
+  const source = fs.readFileSync(path.join(MEDIA_DIR, 'hls', 'vela.m3u8'), 'utf8');
+  const rewritten = source
+    .split('\n')
+    .map((line) => (/^seg\d+\.ts\s*$/.test(line.trim()) ? `${base}/hls/${line.trim()}` : line))
+    .join('\n');
+  const body = Buffer.from(rewritten, 'utf8');
+  res.writeHead(200, {
+    'Content-Type': 'application/vnd.apple.mpegurl',
+    'Content-Length': body.length,
+    'Access-Control-Allow-Origin': '*',
+    'Cache-Control': 'no-store',
+  });
+  return res.end(body);
+}
+
 function streamsFor(base, type, id) {
   const isSeries = type === 'series';
   const known = isSeries ? id === 'vela-show' || id.startsWith('vela-show:') : Boolean(MOVIES[id]);
@@ -464,15 +574,30 @@ const server = http.createServer((req, res) => {
   }
 
   let pathname;
+  let requestUrl;
   try {
-    const url = new URL(req.url, `http://${req.headers.host || `localhost:${PORT}`}`);
-    pathname = decodeURIComponent(url.pathname);
+    requestUrl = new URL(req.url, `http://${req.headers.host || `localhost:${PORT}`}`);
+    pathname = decodeURIComponent(requestUrl.pathname);
   } catch {
     return sendJson(res, { error: 'Bad request' }, 400);
   }
 
   const base = baseUrl(req);
   console.log(`${req.method} ${pathname}`);
+
+  if (pathname === '/player_api.php') return handleXtreamApi(req, res, requestUrl, base);
+  if (pathname === '/xmltv.php') {
+    if (!xtreamAuthOk(requestUrl.searchParams)) return sendJson(res, { error: 'Forbidden' }, 403);
+    const body = testEpg();
+    res.writeHead(200, {
+      'Content-Type': 'application/xml; charset=utf-8',
+      'Content-Length': Buffer.byteLength(body),
+      'Access-Control-Allow-Origin': '*',
+      'Cache-Control': 'no-store',
+    });
+    return res.end(body);
+  }
+  if (pathname.startsWith('/live/')) return handleXtreamLive(res, pathname, base);
 
   if (pathname === '/manifest.json') return sendJson(res, manifest(base));
   if (pathname === '/epg.xml') {
@@ -527,6 +652,7 @@ server.listen(PORT, HOST, () => {
   console.log(`  This Mac / iOS Simulator URL  : http://127.0.0.1:${PORT}/manifest.json`);
   console.log(`  Android emulator M3U playlist: http://10.0.2.2:${PORT}/playlist.m3u`);
   console.log(`  EPG (auto in playlist header): http://10.0.2.2:${PORT}/epg.xml`);
+  console.log(`  Xtream mock: server http://10.0.2.2:${PORT}  username demo  password secret`);
   console.log(`  This Mac M3U playlist        : http://127.0.0.1:${PORT}/playlist.m3u`);
   console.log(`  LAN (physical device)         : http://<this-mac-LAN-ip>:${PORT}/manifest.json`);
   console.log('');
