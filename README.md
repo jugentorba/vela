@@ -37,7 +37,7 @@ The app ships empty by design — after installing, create an account, then add 
   - The **current session stays unlocked** after switching with the correct PIN. A PIN-locked active profile **starts locked on every app launch / relaunch** with a full-screen gate: profile avatar + name, “This profile is locked”, PIN field, **Unlock**, and “Not you? Sign out”. Wrong PIN stays locked; correct PIN reveals the app.
   - **Change or remove the PIN** from the same lock icon: both require the current PIN. Removing the lock clears the hash/salt.
   - New profiles start without a PIN; any profile (including Main) can be locked. Changing/removing a PIN marks the profile data for automatic cloud sync.
-- **Synced:** every profile and its data is included in the encrypted cloud snapshot (payload version 2), including optional PIN salt/hash per profile (the PIN itself never leaves the device. The unlocked/locked session state is per-device and not synced; restoring a snapshot whose active profile is locked shows the lock gate). The active-profile selection is per-device and not synced. Legacy version 1 single-profile snapshots still apply to **Main**.
+- **Synced:** every profile and its data is included in the encrypted cloud snapshot (payload version 2), including optional PIN salt/hash per profile (the PIN itself never leaves the device). The active-profile selection and the unlocked/locked session state are per-device and not synced; applying a snapshot whose active profile is locked shows the lock gate. Legacy version 1 single-profile snapshots still apply to **Main**.
 
 ### Sources and browsing
 
