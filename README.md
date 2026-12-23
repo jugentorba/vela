@@ -2,16 +2,16 @@
 
 A neutral, empty-by-default media hub. Vela ships with no content, no addons, no channels, and no credentials. The user creates an account first, then adds their own sources — starting with Stremio-compatible addon manifest links — and Vela turns them into one library with fast, automatic playback.
 
-> **Status:** M6 (1.5.0). Verified on the Android emulator and the iOS Simulator on this Mac — 43 unit tests plus 6 automated integration tests (3 app flows + 3 encrypted-sync flows across two simulated devices) pass on both. Physical iPhone install is next. $0 spent on development.
+> **Status:** M6.1 (1.5.1). Verified on the Android emulator and the iOS Simulator on this Mac — 43 unit tests plus 6 automated integration tests (3 app flows + 3 encrypted-sync flows across two simulated devices, now including automatic push without pressing Sync now) pass on both. Physical iPhone install is next. $0 spent on development.
 > Working title and contact details are placeholders; do a trademark check and legal review before publishing.
 
 ## Download (GitHub Releases)
 
 Builds are attached to GitHub Releases: https://github.com/jugentorba/vela/releases
 
-- **Android:** `Vela-1.5.0-m6-android.apk` — release build (dev-signed with the Flutter debug keystore, for sideloading/testing; not a Play Store upload). Enable "Install unknown apps" on the phone and open the APK.
-- **iOS:** `Vela-1.5.0-m6-ios-unsigned.ipa` — **unsigned** release build for sideloading/re-signing with your own signing tool/certificate (for example Sideloadly, AltStore, ESign or a signing service). It will not install on a stock iPhone as-is.
-- `SHA256SUMS-m6.txt` — checksums for both files.
+- **Android:** `Vela-1.5.1-android.apk` — release build (dev-signed with the Flutter debug keystore, for sideloading/testing; not a Play Store upload). Enable "Install unknown apps" on the phone and open the APK.
+- **iOS:** `Vela-1.5.1-ios-unsigned.ipa` — **unsigned** release build for sideloading/re-signing with your own signing tool/certificate (for example Sideloadly, AltStore, ESign or a signing service). It will not install on a stock iPhone as-is.
+- `SHA256SUMS-1.5.1.txt` — checksums for both files.
 
 The app ships empty by design — after installing, create an account, then add your own addon manifest URL, M3U playlist link, or Xtream-compatible account on the onboarding screen.
 
@@ -59,11 +59,16 @@ The app ships empty by design — after installing, create an account, then add 
 
 ### Cloud sync (end-to-end encrypted)
 
-- **Settings → Sync**: Turn on encrypted sync, see status/last-synced/server host (and any error), **Sync now**, or **Turn off** (removes the local sync key; encrypted cloud copy stays for reconnecting later).
+- **Settings → Sync**: Turn on encrypted sync, then see **Auto-sync on** status, last-synced time, server host (and any error), plus **Sync now** (manual override) and **Turn off** (removes the local sync key; encrypted cloud copy stays for reconnecting later).
 - **Setup**: enter the sync server URL + a sync passphrase (≥ 8 characters). Email + passphrase derive a 256-bit AES key with PBKDF2-HMAC-SHA256 (60,000 iterations in this prototype) and an HMAC-SHA256 auth token. The passphrase and derived key never leave the device.
 - **What syncs** (inside one AES-256-GCM encrypted JSON snapshot): addon manifest URLs, M3U playlist configs (incl. EPG links), Xtream accounts, library, watch progress, channel favourites, all settings/customization and onboarding state. Sync config/key and the local account password hash are never included.
 - **Server sees only**: an opaque 64-hex account id (SHA-256 of lowercased email), an auth-token hash (proves knowledge of the passphrase without revealing it), and the ciphertext blob + revision counter. No plaintext fields are uploaded.
-- **Device linking**: if the account already has cloud data, enabling sync on a new device (same email + passphrase) **restores that snapshot** and replaces local data; otherwise the current local data becomes the first encrypted backup. Enabled devices auto-sync on app launch; manual **Sync now** pushes local changes or pulls newer cloud revisions.
+- **Device linking**: if the account already has cloud data, enabling sync on a new device (same email + passphrase) **restores that snapshot** and replaces local data; otherwise the current local data becomes the first encrypted backup.
+- **Fully automatic sync (no need to press Sync now):**
+  - **On every change** to synced data (adding/removing/toggling sources, library, favourites, account/settings/customization) the app debounces ~2 seconds and then pushes an encrypted snapshot automatically. Watch progress uses a slower 15-second debounce so a playing movie doesn't trigger a sync every few seconds.
+  - **While the app is open**, a background timer checks/pushes every 45 seconds.
+  - **On app launch and whenever the app returns to the foreground**, it syncs immediately.
+  - **Sync now** remains as a manual override; **Turn off** stops the automatic runtime.
 - **Protocol (last-write-wins)**: remote revision unchanged since our last sync → upload local snapshot only if its hash differs from the last synced hash; remote revision newer → download, decrypt and apply cloud snapshot; no cloud copy → create revision 1. A wrong passphrase / mismatched key is rejected by the server (401) and never overwrites the cloud copy.
 - **Deleting the account** best-effort deletes the encrypted cloud copy before erasing local data and sync config.
 - **Backends in `server/`**:
@@ -204,7 +209,7 @@ flutter test integration_test/app_test.dart -d emulator-5554 \
 
 Last run: **All tests passed (3/3)** on both (iOS Simulator ~21s, Android emulator ~34s).
 
-Encrypted sync integration tests (separate file, 3 tests: device A enables sync & uploads; device B with fresh prefs + same email/passphrase restores data/settings and addon catalogs; wrong passphrase is rejected). Start a fresh sync server first:
+Encrypted sync integration tests (separate file, 3 tests: device A enables sync & uploads then changes a setting which is auto-pushed without pressing Sync now; device B with fresh prefs + same email/passphrase restores data/settings and addon catalogs; wrong passphrase is rejected). Start a fresh sync server first:
 
 ```bash
 rm -f /tmp/vela-sync-test.json
@@ -255,7 +260,7 @@ screenshots/                real Android + iOS screenshots (mockups/ = original 
 ## Known limitations
 
 - **Account is local to one device** and there is one local account per device. No password reset/recovery (delete the account and its data to start over); syncing uses a separate encryption passphrase. Local library/progress files are not encrypted at rest (the cloud copy is).
-- Sync is **last-write-wins** (no per-item merge): if two devices change data while offline, the later upload wins; the pull side replaces local data with the cloud snapshot. Sync runs on launch/turn-on/Sync now — no background or push sync while the app sits open. Sync KDF is 60,000 PBKDF2 iterations in this prototype and the derived sync key is stored in the app's local preferences (not yet OS Keychain/Keystore). Server auth is an HMAC token derived from that key (no server-side user database/email verification yet). A production hardening pass should raise KDF iterations, move keys to secure storage, and add per-item merge/conflict handling.
+- Sync is **last-write-wins** (no per-item merge): if two devices change data at nearly the same time, the later upload wins; a device pulling a newer revision replaces its local data with the cloud snapshot. Sync is automatic while the app is running (≈2s debounce after changes, ≈15s for watch progress, every 45s periodic check, on launch and on foreground resume) — but there is **no OS background sync while the app is fully closed**; a change made right before the app is killed is pushed on the next launch. Sync KDF is 60,000 PBKDF2 iterations in this prototype and the derived sync key is stored in the app's local preferences (not yet OS Keychain/Keystore). Server auth is an HMAC token derived from that key (no server-side user database/email verification yet). A production hardening pass should raise KDF iterations, move keys to secure storage, and add per-item merge/conflict handling.
 - The Node sync server stores data in a local JSON file (no backups/rate limits); the Cloudflare Worker needs your own free Cloudflare account + KV namespace to deploy permanently.
 - Sign-in/create account is intentionally before onboarding, so clearing app data returns to account creation.
 - Xtream support is **live TV only** (no Xtream VOD/series endpoints yet), always requests `.m3u8` HLS live URLs (providers that only allow `.ts` are not supported yet), and accounts cannot be edited in place (remove and re-add). Usernames/passwords are stored in the app's local preferences on this device (not yet in the OS keychain/keystore) and are sent only to your provider — a hardening pass should move them to secure storage before release.

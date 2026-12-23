@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart' as crypto;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 
 import '../core/addon_client.dart';
 import '../core/m3u.dart';
@@ -16,7 +17,7 @@ import '../data/account_store.dart';
 import '../data/storage.dart';
 import '../models/models.dart';
 
-class AppState extends ChangeNotifier {
+class AppState extends ChangeNotifier with WidgetsBindingObserver {
   AppState(this._storage, this._accounts);
 
   final Storage _storage;
@@ -57,6 +58,9 @@ class AppState extends ChangeNotifier {
   bool syncBusy = false;
   String? syncError;
   String? syncMessage;
+  Timer? _autoSyncDebounce;
+  Timer? _syncPeriodicTimer;
+  bool _lifecycleObserved = false;
 
   List<MediaItem> _library = [];
   Map<String, ProgressEntry> _progress = {};
@@ -75,10 +79,12 @@ class AppState extends ChangeNotifier {
       unawaited(refreshXtream());
       _maybeAutoSync();
     }
+    _startSyncRuntimeIfNeeded();
   }
 
   /// Reads the signed-in user's local data into memory.
   void _readLocalUserData() {
+    _stopSyncRuntime();
     onboarded = _storage.onboarded;
     // Normalize on load so old or hand-edited configs that include
     // "manifest.json" (or a trailing slash) still resolve correctly.
@@ -113,6 +119,7 @@ class AppState extends ChangeNotifier {
   }
 
   void _clearInMemoryUserData() {
+    _stopSyncRuntime();
     onboarded = false;
     addons = [];
     manifests.clear();
@@ -207,6 +214,7 @@ class AppState extends ChangeNotifier {
     onboarded = true;
     await _storage.setOnboarded(true);
     notifyListeners();
+    _markSyncDirty();
   }
 
   // ------------------------------------------------------------------ sources
@@ -295,6 +303,7 @@ class AppState extends ChangeNotifier {
     addonErrors.remove(install.baseUrl);
     await _storage.saveAddons(addons);
     notifyListeners();
+    _markSyncDirty();
     await _reloadCatalogs();
     return install.manifest;
   }
@@ -305,6 +314,7 @@ class AppState extends ChangeNotifier {
     addonErrors.remove(url);
     await _storage.saveAddons(addons);
     notifyListeners();
+    _markSyncDirty();
     await _reloadCatalogs();
   }
 
@@ -312,6 +322,7 @@ class AppState extends ChangeNotifier {
     addons = addons.map((a) => a.url == url ? a.copyWith(enabled: enabled) : a).toList();
     await _storage.saveAddons(addons);
     notifyListeners();
+    _markSyncDirty();
     await refreshSources();
   }
 
@@ -479,6 +490,7 @@ class AppState extends ChangeNotifier {
   Future<void> _saveLibrary() async {
     await _storage.saveLibrary(_library);
     notifyListeners();
+    _markSyncDirty();
   }
 
   // ----------------------------------------------------------------- progress
@@ -509,18 +521,23 @@ class AppState extends ChangeNotifier {
     );
     await _storage.saveProgress(_progress);
     notifyListeners();
+    // Progress changes every few seconds while playing: throttle harder so we
+    // don't sync on every tick (the periodic auto-sync still covers long sessions).
+    _markSyncDirty(slow: true);
   }
 
   Future<void> clearProgress(String key) async {
     _progress.remove(key);
     await _storage.saveProgress(_progress);
     notifyListeners();
+    _markSyncDirty();
   }
 
   Future<void> clearHistory() async {
     _progress.clear();
     await _storage.saveProgress(_progress);
     notifyListeners();
+    _markSyncDirty();
   }
 
   // ------------------------------------------------------------------ live tv
@@ -561,6 +578,7 @@ class AppState extends ChangeNotifier {
     _favoriteChannelIds = list;
     await _storage.saveChannelFavorites(list);
     notifyListeners();
+    _markSyncDirty();
   }
 
   Future<void> refreshPlaylists() async {
@@ -689,6 +707,7 @@ class AppState extends ChangeNotifier {
     playlistErrors.remove(url);
     await _storage.savePlaylists(playlists);
     notifyListeners();
+    _markSyncDirty();
     if (explicitEpg.isNotEmpty) unawaited(refreshEpg());
     return cfg;
   }
@@ -699,6 +718,7 @@ class AppState extends ChangeNotifier {
     playlistErrors.remove(url);
     await _storage.savePlaylists(playlists);
     notifyListeners();
+    _markSyncDirty();
     unawaited(refreshEpg());
   }
 
@@ -706,6 +726,7 @@ class AppState extends ChangeNotifier {
     playlists = playlists.map((p) => p.url == url ? p.copyWith(enabled: enabled) : p).toList();
     await _storage.savePlaylists(playlists);
     notifyListeners();
+    _markSyncDirty();
     await refreshPlaylists();
   }
 
@@ -778,6 +799,7 @@ class AppState extends ChangeNotifier {
     xtreamErrors.remove(candidate.key);
     await _storage.saveXtreamAccounts(xtreamAccounts);
     notifyListeners();
+    _markSyncDirty();
     unawaited(refreshEpg());
     return candidate;
   }
@@ -788,6 +810,7 @@ class AppState extends ChangeNotifier {
     xtreamErrors.remove(key);
     await _storage.saveXtreamAccounts(xtreamAccounts);
     notifyListeners();
+    _markSyncDirty();
     unawaited(refreshEpg());
   }
 
@@ -795,6 +818,7 @@ class AppState extends ChangeNotifier {
     xtreamAccounts = xtreamAccounts.map((a) => a.key == key ? a.copyWith(enabled: enabled) : a).toList();
     await _storage.saveXtreamAccounts(xtreamAccounts);
     notifyListeners();
+    _markSyncDirty();
     await refreshXtream();
   }
 
@@ -814,8 +838,57 @@ class AppState extends ChangeNotifier {
   void _maybeAutoSync() {
     final cfg = syncConfig;
     if (cfg != null && cfg.enabled && signedIn) {
+      _startSyncRuntimeIfNeeded();
       unawaited(syncNow(silent: true));
     }
+  }
+
+  /// Starts the automatic sync runtime: app lifecycle observer + periodic
+  /// pull/push timer while the app is open.
+  void _startSyncRuntimeIfNeeded() {
+    final cfg = syncConfig;
+    if (cfg == null || !cfg.enabled || !signedIn) return;
+    if (!_lifecycleObserved) {
+      WidgetsBinding.instance.addObserver(this);
+      _lifecycleObserved = true;
+    }
+    _syncPeriodicTimer ??= Timer.periodic(const Duration(seconds: 45), (_) {
+      if (syncEnabled && signedIn && !syncBusy) unawaited(syncNow(silent: true));
+    });
+  }
+
+  void _stopSyncRuntime() {
+    _autoSyncDebounce?.cancel();
+    _autoSyncDebounce = null;
+    _syncPeriodicTimer?.cancel();
+    _syncPeriodicTimer = null;
+  }
+
+  /// Called after every change to synced data. Debounces briefly and then
+  /// uploads automatically (no need to press "Sync now").
+  void _markSyncDirty({bool slow = false}) {
+    if (!signedIn || !syncEnabled) return;
+    _autoSyncDebounce?.cancel();
+    _autoSyncDebounce = Timer(Duration(seconds: slow ? 15 : 2), () {
+      if (syncEnabled && signedIn && !syncBusy) unawaited(syncNow(silent: true));
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && syncEnabled && signedIn && !syncBusy) {
+      unawaited(syncNow(silent: true));
+    }
+  }
+
+  @override
+  void dispose() {
+    _stopSyncRuntime();
+    if (_lifecycleObserved) {
+      WidgetsBinding.instance.removeObserver(this);
+      _lifecycleObserved = false;
+    }
+    super.dispose();
   }
 
   String _deviceLabel() => '${defaultTargetPlatform.name} device';
@@ -990,6 +1063,7 @@ class AppState extends ChangeNotifier {
         await _storage.saveSyncConfig(syncConfig!);
         syncMessage = 'Encrypted backup created in the cloud';
       }
+      _startSyncRuntimeIfNeeded();
     } on SyncCryptoException catch (e) {
       syncError = e.message;
       throw SyncException(e.message);
@@ -1108,6 +1182,7 @@ class AppState extends ChangeNotifier {
   /// Turns sync off on this device. The encrypted cloud copy is kept so other
   /// devices (or this device after re-entering the passphrase) can restore it.
   Future<void> disableSync() async {
+    _stopSyncRuntime();
     await _storage.clearSyncConfig();
     syncConfig = null;
     syncBusy = false;
@@ -1173,6 +1248,7 @@ class AppState extends ChangeNotifier {
     settings = settings.copyWith(homeSections: prefs);
     await _storage.saveSettings(settings);
     notifyListeners();
+    _markSyncDirty();
   }
 
   Future<void> setHomeSectionVisible(String id, bool visible) async {
@@ -1200,6 +1276,7 @@ class AppState extends ChangeNotifier {
     settings = settings.copyWith(showHeroSpotlight: true, posterScale: 1.0, homeSections: const []);
     await _storage.saveSettings(settings);
     notifyListeners();
+    _markSyncDirty();
   }
 
   // ----------------------------------------------------------------- settings
@@ -1208,12 +1285,14 @@ class AppState extends ChangeNotifier {
     settings = settings.copyWith(autoPickBestSource: value);
     await _storage.saveSettings(settings);
     notifyListeners();
+    _markSyncDirty();
   }
 
   Future<void> setFastStart(bool value) async {
     settings = settings.copyWith(fastStart: value);
     await _storage.saveSettings(settings);
     notifyListeners();
+    _markSyncDirty();
   }
 
   Future<void> setPreferredQuality(String value) async {
@@ -1221,23 +1300,27 @@ class AppState extends ChangeNotifier {
     settings = settings.copyWith(preferredQuality: value);
     await _storage.saveSettings(settings);
     notifyListeners();
+    _markSyncDirty();
   }
 
   Future<void> setAllowCamSources(bool value) async {
     settings = settings.copyWith(allowCamSources: value);
     await _storage.saveSettings(settings);
     notifyListeners();
+    _markSyncDirty();
   }
 
   Future<void> setShowHeroSpotlight(bool value) async {
     settings = settings.copyWith(showHeroSpotlight: value);
     await _storage.saveSettings(settings);
     notifyListeners();
+    _markSyncDirty();
   }
 
   Future<void> setPosterScale(double value) async {
     settings = settings.copyWith(posterScale: value.clamp(0.8, 1.25));
     await _storage.saveSettings(settings);
     notifyListeners();
+    _markSyncDirty();
   }
 }

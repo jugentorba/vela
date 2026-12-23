@@ -3,9 +3,11 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vela/data/account_store.dart';
 import 'package:vela/main.dart' as app;
+import 'package:vela/state/app_state.dart';
 
 /// End-to-end encrypted cloud sync test across two simulated devices.
 /// Requires:
@@ -59,7 +61,7 @@ const _syncedSettings = {
   'autoPickBestSource': true,
   'fastStart': false,
   'preferredQuality': '720p',
-  'allowCamSources': true,
+  'allowCamSources': false,
   'showHeroSpotlight': false,
   'posterScale': 1.15,
   'homeSections': [],
@@ -102,6 +104,17 @@ void main() {
     await _pumpUntil(tester, find.text('Sync now'), timeout: const Duration(seconds: 60));
     expect(find.text('Sync now'), findsOneWidget);
     expect(find.text('Turn off'), findsOneWidget);
+
+    // Change a synced setting. Nobody taps "Sync now": the app must push the
+    // new encrypted revision automatically (debounced, a couple of seconds).
+    final state = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
+    await state.setAllowCamSources(true);
+    await _pumpUntil(tester, find.text('Synced to the cloud'), timeout: const Duration(seconds: 20));
+    expect(find.text('Synced to the cloud'), findsWidgets);
+
+    // Stop this device's runtime timer before the next simulated device starts.
+    await state.disableSync();
+    await tester.pump(const Duration(milliseconds: 300));
   });
 
   testWidgets('device B: same email + passphrase restores encrypted data from cloud', (tester) async {
@@ -141,6 +154,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     await _pumpUntil(tester, find.text('Vela Test Films'), timeout: const Duration(seconds: 25));
     expect(find.text('The Quiet Orbit'), findsWidgets);
+
+    final stateB = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
+    await stateB.disableSync();
+    await tester.pump(const Duration(milliseconds: 300));
   });
 
   testWidgets('wrong passphrase is rejected without overwriting the cloud copy', (tester) async {

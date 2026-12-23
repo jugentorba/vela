@@ -72,9 +72,13 @@ Limits: body ≤ 4 MB, encrypted blob ≤ 3.5 MB.
    (replaces local sources/library/progress/settings/favourites on this device).
 3. No cloud copy → upload the local snapshot to create revision 1.
 
-Sync runs on app launch (when enabled), after turning sync on, and when you tap
-**Sync now** in Settings. Two devices changing data while offline at the same
-time resolve by last-write-wins (the later push wins); there is no per-item merge yet.
+The client syncs **automatically**: about 2 seconds after any change to synced data
+(15 seconds for watch-progress ticks), on app launch, when the app returns to the
+foreground, and every 45 seconds while the app is open. **Sync now** is only a manual
+override. There is no OS-level background sync while the app is fully closed; if the
+app is killed before a debounced push fires, the next launch pushes it. Two devices
+changing data at the same time resolve by last-write-wins (the later upload wins);
+there is no per-item merge yet.
 
 The local copy of the derived key is stored in the app's preferences on the
 device (not yet OS Keychain/Keystore). Turning sync off removes the key from
