@@ -69,8 +69,17 @@ Limits: body ≤ 4 MB, encrypted blob ≤ 3.5 MB.
 1. Remote revision unchanged since our last sync → if local snapshot differs from the
    last synced hash, upload a new encrypted snapshot (revision + 1); otherwise "Up to date".
 2. Remote revision newer than ours → download, decrypt and apply the cloud snapshot
-   (replaces local sources/library/progress/settings/favourites on this device).
+   (replaces local sources, profiles and each profile's library/progress/settings/
+   favourites on this device).
 3. No cloud copy → upload the local snapshot to create revision 1.
+
+The encrypted payload is JSON `{version: 2, data: {...}}`: shared sources (addons,
+M3U playlists, Xtream accounts, onboarding), the list of viewer profiles
+(`profiles`: id/name/createdAt) and `profilesData` keyed by profile id — each with
+its own `library`, `progress`, `settings` and `channelFavorites`. The active
+profile selection stays local to each device and is not synced. Legacy version 1
+single-profile snapshots are still accepted and applied to the default "Main"
+profile.
 
 The client syncs **automatically**: about 2 seconds after any change to synced data
 (15 seconds for watch-progress ticks), on app launch, when the app returns to the

@@ -5,6 +5,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/models.dart';
 
 /// Local-first persistence. Nothing here leaves the device.
+///
+/// Profile-scoped data (library, progress, settings, channel favourites) is
+/// stored under the legacy keys for the default profile ([Profile.defaultId])
+/// so existing single-profile users keep their data, and under
+/// `<key>.<profileId>` for any additional profile. Sources (addons, playlists,
+/// Xtream accounts) are account-level and shared by every profile.
 class Storage {
   static const _kAddons = 'vela.addons.v1';
   static const _kLibrary = 'vela.library.v1';
@@ -15,6 +21,10 @@ class Storage {
   static const _kChannelFavorites = 'vela.iptv.favorites.v1';
   static const _kXtreamAccounts = 'vela.xtream.v1';
   static const _kSyncConfig = 'vela.sync.v1';
+  static const _kProfiles = 'vela.profiles.v1';
+  static const _kActiveProfile = 'vela.profile.active.v1';
+
+  static const _profileScopedBases = [_kLibrary, _kProgress, _kSettings, _kChannelFavorites];
 
   final SharedPreferences _prefs;
 
@@ -22,11 +32,50 @@ class Storage {
 
   static Future<Storage> open() async => Storage(await SharedPreferences.getInstance());
 
-  // --- onboarding ---
+  static String _scoped(String base, String profileId) =>
+      profileId == Profile.defaultId || profileId.isEmpty ? base : '$base.$profileId';
+
+  // --- onboarding (account-level) ---
   bool get onboarded => _prefs.getBool(_kOnboarded) ?? false;
   Future<void> setOnboarded(bool value) => _prefs.setBool(_kOnboarded, value);
 
-  // --- addons ---
+  // --- profiles ---
+  List<Profile> loadProfiles() {
+    final raw = _prefs.getString(_kProfiles);
+    if (raw == null || raw.isEmpty) return [];
+    try {
+      final list = jsonDecode(raw) as List;
+      final seen = <String>{};
+      final out = <Profile>[];
+      for (final e in list) {
+        if (e is! Map) continue;
+        final p = Profile.fromJson(Map<String, dynamic>.from(e));
+        if (p.id.isEmpty || p.name.isEmpty || !seen.add(p.id)) continue;
+        out.add(p);
+      }
+      return out;
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> saveProfiles(List<Profile> profiles) =>
+      _prefs.setString(_kProfiles, jsonEncode(profiles.map((e) => e.toJson()).toList()));
+
+  String? loadActiveProfileId() {
+    final id = _prefs.getString(_kActiveProfile);
+    return (id == null || id.isEmpty) ? null : id;
+  }
+
+  Future<void> saveActiveProfileId(String id) => _prefs.setString(_kActiveProfile, id);
+
+  Future<void> removeProfileData(String profileId) async {
+    for (final base in _profileScopedBases) {
+      await _prefs.remove(_scoped(base, profileId));
+    }
+  }
+
+  // --- addons (account-level / shared by profiles) ---
   List<AddonConfig> loadAddons() {
     final raw = _prefs.getString(_kAddons);
     if (raw == null || raw.isEmpty) return [];
@@ -41,9 +90,9 @@ class Storage {
   Future<void> saveAddons(List<AddonConfig> addons) =>
       _prefs.setString(_kAddons, jsonEncode(addons.map((e) => e.toJson()).toList()));
 
-  // --- library ---
-  List<MediaItem> loadLibrary() {
-    final raw = _prefs.getString(_kLibrary);
+  // --- library (per profile) ---
+  List<MediaItem> loadLibrary({String profileId = Profile.defaultId}) {
+    final raw = _prefs.getString(_scoped(_kLibrary, profileId));
     if (raw == null || raw.isEmpty) return [];
     try {
       final list = jsonDecode(raw) as List;
@@ -57,12 +106,12 @@ class Storage {
     }
   }
 
-  Future<void> saveLibrary(List<MediaItem> items) =>
-      _prefs.setString(_kLibrary, jsonEncode(items.map((e) => e.toJson()).toList()));
+  Future<void> saveLibrary(List<MediaItem> items, {String profileId = Profile.defaultId}) =>
+      _prefs.setString(_scoped(_kLibrary, profileId), jsonEncode(items.map((e) => e.toJson()).toList()));
 
-  // --- progress ---
-  Map<String, ProgressEntry> loadProgress() {
-    final raw = _prefs.getString(_kProgress);
+  // --- progress (per profile) ---
+  Map<String, ProgressEntry> loadProgress({String profileId = Profile.defaultId}) {
+    final raw = _prefs.getString(_scoped(_kProgress, profileId));
     if (raw == null || raw.isEmpty) return {};
     try {
       final map = jsonDecode(raw) as Map;
@@ -79,12 +128,13 @@ class Storage {
     }
   }
 
-  Future<void> saveProgress(Map<String, ProgressEntry> entries) => _prefs.setString(
-      _kProgress, jsonEncode(entries.map((key, value) => MapEntry(key, value.toJson()))));
+  Future<void> saveProgress(Map<String, ProgressEntry> entries, {String profileId = Profile.defaultId}) => _prefs.setString(
+      _scoped(_kProgress, profileId),
+      jsonEncode(entries.map((key, value) => MapEntry(key, value.toJson()))));
 
-  // --- settings ---
-  AppSettings loadSettings() {
-    final raw = _prefs.getString(_kSettings);
+  // --- settings (per profile) ---
+  AppSettings loadSettings({String profileId = Profile.defaultId}) {
+    final raw = _prefs.getString(_scoped(_kSettings, profileId));
     if (raw == null || raw.isEmpty) return const AppSettings();
     try {
       return AppSettings.fromJson(Map<String, dynamic>.from(jsonDecode(raw) as Map));
@@ -93,10 +143,10 @@ class Storage {
     }
   }
 
-  Future<void> saveSettings(AppSettings settings) =>
-      _prefs.setString(_kSettings, jsonEncode(settings.toJson()));
+  Future<void> saveSettings(AppSettings settings, {String profileId = Profile.defaultId}) =>
+      _prefs.setString(_scoped(_kSettings, profileId), jsonEncode(settings.toJson()));
 
-  // --- M3U playlists / live TV ---
+  // --- M3U playlists / live TV (account-level) ---
   List<PlaylistConfig> loadPlaylists() {
     final raw = _prefs.getString(_kPlaylists);
     if (raw == null || raw.isEmpty) return [];
@@ -115,9 +165,11 @@ class Storage {
   Future<void> savePlaylists(List<PlaylistConfig> playlists) =>
       _prefs.setString(_kPlaylists, jsonEncode(playlists.map((e) => e.toJson()).toList()));
 
-  List<String> loadChannelFavorites() => _prefs.getStringList(_kChannelFavorites) ?? const [];
+  List<String> loadChannelFavorites({String profileId = Profile.defaultId}) =>
+      _prefs.getStringList(_scoped(_kChannelFavorites, profileId)) ?? const [];
 
-  Future<void> saveChannelFavorites(List<String> ids) => _prefs.setStringList(_kChannelFavorites, ids);
+  Future<void> saveChannelFavorites(List<String> ids, {String profileId = Profile.defaultId}) =>
+      _prefs.setStringList(_scoped(_kChannelFavorites, profileId), ids);
 
   List<XtreamAccount> loadXtreamAccounts() {
     final raw = _prefs.getString(_kXtreamAccounts);
@@ -156,17 +208,28 @@ class Storage {
 
   Future<void> clearSyncConfig() => _prefs.remove(_kSyncConfig);
 
-  /// Removes all on-device media/library/settings data (used when deleting the
-  /// local account). The account record itself is handled by AccountStore.
+  /// Removes all on-device media/library/settings/profile data (used when
+  /// deleting the local account). The account record itself is handled by
+  /// AccountStore.
   Future<void> clearUserData() async {
     await _prefs.remove(_kAddons);
-    await _prefs.remove(_kLibrary);
-    await _prefs.remove(_kProgress);
-    await _prefs.remove(_kSettings);
     await _prefs.remove(_kOnboarded);
     await _prefs.remove(_kPlaylists);
-    await _prefs.remove(_kChannelFavorites);
     await _prefs.remove(_kXtreamAccounts);
     await _prefs.remove(_kSyncConfig);
+    await _prefs.remove(_kProfiles);
+    await _prefs.remove(_kActiveProfile);
+    final stale = <String>[];
+    for (final key in _prefs.getKeys()) {
+      for (final base in _profileScopedBases) {
+        if (key == base || key.startsWith('$base.')) {
+          stale.add(key);
+          break;
+        }
+      }
+    }
+    for (final key in stale) {
+      await _prefs.remove(key);
+    }
   }
 }

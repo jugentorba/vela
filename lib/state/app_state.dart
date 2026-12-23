@@ -33,6 +33,17 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   LocalAccount? account;
   bool get signedIn => account != null;
+
+  /// Viewer profiles. The default profile keeps the legacy storage keys.
+  List<Profile> profiles = [];
+  String activeProfileId = Profile.defaultId;
+  Profile get activeProfile {
+    for (final p in profiles) {
+      if (p.id == activeProfileId) return p;
+    }
+    return profiles.isNotEmpty ? profiles.first : const Profile(id: Profile.defaultId, name: 'Main', createdAt: 0);
+  }
+  bool get hasMultipleProfiles => profiles.length > 1;
   bool get hasLocalAccount => _accounts.hasAccount;
   String? get knownAccountEmail => _accounts.knownEmail;
 
@@ -96,12 +107,21 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
         return cfg;
       }
     }).toList();
-    _library = _storage.loadLibrary();
-    _progress = _storage.loadProgress();
-    settings = _storage.loadSettings();
+    // Profiles: default to a single "Main" profile stored under the legacy
+    // keys so existing data and single-profile devices keep working.
+    profiles = _storage.loadProfiles();
+    if (profiles.isEmpty) {
+      profiles = [const Profile(id: Profile.defaultId, name: 'Main', createdAt: 0)];
+      unawaited(_storage.saveProfiles(profiles));
+    }
+    final savedProfileId = _storage.loadActiveProfileId();
+    activeProfileId = profiles.any((p) => p.id == savedProfileId) ? savedProfileId! : profiles.first.id;
+    _library = _storage.loadLibrary(profileId: activeProfileId);
+    _progress = _storage.loadProgress(profileId: activeProfileId);
+    settings = _storage.loadSettings(profileId: activeProfileId);
     VelaColors.applyAccent(settings.accent);
     playlists = _storage.loadPlaylists();
-    _favoriteChannelIds = [..._storage.loadChannelFavorites()];
+    _favoriteChannelIds = [..._storage.loadChannelFavorites(profileId: activeProfileId)];
     _playlistChannels.clear();
     playlistErrors.clear();
     epg = EpgData.empty;
@@ -123,6 +143,8 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   void _clearInMemoryUserData() {
     _stopSyncRuntime();
     onboarded = false;
+    profiles = [];
+    activeProfileId = Profile.defaultId;
     addons = [];
     manifests.clear();
     addonErrors.clear();
@@ -211,6 +233,80 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> updateDisplayName(String name) async {
     account = await _accounts.updateName(name);
     notifyListeners();
+  }
+
+  // ---------------------------------------------------------------- profiles
+
+  void _loadActiveProfileData() {
+    _library = _storage.loadLibrary(profileId: activeProfileId);
+    _progress = _storage.loadProgress(profileId: activeProfileId);
+    settings = _storage.loadSettings(profileId: activeProfileId);
+    VelaColors.applyAccent(settings.accent);
+    _favoriteChannelIds = [..._storage.loadChannelFavorites(profileId: activeProfileId)];
+  }
+
+  void _ensureProfiles() {
+    if (profiles.isEmpty) {
+      profiles = [const Profile(id: Profile.defaultId, name: 'Main', createdAt: 0)];
+    }
+    if (!profiles.any((p) => p.id == activeProfileId)) {
+      activeProfileId = profiles.first.id;
+    }
+  }
+
+  /// Switches the active viewer profile and reloads its library, progress,
+  /// channel favourites and settings. Sources stay shared across profiles.
+  Future<void> switchProfile(String id) async {
+    if (id == activeProfileId || !profiles.any((p) => p.id == id)) return;
+    activeProfileId = id;
+    await _storage.saveActiveProfileId(id);
+    _loadActiveProfileData();
+    notifyListeners();
+  }
+
+  /// Creates a new empty profile and makes it active. Returns null if the
+  /// name is blank.
+  Future<Profile?> addProfile(String rawName) async {
+    final name = rawName.trim();
+    if (name.isEmpty) return null;
+    _ensureProfiles();
+    var id = 'p${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}';
+    while (profiles.any((p) => p.id == id)) {
+      id = '${id}x';
+    }
+    final profile = Profile(id: id, name: name, createdAt: DateTime.now().millisecondsSinceEpoch);
+    profiles = [...profiles, profile];
+    await _storage.saveProfiles(profiles);
+    activeProfileId = id;
+    await _storage.saveActiveProfileId(id);
+    // A brand new profile starts with defaults; its storage keys are empty.
+    _loadActiveProfileData();
+    notifyListeners();
+    _markSyncDirty();
+    return profile;
+  }
+
+  Future<void> renameProfile(String id, String rawName) async {
+    final name = rawName.trim();
+    if (name.isEmpty || !profiles.any((p) => p.id == id)) return;
+    profiles = profiles.map((p) => p.id == id ? p.copyWith(name: name) : p).toList();
+    await _storage.saveProfiles(profiles);
+    notifyListeners();
+    _markSyncDirty();
+  }
+
+  Future<void> deleteProfile(String id) async {
+    if (profiles.length <= 1 || !profiles.any((p) => p.id == id)) return;
+    profiles = profiles.where((p) => p.id != id).toList();
+    await _storage.saveProfiles(profiles);
+    await _storage.removeProfileData(id);
+    if (activeProfileId == id) {
+      activeProfileId = profiles.first.id;
+      await _storage.saveActiveProfileId(activeProfileId);
+      _loadActiveProfileData();
+    }
+    notifyListeners();
+    _markSyncDirty();
   }
 
   Future<void> completeOnboarding() async {
@@ -491,7 +587,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> _saveLibrary() async {
-    await _storage.saveLibrary(_library);
+    await _storage.saveLibrary(_library, profileId: activeProfileId);
     notifyListeners();
     _markSyncDirty();
   }
@@ -522,7 +618,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       durationMs: durationMs,
       updatedAt: DateTime.now().millisecondsSinceEpoch,
     );
-    await _storage.saveProgress(_progress);
+    await _storage.saveProgress(_progress, profileId: activeProfileId);
     notifyListeners();
     // Progress changes every few seconds while playing: throttle harder so we
     // don't sync on every tick (the periodic auto-sync still covers long sessions).
@@ -531,14 +627,14 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> clearProgress(String key) async {
     _progress.remove(key);
-    await _storage.saveProgress(_progress);
+    await _storage.saveProgress(_progress, profileId: activeProfileId);
     notifyListeners();
     _markSyncDirty();
   }
 
   Future<void> clearHistory() async {
     _progress.clear();
-    await _storage.saveProgress(_progress);
+    await _storage.saveProgress(_progress, profileId: activeProfileId);
     notifyListeners();
     _markSyncDirty();
   }
@@ -579,7 +675,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     final list = [..._favoriteChannelIds];
     if (!list.remove(id)) list.add(id);
     _favoriteChannelIds = list;
-    await _storage.saveChannelFavorites(list);
+    await _storage.saveChannelFavorites(list, profileId: activeProfileId);
     notifyListeners();
     _markSyncDirty();
   }
@@ -898,20 +994,40 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   String _hashSyncPayload(String payload) => crypto.sha256.convert(utf8.encode(payload)).toString();
 
-  /// Deterministic JSON snapshot of everything that syncs (no sync config/key,
-  /// no local account password hash).
+  /// Deterministic JSON snapshot of everything that syncs (version 2:
+  /// shared sources + every profile with its own library, progress,
+  /// channel favourites and settings). Sync config/key and the local account
+  /// password hash never leave the device; the active profile selection is
+  /// per-device and not synced.
+  Map<String, dynamic> _profileDataFor(String profileId) {
+    final isActive = profileId == activeProfileId;
+    final lib = isActive ? _library : _storage.loadLibrary(profileId: profileId);
+    final prog = isActive ? _progress : _storage.loadProgress(profileId: profileId);
+    final sett = isActive ? settings : _storage.loadSettings(profileId: profileId);
+    final favs = isActive ? _favoriteChannelIds : _storage.loadChannelFavorites(profileId: profileId);
+    return {
+      'library': lib.map((e) => e.toJson()).toList(),
+      'progress': prog.map((key, value) => MapEntry(key, value.toJson())),
+      'settings': sett.toJson(),
+      'channelFavorites': favs,
+    };
+  }
+
   String _encodeSyncPayload() {
+    final profileList = profiles.isEmpty
+        ? [const Profile(id: Profile.defaultId, name: 'Main', createdAt: 0)]
+        : profiles;
     final data = <String, dynamic>{
-      'version': 1,
+      'version': 2,
       'data': {
         'addons': addons.map((a) => a.toJson()).toList(),
         'playlists': playlists.map((p) => p.toJson()).toList(),
         'xtreamAccounts': xtreamAccounts.map((a) => a.toJson()).toList(),
-        'library': _library.map((e) => e.toJson()).toList(),
-        'progress': _progress.map((key, value) => MapEntry(key, value.toJson())),
-        'settings': settings.toJson(),
-        'channelFavorites': _favoriteChannelIds,
         'onboarded': true,
+        'profiles': profileList.map((p) => {'id': p.id, 'name': p.name, 'createdAt': p.createdAt}).toList(),
+        'profilesData': {
+          for (final p in profileList) p.id: _profileDataFor(p.id),
+        },
       },
     };
     return jsonEncode(data);
@@ -932,7 +1048,47 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     xtreamLoading = false;
   }
 
+  List<MediaItem> _parseLibraryData(dynamic raw) {
+    final out = <MediaItem>[];
+    if (raw is! List) return out;
+    for (final item in raw) {
+      if (item is! Map) continue;
+      final media = MediaItem.fromJson(Map<String, dynamic>.from(item));
+      if (media.id.isNotEmpty) out.add(media);
+    }
+    return out;
+  }
+
+  Map<String, ProgressEntry> _parseProgressData(dynamic raw) {
+    final out = <String, ProgressEntry>{};
+    if (raw is! Map) return out;
+    raw.forEach((key, value) {
+      if (value is Map) {
+        final entry = ProgressEntry.fromJson(Map<String, dynamic>.from(value));
+        if (entry.item.id.isNotEmpty) out[key.toString()] = entry;
+      }
+    });
+    return out;
+  }
+
+  List<String> _parseFavoritesData(dynamic raw) {
+    if (raw is! List) return [];
+    return [for (final f in raw) f.toString()];
+  }
+
+  AppSettings _parseSettingsData(dynamic raw) =>
+      raw is Map ? AppSettings.fromJson(Map<String, dynamic>.from(raw)) : const AppSettings();
+
+  Future<void> _persistProfileData(String profileId, Map<String, dynamic> data) async {
+    await _storage.saveLibrary(_parseLibraryData(data['library']), profileId: profileId);
+    await _storage.saveProgress(_parseProgressData(data['progress']), profileId: profileId);
+    await _storage.saveSettings(_parseSettingsData(data['settings']), profileId: profileId);
+    await _storage.saveChannelFavorites(_parseFavoritesData(data['channelFavorites']), profileId: profileId);
+  }
+
   /// Replaces the local data with a snapshot decrypted from the sync server.
+  /// Accepts both version 2 (profiles) and legacy version 1 (single profile)
+  /// snapshots.
   Future<void> _applySyncData(Map<String, dynamic> root) async {
     final rawData = root['data'];
     if (rawData is! Map) throw const SyncException('Cloud data is not in a Vela sync format.');
@@ -962,46 +1118,78 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       final acct = XtreamAccount.fromJson(Map<String, dynamic>.from(item));
       if (acct.server.trim().isNotEmpty && acct.username.trim().isNotEmpty) newXtream.add(acct);
     }
-    final newLibrary = <MediaItem>[];
-    for (final item in (data['library'] as List? ?? const [])) {
-      if (item is! Map) continue;
-      final media = MediaItem.fromJson(Map<String, dynamic>.from(item));
-      if (media.id.isNotEmpty) newLibrary.add(media);
-    }
-    final newProgress = <String, ProgressEntry>{};
-    if (data['progress'] is Map) {
-      (data['progress'] as Map).forEach((key, value) {
-        if (value is Map) {
-          final entry = ProgressEntry.fromJson(Map<String, dynamic>.from(value));
-          if (entry.item.id.isNotEmpty) newProgress[key.toString()] = entry;
-        }
-      });
-    }
-    final newSettings = data['settings'] is Map
-        ? AppSettings.fromJson(Map<String, dynamic>.from(data['settings'] as Map))
-        : const AppSettings();
-    final newFavorites = <String>[
-      for (final f in (data['channelFavorites'] as List? ?? const [])) f.toString(),
-    ];
 
     addons = newAddons;
     playlists = newPlaylists;
     xtreamAccounts = newXtream;
-    _library = newLibrary;
-    _progress = newProgress;
-    settings = newSettings;
-    _favoriteChannelIds = newFavorites;
+    await _storage.saveAddons(addons);
+    await _storage.savePlaylists(playlists);
+    await _storage.saveXtreamAccounts(xtreamAccounts);
+
+    final rawProfiles = data['profiles'];
+    if ((root['version'] as num?)?.toInt() == 2 && rawProfiles is List) {
+      // Multi-profile snapshot.
+      final parsed = <Profile>[];
+      final seen = <String>{};
+      for (final item in rawProfiles) {
+        if (item is! Map) continue;
+        final p = Profile.fromJson(Map<String, dynamic>.from(item));
+        if (p.id.isEmpty || p.name.isEmpty || !seen.add(p.id)) continue;
+        parsed.add(p);
+      }
+      if (parsed.isNotEmpty) {
+        final profilesData = data['profilesData'] is Map ? Map<String, dynamic>.from(data['profilesData'] as Map) : const <String, dynamic>{};
+        // Drop data for profiles that no longer exist in the cloud snapshot.
+        for (final old in profiles) {
+          if (!seen.contains(old.id)) await _storage.removeProfileData(old.id);
+        }
+        for (final p in parsed) {
+          final pd = profilesData[p.id] is Map ? Map<String, dynamic>.from(profilesData[p.id] as Map) : const <String, dynamic>{};
+          await _persistProfileData(p.id, pd);
+        }
+        profiles = parsed;
+        if (!profiles.any((p) => p.id == activeProfileId)) {
+          activeProfileId = profiles.first.id;
+        }
+        await _storage.saveProfiles(profiles);
+        await _storage.saveActiveProfileId(activeProfileId);
+        _loadActiveProfileData();
+        onboarded = true;
+        await _storage.setOnboarded(true);
+        _clearLiveCaches();
+        notifyListeners();
+
+        unawaited(refreshSources());
+        unawaited(refreshPlaylists());
+        unawaited(refreshXtream());
+        return;
+      }
+    }
+
+    // Legacy version 1 single-profile snapshot: store it on the default profile.
+    for (final old in profiles) {
+      if (old.id != Profile.defaultId) await _storage.removeProfileData(old.id);
+    }
+    profiles = [const Profile(id: Profile.defaultId, name: 'Main', createdAt: 0)];
+    activeProfileId = Profile.defaultId;
+    await _storage.saveProfiles(profiles);
+    await _storage.saveActiveProfileId(activeProfileId);
+
+    addons = newAddons;
+    playlists = newPlaylists;
+    xtreamAccounts = newXtream;
+    _library = _parseLibraryData(data['library']);
+    _progress = _parseProgressData(data['progress']);
+    settings = _parseSettingsData(data['settings']);
+    _favoriteChannelIds = _parseFavoritesData(data['channelFavorites']);
     onboarded = true;
     VelaColors.applyAccent(settings.accent);
     _clearLiveCaches();
 
-    await _storage.saveAddons(addons);
-    await _storage.savePlaylists(playlists);
-    await _storage.saveXtreamAccounts(xtreamAccounts);
-    await _storage.saveLibrary(_library);
-    await _storage.saveProgress(_progress);
-    await _storage.saveSettings(settings);
-    await _storage.saveChannelFavorites(_favoriteChannelIds);
+    await _storage.saveLibrary(_library, profileId: activeProfileId);
+    await _storage.saveProgress(_progress, profileId: activeProfileId);
+    await _storage.saveSettings(settings, profileId: activeProfileId);
+    await _storage.saveChannelFavorites(_favoriteChannelIds, profileId: activeProfileId);
     await _storage.setOnboarded(true);
     notifyListeners();
 
@@ -1250,7 +1438,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> _saveHomeLayout(List<HomeSectionPref> prefs) async {
     settings = settings.copyWith(homeSections: prefs);
-    await _storage.saveSettings(settings);
+    await _storage.saveSettings(settings, profileId: activeProfileId);
     notifyListeners();
     _markSyncDirty();
   }
@@ -1278,7 +1466,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> resetHomeCustomization() async {
     settings = settings.copyWith(showHeroSpotlight: true, posterScale: 1.0, homeSections: const []);
-    await _storage.saveSettings(settings);
+    await _storage.saveSettings(settings, profileId: activeProfileId);
     notifyListeners();
     _markSyncDirty();
   }
@@ -1287,14 +1475,14 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> setAutoPick(bool value) async {
     settings = settings.copyWith(autoPickBestSource: value);
-    await _storage.saveSettings(settings);
+    await _storage.saveSettings(settings, profileId: activeProfileId);
     notifyListeners();
     _markSyncDirty();
   }
 
   Future<void> setFastStart(bool value) async {
     settings = settings.copyWith(fastStart: value);
-    await _storage.saveSettings(settings);
+    await _storage.saveSettings(settings, profileId: activeProfileId);
     notifyListeners();
     _markSyncDirty();
   }
@@ -1302,21 +1490,21 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> setPreferredQuality(String value) async {
     if (!const ['best', '1080p', '720p'].contains(value)) return;
     settings = settings.copyWith(preferredQuality: value);
-    await _storage.saveSettings(settings);
+    await _storage.saveSettings(settings, profileId: activeProfileId);
     notifyListeners();
     _markSyncDirty();
   }
 
   Future<void> setAllowCamSources(bool value) async {
     settings = settings.copyWith(allowCamSources: value);
-    await _storage.saveSettings(settings);
+    await _storage.saveSettings(settings, profileId: activeProfileId);
     notifyListeners();
     _markSyncDirty();
   }
 
   Future<void> setAutoplayNext(bool value) async {
     settings = settings.copyWith(autoplayNext: value);
-    await _storage.saveSettings(settings);
+    await _storage.saveSettings(settings, profileId: activeProfileId);
     notifyListeners();
     _markSyncDirty();
   }
@@ -1325,21 +1513,21 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     final valid = kAccentPresets.any((a) => a.id == id) ? id : 'ember';
     settings = settings.copyWith(accent: valid);
     VelaColors.applyAccent(valid);
-    await _storage.saveSettings(settings);
+    await _storage.saveSettings(settings, profileId: activeProfileId);
     notifyListeners();
     _markSyncDirty();
   }
 
   Future<void> setShowHeroSpotlight(bool value) async {
     settings = settings.copyWith(showHeroSpotlight: value);
-    await _storage.saveSettings(settings);
+    await _storage.saveSettings(settings, profileId: activeProfileId);
     notifyListeners();
     _markSyncDirty();
   }
 
   Future<void> setPosterScale(double value) async {
     settings = settings.copyWith(posterScale: value.clamp(0.8, 1.25));
-    await _storage.saveSettings(settings);
+    await _storage.saveSettings(settings, profileId: activeProfileId);
     notifyListeners();
     _markSyncDirty();
   }

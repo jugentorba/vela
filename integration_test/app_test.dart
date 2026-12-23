@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vela/data/account_store.dart';
 import 'package:vela/main.dart' as app;
+import 'package:vela/models/models.dart';
 import 'package:vela/state/app_state.dart';
 import 'package:vela/theme.dart';
 import 'package:vela/widgets/common.dart';
@@ -306,5 +307,71 @@ void main() {
     final persisted = jsonDecode(prefs.getString('vela.settings.v1')!) as Map<String, dynamic>;
     expect(persisted['accent'], 'ocean');
     expect(persisted['accent'], state.settings.accent);
+  });
+
+  testWidgets('profiles: add profile via avatar, isolated data/settings, switch back', (tester) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    final accounts = AccountStore(prefs, iterations: 25);
+    await accounts.createAccount(email: 'profiles-tester@example.com', name: 'Avery', password: 'password123');
+    await prefs.setBool('vela.onboarded.v1', true);
+
+    app.main();
+    await tester.pump();
+    await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 25));
+
+    final state = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
+    expect(state.profiles.map((p) => p.name).toList(), ['Main']);
+    expect(state.activeProfileId, Profile.defaultId);
+
+    // Main profile customization lands in the legacy settings key.
+    await state.setAccent('ocean');
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(prefs.getString('vela.settings.v1'), contains('"accent":"ocean"'));
+
+    // Avatar opens Profiles; add a new profile → it becomes active.
+    await tester.tap(find.byKey(const Key('home-avatar')).first);
+    await _pumpUntil(tester, find.text('New profile'), timeout: const Duration(seconds: 10));
+    await tester.tap(find.text('New profile'));
+    await _pumpUntil(tester, find.byKey(const Key('profile-name-input')), timeout: const Duration(seconds: 10));
+    await tester.enterText(find.byKey(const Key('profile-name-input')), 'Kids');
+    await tester.tap(find.byKey(const Key('profile-name-save')));
+    await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 15));
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(state.profiles.map((p) => p.name).toList(), ['Main', 'Kids']);
+    final kids = state.activeProfile;
+    expect(kids.name, 'Kids');
+    expect(kids.id, isNot(Profile.defaultId));
+    expect(VelaColors.activeAccent.id, 'ember');
+    expect(state.library, isEmpty);
+    // Avatar shows the active profile's initial.
+    expect(find.descendant(of: find.byKey(const Key('home-avatar')).first, matching: find.text('K')), findsOneWidget);
+
+    // Kids gets its own accent, playback setting and library.
+    await state.setAccent('violet');
+    await state.setAutoplayNext(false);
+    await state.addToLibrary(const MediaItem(id: 'kids-pick', type: 'movie', name: 'Kids Pick'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(VelaColors.activeAccent.id, 'violet');
+    expect(prefs.getString('vela.settings.v1.${kids.id}'), contains('"accent":"violet"'));
+    expect(prefs.getString('vela.settings.v1.${kids.id}'), contains('"autoplayNext":false'));
+    expect(prefs.getString('vela.library.v1.${kids.id}'), contains('Kids Pick'));
+    expect(prefs.getString('vela.library.v1'), isNull);
+    expect(prefs.getString('vela.settings.v1'), contains('"accent":"ocean"'));
+
+    // Switch back to Main through the avatar → Profiles, tapping the tile.
+    await tester.tap(find.byKey(const Key('home-avatar')).first);
+    await _pumpUntil(tester, find.text('Main'), timeout: const Duration(seconds: 10));
+    await tester.tap(find.text('Main'));
+    await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 15));
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(state.activeProfileId, Profile.defaultId);
+    expect(VelaColors.activeAccent.id, 'ocean');
+    expect(state.settings.accent, 'ocean');
+    expect(state.settings.autoplayNext, isTrue);
+    expect(state.library, isEmpty);
+    expect(find.descendant(of: find.byKey(const Key('home-avatar')).first, matching: find.text('M')), findsOneWidget);
   });
 }

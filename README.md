@@ -2,20 +2,20 @@
 
 A neutral, empty-by-default media hub. Vela ships with no content, no addons, no channels, and no credentials. The user creates an account first, then adds their own sources — starting with Stremio-compatible addon manifest links — and Vela turns them into one library with fast, automatic playback.
 
-> **Status:** M8 (1.7.0). Verified on the Android emulator and the iOS Simulator on this Mac — 45 unit tests plus 8 automated integration tests (5 app flows incl. accent colors & Up next / autoplay-next + 3 encrypted-sync flows across two simulated devices) pass on both. Physical iPhone install is next. $0 spent on development.
+> **Status:** M9 (1.8.0). Verified on the Android emulator and the iOS Simulator on this Mac — 49 unit tests plus 9 automated integration tests (6 app flows incl. profiles, accent colors & Up next / autoplay-next + 3 encrypted-sync flows across two simulated devices) pass on both. Physical iPhone install is next. $0 spent on development.
 > Working title and contact details are placeholders; do a trademark check and legal review before publishing.
 
 ## Download (GitHub Releases)
 
 Builds are attached to GitHub Releases: https://github.com/jugentorba/vela/releases
 
-- **Android:** `Vela-1.7.0-m8-android.apk` — release build (dev-signed with the Flutter debug keystore, for sideloading/testing; not a Play Store upload). Enable "Install unknown apps" on the phone and open the APK.
-- **iOS:** `Vela-1.7.0-m8-ios-unsigned.ipa` — **unsigned** release build for sideloading/re-signing with your own signing tool/certificate (for example Sideloadly, AltStore, ESign or a signing service). It will not install on a stock iPhone as-is.
-- `SHA256SUMS-m8.txt` — checksums for both files.
+- **Android:** `Vela-1.8.0-m9-android.apk` — release build (dev-signed with the Flutter debug keystore, for sideloading/testing; not a Play Store upload). Enable "Install unknown apps" on the phone and open the APK.
+- **iOS:** `Vela-1.8.0-m9-ios-unsigned.ipa` — **unsigned** release build for sideloading/re-signing with your own signing tool/certificate (for example Sideloadly, AltStore, ESign or a signing service). It will not install on a stock iPhone as-is.
+- `SHA256SUMS-m9.txt` — checksums for both files.
 
 The app ships empty by design — after installing, create an account, then add your own addon manifest URL, M3U playlist link, or Xtream-compatible account on the onboarding screen.
 
-## What works in M8
+## What works in M9
 
 ### Account first
 
@@ -23,7 +23,16 @@ The app ships empty by design — after installing, create an account, then add 
 - **Stays signed in** — you do NOT re-enter the password each time you open the app. The session is remembered on the device, so closing and reopening Vela goes straight to Home. The "Welcome back" sign-in screen appears only after you explicitly **Sign out** (Settings → Account) or delete the account.
 - **Local-first prototype account** — stored on this device only; the password is stored only as a salted PBKDF2-HMAC-SHA256 hash (20,000 iterations). There is no server yet; encrypted cloud sync is a later milestone. This is not server authentication.
 - **Settings → Account** — profile card, Edit display name, Sign out, Delete account & local data (confirmation dialog; clears account, sources, library, history, progress, settings and onboarding).
-- **Home avatar** shows the account's initial on an accent-colored gradient circle.
+- **Home avatar** shows the active profile's initial on an accent-colored gradient circle; tapping it opens **Profiles** (switch, add, rename, delete).
+
+### Profiles
+
+- **Who's watching:** multiple viewer profiles on one account. The default **Main** profile keeps the existing on-device data (legacy storage keys); every additional profile starts empty with default settings.
+- **Separate per profile:** library, watch progress / Continue Watching / History, channel favourites, and all settings (Home layout, hero, poster size, playback preferences, autoplay next, accent color).
+- **Shared across profiles:** sources — addons, M3U playlists and Xtream accounts (and their EPG).
+- **Tap the Home avatar** (or **Settings → Customization → Profiles**) to open the Profiles screen: tap another profile to switch to it immediately, add a **New profile** (name dialog, max 24 chars), rename (pencil) or delete (trash). Deleting asks for confirmation and removes that profile's library, progress, favourites and settings from the device and cloud sync; the last remaining profile cannot be deleted.
+- **Persistent:** the active profile and each profile's data are stored locally; the last active profile is restored on launch.
+- **Synced:** every profile and its data is included in the encrypted cloud snapshot (payload version 2). The active-profile selection is per-device and not synced. Legacy version 1 single-profile snapshots still apply to **Main**.
 
 ### Sources and browsing
 
@@ -61,7 +70,7 @@ The app ships empty by design — after installing, create an account, then add 
 
 - **Settings → Sync**: Turn on encrypted sync, then see **Auto-sync on** status, last-synced time, server host (and any error), plus **Sync now** (manual override) and **Turn off** (removes the local sync key; encrypted cloud copy stays for reconnecting later).
 - **Setup**: enter the sync server URL + a sync passphrase (≥ 8 characters). Email + passphrase derive a 256-bit AES key with PBKDF2-HMAC-SHA256 (60,000 iterations in this prototype) and an HMAC-SHA256 auth token. The passphrase and derived key never leave the device.
-- **What syncs** (inside one AES-256-GCM encrypted JSON snapshot): addon manifest URLs, M3U playlist configs (incl. EPG links), Xtream accounts, library, watch progress, channel favourites, all settings/customization and onboarding state. Sync config/key and the local account password hash are never included.
+- **What syncs** (inside one AES-256-GCM encrypted JSON snapshot, payload version 2): addon manifest URLs, M3U playlist configs (incl. EPG links), Xtream accounts, every viewer profile and each profile's library, watch progress, channel favourites and settings/customization, plus onboarding state. Sync config/key, the active-profile choice and the local account password hash are never included.
 - **Server sees only**: an opaque 64-hex account id (SHA-256 of lowercased email), an auth-token hash (proves knowledge of the passphrase without revealing it), and the ciphertext blob + revision counter. No plaintext fields are uploaded.
 - **Device linking**: if the account already has cloud data, enabling sync on a new device (same email + passphrase) **restores that snapshot** and replaces local data; otherwise the current local data becomes the first encrypted backup.
 - **Fully automatic sync (no need to press Sync now):**
@@ -186,7 +195,7 @@ On first launch: **Create your account** → onboarding → **Add your first sou
 
 ```bash
 flutter analyze     # clean
-flutter test        # 45 unit tests: addon manifest parsing, URL normalization, stream ranking + preference filters, subtitles, M3U parser + EPG header, XMLTV parser/timezones/guide lookups, Xtream URL/API/stream builders, sync key derivation + AES-GCM encryption/tamper/wrong-key, sync client (pull/push/delete/401/404), account hashing/sign-in, settings round-trip incl. autoplayNext defaults and accent color validation
+flutter test        # 49 unit tests: addon manifest parsing, URL normalization, stream ranking + preference filters, subtitles, M3U parser + EPG header, XMLTV parser/timezones/guide lookups, Xtream URL/API/stream builders, sync key derivation + AES-GCM encryption/tamper/wrong-key, sync client (pull/push/delete/401/404), account hashing/sign-in, settings round-trip incl. autoplayNext defaults and accent color validation, profile model/storage isolation + AppState profile add/switch/rename/delete
 ```
 
 ### 4. iOS Simulator build
@@ -202,13 +211,14 @@ xcrun simctl launch booted app.vela.vela
 
 ### 5. End-to-end integration tests
 
-Requires the test addon server running. Five app-flow integration tests run:
+Requires the test addon server running. Six app-flow integration tests run:
 
 1. **First-run addon flow** (cleared preferences): Create account (login gate before onboarding) → onboarding → add addon with rights confirmation → Home catalogs → movie detail → Play (auto-pick + fast-start) → player initialized → Subtitles → English SRT loaded.
 2. **Live TV + EPG flow**: seeded signed-in account → Live TV tab → Add M3U playlist (`/playlist.m3u` on the test server) with rights confirmation → 6 channels load with groups → EPG auto-detected from the playlist header → `Now · …` / `Next · …` appear → favourite a channel and verify the Favourites filter → open the **TV guide** timeline and verify it renders → back to channel list → play a channel → HLS stream initializes in the live player (`LIVE` strip present).
 3. **Xtream flow**: signed-in account → Live TV → Add Xtream account (`http://<server>`, username `demo`, password `secret` on the dev test server) with rights confirmation → verification + 6 channels load (`6 channels · 1 account`) → EPG arrives via `xmltv.php` (`Now · …` / `Next · …`) → play a channel → stream initializes via the Xtream `/live/...m3u8` URL (`LIVE` strip present).
 4. **Autoplay-next flow**: seeded addon → Search "Vela Test Show" → series detail waits for episodes → Play episode 1 (4s test clip) → **UP NEXT** card appears with S01E02 and a countdown → with no taps, the player switches itself to episode 2 (S01E02 title replaces the card).
 5. **Accent color flow**: signed-in account → bottom nav Settings → scroll to Customization → Accent color → pick **Ocean** → the active accent becomes Ocean app-wide, the in-memory setting is `ocean`, and the persisted settings JSON contains `"accent":"ocean"`.
+6. **Profiles flow**: signed-in account → set Main accent Ocean (legacy settings key) → tap Home avatar → Profiles → New profile "Kids" → becomes active with defaults (ember) and avatar initial K → set Kids accent Violet, autoplay off and add a library item (written under `vela.*.<profileId>` keys while Main's legacy keys are untouched) → avatar → Profiles → tap **Main** → Main's Ocean accent, default autoplay and empty library are back.
 
 ```bash
 # iOS Simulator
@@ -220,9 +230,9 @@ flutter test integration_test/app_test.dart -d emulator-5554 \
   --dart-define=VELA_TEST_ADDON=http://10.0.2.2:8899
 ```
 
-Last run: **All tests passed (5/5)** on both (iOS Simulator ~41s incl. build/startup, Android emulator ~60s).
+Last run: **All tests passed (6/6)** on both (iOS Simulator ~42s incl. build/startup, Android emulator ~75s).
 
-Encrypted sync integration tests (separate file, 3 tests: device A enables sync & uploads then changes a setting which is auto-pushed without pressing Sync now; device B with fresh prefs + same email/passphrase restores data/settings and addon catalogs; wrong passphrase is rejected). Start a fresh sync server first:
+Encrypted sync integration tests (separate file, 3 tests: device A enables sync, auto-pushes a changed setting without pressing Sync now, then adds a second profile "Kids" with violet accent which is also auto-pushed; device B with fresh prefs + same email/passphrase restores Main's data/settings, both profiles and Kids' own settings, with sources shared; wrong passphrase is rejected). Start a fresh sync server first:
 
 ```bash
 rm -f /tmp/vela-sync-test.json
@@ -238,7 +248,7 @@ flutter test integration_test/sync_test.dart -d emulator-5554 \
   --dart-define=VELA_SYNC_SERVER=http://10.0.2.2:8787
 ```
 
-Last run: **All tests passed (3/3)** on both (Android emulator ~23s, iOS Simulator ~14s).
+Last run: **All tests passed (3/3)** on both (Android emulator ~25s, iOS Simulator ~20s incl. build/startup). Restart the dev sync server with a fresh `/tmp/vela-sync-test.json` between platform runs so device A always starts with no cloud copy.
 
 > Note: `flutter test integration_test` installs a test-entrypoint APK/Runner. Rebuild/reinstall the normal app (`flutter build apk --debug` + `adb install -r`) before launching it manually.
 
@@ -249,7 +259,7 @@ lib/
   main.dart                 entry, theme, gate (auth → onboarding → shell)
   theme.dart                colors + Material theme
   models/models.dart        manifest, media, stream, subtitle, progress, settings, home layout models
-  data/storage.dart         local media/library/settings persistence
+  data/storage.dart         local media/library/settings persistence (profile-scoped keys; default profile uses legacy keys)
   data/account_store.dart   local account + PBKDF2 password hashing + session
   core/addon_client.dart    addon HTTP client (manifest/catalog/meta/stream/subtitles)
   core/stream_ranker.dart   quality detection, source ranking, preference filters
@@ -260,13 +270,13 @@ lib/
   core/sync_crypto.dart     PBKDF2 key derivation, HMAC auth token, AES-256-GCM snapshot encryption
   core/sync_client.dart     sync backend HTTP client (pull/push/delete with X-Vela-Auth)
   state/app_state.dart      ChangeNotifier: account, sources, catalogs, library, progress, settings, layout
-  screens/                  auth, onboarding, root shell, home, live TV, search, detail, player, library, settings, customize, legal
+  screens/                  auth, onboarding, root shell, home, live TV, search, detail, player, library, settings, customize, profiles, legal
   widgets/                  shared UI, add-source/add-playlist/add-xtream/enable-sync sheets, source picker sheet
 tools/test_addon/           dev-only Node addon server + generated media/posters/subtitles
 tools/devbin/xcrun          local Xcode SDK wrapper for iOS builds without sudo xcode-select
-integration_test/           app_test.dart (first-run, M3U/EPG, Xtream) + sync_test.dart (E2EE cloud sync)
+integration_test/           app_test.dart (first-run, M3U/EPG, Xtream, autoplay-next, accent, profiles) + sync_test.dart (E2EE cloud sync incl. profiles)
 server/                     sync backend: Node dev/self-host server + Cloudflare Worker/KV + README
-test/                       unit tests (core, account, m3u, xmltv, xtream, sync)
+test/                       unit tests (core, account, profiles, m3u, xmltv, xtream, sync)
 screenshots/                real Android + iOS screenshots (mockups/ = original design mockups)
 ```
 

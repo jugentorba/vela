@@ -12,6 +12,7 @@ import '../widgets/add_xtream_sheet.dart';
 import '../widgets/enable_sync_sheet.dart';
 import '../widgets/common.dart';
 import 'customize_screen.dart';
+import 'profiles_screen.dart';
 import 'legal_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -506,6 +507,11 @@ class SettingsScreen extends StatelessWidget {
             child: _Panel(
               children: _withDividers([
                 _NavRow(
+                  icon: Icons.people_alt_outlined,
+                  title: 'Profiles',
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ProfilesScreen())),
+                ),
+                _NavRow(
                   icon: Icons.dashboard_customize_outlined,
                   title: 'Home layout, posters & sections',
                   onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CustomizeScreen())),
@@ -603,7 +609,7 @@ class SettingsScreen extends StatelessWidget {
                           children: [
                             const Text('Vela', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                             const SizedBox(height: 2),
-                            const Text('Version 1.7.0 (M8)', style: TextStyle(fontSize: 12, color: VelaColors.muted)),
+                            const Text('Version 1.8.0 (M9)', style: TextStyle(fontSize: 12, color: VelaColors.muted)),
                             const SizedBox(height: 8),
                             Text(
                               'A neutral media hub for your own sources. Nothing is preloaded and no content is hosted or provided.',
@@ -621,7 +627,7 @@ class SettingsScreen extends StatelessWidget {
                   onTap: () => showLicensePage(
                     context: context,
                     applicationName: 'Vela',
-                    applicationVersion: '1.7.0',
+                    applicationVersion: '1.8.0',
                     applicationLegalese: 'Vela is a neutral media player. It ships with no content or addons.',
                   ),
                 ),

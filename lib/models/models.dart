@@ -489,6 +489,29 @@ class HomeSectionInfo {
       );
 }
 
+/// A viewer profile. Sources (addons/playlists/Xtream) stay shared for the
+/// whole account; library, play history, channel favourites and settings are
+/// stored per profile.
+class Profile {
+  final String id;
+  final String name;
+  final int createdAt;
+
+  const Profile({required this.id, required this.name, required this.createdAt});
+
+  static const defaultId = 'main';
+
+  Profile copyWith({String? name}) => Profile(id: id, name: name ?? this.name, createdAt: createdAt);
+
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'createdAt': createdAt};
+
+  factory Profile.fromJson(Map<String, dynamic> json) => Profile(
+        id: (json['id'] ?? '').toString(),
+        name: (json['name'] ?? '').toString().trim(),
+        createdAt: (json['createdAt'] as num?)?.toInt() ?? 0,
+      );
+}
+
 class AppSettings {
   final bool autoPickBestSource;
   final bool fastStart;

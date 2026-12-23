@@ -10,6 +10,7 @@ import '../widgets/source_picker_sheet.dart';
 import 'customize_screen.dart';
 import 'detail_screen.dart';
 import 'player_screen.dart';
+import 'profiles_screen.dart';
 import 'search_screen.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -355,26 +356,39 @@ class _Avatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Initial comes from the signed-in local account; the gradient follows
-    // whichever accent color the user picked in Settings.
-    final account = context.watch<AppState>().account;
-    final source = (account?.name.trim().isNotEmpty ?? false) ? account!.name.trim() : (account?.email ?? 'V');
+    // Initial comes from the active viewer profile (falling back to the
+    // account name/email); the gradient follows the profile's accent color.
+    final state = context.watch<AppState>();
+    final profileName = state.activeProfile.name.trim();
+    final account = state.account;
+    final source = profileName.isNotEmpty
+        ? profileName
+        : ((account?.name.trim().isNotEmpty ?? false) ? account!.name.trim() : (account?.email ?? 'V'));
     final initial = source.isEmpty ? 'V' : source.characters.first.toUpperCase();
-    return Container(
-      width: 38,
-      height: 38,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: LinearGradient(colors: [VelaColors.accent2, VelaColors.accent]),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.35), width: 1.5),
-        boxShadow: [
-          BoxShadow(color: VelaColors.accent.withValues(alpha: 0.35), blurRadius: 12, offset: const Offset(0, 4)),
-        ],
-      ),
-      alignment: Alignment.center,
-      child: Text(
-        initial,
-        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFF1B0A04)),
+    return Semantics(
+      button: true,
+      label: state.hasMultipleProfiles ? 'Switch profile' : 'Profiles',
+      child: GestureDetector(
+        key: const Key('home-avatar'),
+        behavior: HitTestBehavior.opaque,
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ProfilesScreen())),
+        child: Container(
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: LinearGradient(colors: [VelaColors.accent2, VelaColors.accent]),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.35), width: 1.5),
+            boxShadow: [
+              BoxShadow(color: VelaColors.accent.withValues(alpha: 0.35), blurRadius: 12, offset: const Offset(0, 4)),
+            ],
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            initial,
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFF1B0A04)),
+          ),
+        ),
       ),
     );
   }

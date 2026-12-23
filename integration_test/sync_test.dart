@@ -112,6 +112,24 @@ void main() {
     await _pumpUntil(tester, find.text('Synced to the cloud'), timeout: const Duration(seconds: 20));
     expect(find.text('Synced to the cloud'), findsWidgets);
 
+    // Add a second profile ("Kids") with its own accent. This is also synced
+    // automatically; wait until the debounced upload advances lastSyncedAt.
+    final beforeProfilePush = state.lastSyncedAt?.millisecondsSinceEpoch ?? 0;
+    final kids = await state.addProfile('Kids');
+    expect(kids, isNotNull);
+    await state.setAccent('violet');
+    final pushDeadline = DateTime.now().add(const Duration(seconds: 20));
+    while (DateTime.now().isBefore(pushDeadline)) {
+      await tester.pump(const Duration(milliseconds: 400));
+      final ts = state.lastSyncedAt?.millisecondsSinceEpoch ?? 0;
+      if (!state.syncBusy && ts > beforeProfilePush) break;
+    }
+    expect(state.lastSyncedAt!.millisecondsSinceEpoch, greaterThan(beforeProfilePush));
+    expect(state.activeProfile.name, 'Kids');
+    expect(state.profiles.length, 2);
+    expect(state.settings.accent, 'violet');
+    expect(prefs.getString('vela.settings.v1.${kids!.id}'), contains('"accent":"violet"'));
+
     // Stop this device's runtime timer before the next simulated device starts.
     await state.disableSync();
     await tester.pump(const Duration(milliseconds: 300));
@@ -156,6 +174,24 @@ void main() {
     expect(find.text('The Quiet Orbit'), findsWidgets);
 
     final stateB = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
+
+    // Both profiles restored: Main is active by default on this new device with
+    // the existing settings, and Kids keeps its own (violet) settings.
+    expect(stateB.profiles.map((p) => p.name).toList(), ['Main', 'Kids']);
+    expect(stateB.activeProfile.name, 'Main');
+    expect(stateB.settings.accent, 'ember');
+    expect(prefs.getString('vela.profiles.v1'), contains('Kids'));
+    final kidsB = stateB.profiles.firstWhere((p) => p.name == 'Kids');
+    await stateB.switchProfile(kidsB.id);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(stateB.activeProfile.name, 'Kids');
+    expect(stateB.settings.accent, 'violet');
+    expect(stateB.settings.allowCamSources, isFalse);
+    expect(stateB.library, isEmpty);
+    expect(prefs.getString('vela.settings.v1.${kidsB.id}'), contains('"accent":"violet"'));
+    // Sources stay shared across profiles.
+    expect(stateB.addons.map((a) => a.url), contains(_addonBase));
+
     await stateB.disableSync();
     await tester.pump(const Duration(milliseconds: 300));
   });
