@@ -549,6 +549,12 @@ class SettingsScreen extends StatelessWidget {
                   onChanged: (v) => state.setAutoplayNext(v),
                 ),
                 _SwitchRow(
+                  title: 'Auto-skip intro',
+                  subtitle: 'Jump past a saved intro range automatically for episodes of that series. Off by default — otherwise a “Skip Intro” button appears while inside the intro. Set markers per series from the player’s Intro markers button.',
+                  value: state.settings.autoSkipIntro,
+                  onChanged: (v) => state.setAutoSkipIntro(v),
+                ),
+                _SwitchRow(
                   title: 'Re-lock in background',
                   subtitle: 'When you leave Vela and come back, ask for the PIN again if the active profile has one. Only affects PIN-locked profiles; off lets the session stay unlocked.',
                   value: state.settings.relockOnBackground,
@@ -615,7 +621,7 @@ class SettingsScreen extends StatelessWidget {
                           children: [
                             const Text('Vela', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                             const SizedBox(height: 2),
-                            const Text('Version 1.15.0 (M16)', style: TextStyle(fontSize: 12, color: VelaColors.muted)),
+                            const Text('Version 1.16.0 (M17)', style: TextStyle(fontSize: 12, color: VelaColors.muted)),
                             const SizedBox(height: 8),
                             Text(
                               'A neutral media hub for your own sources. Nothing is preloaded and no content is hosted or provided.',
@@ -633,7 +639,7 @@ class SettingsScreen extends StatelessWidget {
                   onTap: () => showLicensePage(
                     context: context,
                     applicationName: 'Vela',
-                    applicationVersion: '1.15.0',
+                    applicationVersion: '1.16.0',
                     applicationLegalese: 'Vela is a neutral media player. It ships with no content or addons.',
                   ),
                 ),

@@ -869,4 +869,125 @@ void main() {
     }
     expect(switched, isTrue);
   });
+
+  testWidgets('player: Skip Intro button and next-episode preview', (tester) async {
+    const addonBase = String.fromEnvironment('VELA_TEST_ADDON', defaultValue: 'http://127.0.0.1:8899');
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    await const FlutterSecureStorage().deleteAll();
+    final accounts = AccountStore(prefs, iterations: 25);
+    await accounts.createAccount(email: 'intro-tester@example.com', name: 'Avery', password: 'password123');
+    await prefs.setBool('vela.onboarded.v1', true);
+    await prefs.setString('vela.addons.v1', jsonEncode([
+      {'url': addonBase, 'enabled': true},
+    ]));
+    // Intro marker for the test series: 0.4s – 2.6s (auto-skip stays off).
+    await prefs.setString('vela.intro.markers.v1', jsonEncode({
+      'series:vela-show': {'startMs': 400, 'endMs': 2600},
+    }));
+    await prefs.setString('vela.settings.v1', jsonEncode({'autoSkipIntro': false}));
+
+    app.main();
+    await tester.pump();
+    await _pumpUntil(tester, find.text('Vela Test Films'), timeout: const Duration(seconds: 25));
+
+    await tester.tap(find.byTooltip('Search'));
+    await tester.pump(const Duration(milliseconds: 500));
+    await _pumpUntil(tester, find.byType(TextField), timeout: const Duration(seconds: 10));
+    await tester.enterText(find.byType(TextField), 'Vela Test Show');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await _pumpUntil(tester, find.byType(PosterCard), timeout: const Duration(seconds: 15));
+    final showResult = find.descendant(of: find.byType(PosterCard), matching: find.text('Vela Test Show'));
+    await tester.tap(showResult);
+    await _pumpUntil(tester, find.text('Pilot'), timeout: const Duration(seconds: 15));
+    await tester.tap(find.text('Play'));
+    await _pumpUntil(tester, find.byType(VideoPlayer), timeout: const Duration(seconds: 30));
+
+    // Next-episode preview pill appears near the end of the 4s episode.
+    await _pumpUntil(tester, find.byKey(const Key('player-next-preview')), timeout: const Duration(seconds: 10));
+    expect(
+      find.descendant(of: find.byKey(const Key('player-next-preview')), matching: find.textContaining('S01E02')),
+      findsOneWidget,
+    );
+
+    // Skip Intro appears once playback enters 0.4s–2.6s; tapping jumps to the intro end.
+    await _pumpUntil(tester, find.byKey(const Key('player-skip-intro')), timeout: const Duration(seconds: 10));
+    await tester.tap(find.byKey(const Key('player-skip-intro')));
+    await tester.pump(const Duration(milliseconds: 350));
+    final player = tester.widget<VideoPlayer>(find.byType(VideoPlayer));
+    expect(player.controller.value.position.inMilliseconds, greaterThanOrEqualTo(2400));
+    expect(find.byKey(const Key('player-skip-intro')), findsNothing);
+  });
+
+  testWidgets('player: set and clear intro markers from the Intro markers sheet', (tester) async {
+    const addonBase = String.fromEnvironment('VELA_TEST_ADDON', defaultValue: 'http://127.0.0.1:8899');
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    await const FlutterSecureStorage().deleteAll();
+    final accounts = AccountStore(prefs, iterations: 25);
+    await accounts.createAccount(email: 'intro-setter@example.com', name: 'Avery', password: 'password123');
+    await prefs.setBool('vela.onboarded.v1', true);
+    await prefs.setString('vela.addons.v1', jsonEncode([
+      {'url': addonBase, 'enabled': true},
+    ]));
+
+    app.main();
+    await tester.pump();
+    await _pumpUntil(tester, find.text('Vela Test Films'), timeout: const Duration(seconds: 25));
+
+    await tester.tap(find.byTooltip('Search'));
+    await tester.pump(const Duration(milliseconds: 500));
+    await _pumpUntil(tester, find.byType(TextField), timeout: const Duration(seconds: 10));
+    await tester.enterText(find.byType(TextField), 'Vela Test Show');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await _pumpUntil(tester, find.byType(PosterCard), timeout: const Duration(seconds: 15));
+    await tester.tap(find.descendant(of: find.byType(PosterCard), matching: find.text('Vela Test Show')));
+    await _pumpUntil(tester, find.text('Pilot'), timeout: const Duration(seconds: 15));
+    await tester.tap(find.text('Play'));
+    await _pumpUntil(tester, find.byType(VideoPlayer), timeout: const Duration(seconds: 30));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    // Pause so the position is stable, then mark the intro start.
+    var player = tester.widget<VideoPlayer>(find.byType(VideoPlayer));
+    await player.controller.pause();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byTooltip('Intro markers'));
+    await _pumpUntil(tester, find.byKey(const Key('intro-set-start')), timeout: const Duration(seconds: 10));
+    expect(find.textContaining('No saved intro'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('intro-set-start')));
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.tap(find.byKey(const Key('intro-set-start')));
+    await tester.pump(const Duration(milliseconds: 500));
+
+    // Resume for ~0.9s, pause, then mark the intro end.
+    player = tester.widget<VideoPlayer>(find.byType(VideoPlayer));
+    await player.controller.play();
+    await tester.pump(const Duration(milliseconds: 900));
+    await player.controller.pause();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byTooltip('Intro markers'));
+    await _pumpUntil(tester, find.byKey(const Key('intro-set-end')), timeout: const Duration(seconds: 10));
+    expect(find.textContaining('Pending start:'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('intro-set-end')));
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.tap(find.byKey(const Key('intro-set-end')));
+    await tester.pump(const Duration(milliseconds: 600));
+
+    final state = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
+    final marker = state.introMarkerFor('series:vela-show');
+    expect(marker, isNotNull);
+    expect(marker!.isValid, isTrue);
+    expect(marker.endMs - marker.startMs, greaterThanOrEqualTo(250));
+    expect(prefs.getString('vela.intro.markers.v1'), contains('"endMs"'));
+
+    // Reopen the sheet and clear the marker.
+    await tester.tap(find.byTooltip('Intro markers'));
+    await _pumpUntil(tester, find.byKey(const Key('intro-clear')), timeout: const Duration(seconds: 10));
+    await tester.ensureVisible(find.byKey(const Key('intro-clear')));
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.tap(find.byKey(const Key('intro-clear')));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(state.introMarkerFor('series:vela-show'), isNull);
+    expect(prefs.getString('vela.intro.markers.v1'), isNot(contains('endMs')));
+  });
 }

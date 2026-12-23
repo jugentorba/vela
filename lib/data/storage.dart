@@ -23,6 +23,7 @@ class Storage {
   static const _kXtreamAccounts = 'vela.xtream.v1';
   static const _kSyncConfig = 'vela.sync.v1';
   static const _kPinGuard = 'vela.pin.guard.v1';
+  static const _kIntroMarkers = 'vela.intro.markers.v1';
   static const _kProfiles = 'vela.profiles.v1';
   static const _kActiveProfile = 'vela.profile.active.v1';
 
@@ -270,6 +271,29 @@ class Storage {
   Future<void> saveXtreamAccounts(List<XtreamAccount> accounts) =>
       _writeSecret(_kXtreamAccounts, jsonEncode(accounts.map((e) => e.toJson()).toList()));
 
+  // --- per-series intro markers (synced in the cloud snapshot) ---
+  Map<String, IntroMarker> loadIntroMarkers() {
+    final raw = _prefs.getString(_kIntroMarkers);
+    if (raw == null || raw.isEmpty) return {};
+    try {
+      final json = jsonDecode(raw);
+      if (json is! Map) return {};
+      final out = <String, IntroMarker>{};
+      json.forEach((key, value) {
+        if (value is Map) {
+          final marker = IntroMarker.fromJson(Map<String, dynamic>.from(value));
+          if (key.toString().isNotEmpty && marker.isValid) out[key.toString()] = marker;
+        }
+      });
+      return out;
+    } catch (_) {
+      return {};
+    }
+  }
+
+  Future<void> saveIntroMarkers(Map<String, IntroMarker> markers) =>
+      _prefs.setString(_kIntroMarkers, jsonEncode(markers.map((key, value) => MapEntry(key, value.toJson()))));
+
   // --- PIN attempt guard (local only; never synced) ---
   Map<String, dynamic> loadPinGuard() {
     final raw = _prefs.getString(_kPinGuard);
@@ -314,6 +338,7 @@ class Storage {
     await _deleteSecret(_kXtreamAccounts);
     await _deleteSecret(_kSyncConfig);
     await _prefs.remove(_kPinGuard);
+    await _prefs.remove(_kIntroMarkers);
     await _prefs.remove(_kProfiles);
     await _prefs.remove(_kActiveProfile);
     final stale = <String>[];

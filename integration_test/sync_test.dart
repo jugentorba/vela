@@ -98,6 +98,9 @@ void main() {
     ]));
     await prefs.setString('vela.library.v1', jsonEncode(_syncedLibrary));
     await prefs.setString('vela.settings.v1', jsonEncode(_syncedSettings));
+    await prefs.setString('vela.intro.markers.v1', jsonEncode({
+      'series:vela-show': {'startMs': 5000, 'endMs': 25000},
+    }));
 
     app.main();
     await tester.pump();
@@ -202,6 +205,10 @@ void main() {
     expect(stateB.profiles.map((p) => p.name).toList(), ['Main', 'Kids']);
     expect(stateB.activeProfile.name, 'Main');
     expect(stateB.settings.accent, 'ember');
+    // Per-series intro markers are part of the encrypted snapshot too.
+    expect(stateB.introMarkerFor('series:vela-show')?.startMs, 5000);
+    expect(stateB.introMarkerFor('series:vela-show')?.endMs, 25000);
+    expect(prefs.getString('vela.intro.markers.v1'), contains('25000'));
     expect(prefs.getString('vela.profiles.v1'), contains('Kids'));
     final kidsB = stateB.profiles.firstWhere((p) => p.name == 'Kids');
     // Kids was synced with a PIN: switching needs the right PIN.

@@ -563,6 +563,10 @@ class AppSettings {
   /// Ask for the active profile's PIN again when the app returns from the
   /// background (only matters for PIN-locked profiles).
   final bool relockOnBackground;
+
+  /// Jump straight past a saved series intro automatically instead of only
+  /// offering the Skip Intro button.
+  final bool autoSkipIntro;
   final String accent;
   final bool showHeroSpotlight;
   final double posterScale;
@@ -575,6 +579,7 @@ class AppSettings {
     this.allowCamSources = false,
     this.autoplayNext = true,
     this.relockOnBackground = true,
+    this.autoSkipIntro = false,
     this.accent = 'ember',
     this.showHeroSpotlight = true,
     this.posterScale = 1.0,
@@ -588,6 +593,7 @@ class AppSettings {
     bool? allowCamSources,
     bool? autoplayNext,
     bool? relockOnBackground,
+    bool? autoSkipIntro,
     String? accent,
     bool? showHeroSpotlight,
     double? posterScale,
@@ -600,6 +606,7 @@ class AppSettings {
         allowCamSources: allowCamSources ?? this.allowCamSources,
         autoplayNext: autoplayNext ?? this.autoplayNext,
         relockOnBackground: relockOnBackground ?? this.relockOnBackground,
+        autoSkipIntro: autoSkipIntro ?? this.autoSkipIntro,
         accent: accent ?? this.accent,
         showHeroSpotlight: showHeroSpotlight ?? this.showHeroSpotlight,
         posterScale: posterScale ?? this.posterScale,
@@ -613,6 +620,7 @@ class AppSettings {
         'allowCamSources': allowCamSources,
         'autoplayNext': autoplayNext,
         'relockOnBackground': relockOnBackground,
+        'autoSkipIntro': autoSkipIntro,
         'accent': accent,
         'showHeroSpotlight': showHeroSpotlight,
         'posterScale': posterScale,
@@ -639,6 +647,7 @@ class AppSettings {
       allowCamSources: json['allowCamSources'] == true,
       autoplayNext: json['autoplayNext'] != false,
       relockOnBackground: json['relockOnBackground'] != false,
+      autoSkipIntro: json['autoSkipIntro'] == true,
       accent: const ['ember', 'ocean', 'violet', 'emerald', 'rose', 'amber'].contains(json['accent']?.toString()) ? json['accent'].toString() : 'ember',
       showHeroSpotlight: json['showHeroSpotlight'] != false,
       posterScale: scale < 0.7 ? 0.7 : (scale > 1.4 ? 1.4 : scale),
@@ -810,6 +819,23 @@ class SyncConfig {
         lastSyncedAt: (json['lastSyncedAt'] as num?)?.toInt() ?? 0,
         lastSyncedHash: (json['lastSyncedHash'] ?? '').toString(),
         enabled: json['enabled'] != false,
+      );
+}
+
+/// A per-series intro range in milliseconds from the start of an episode.
+class IntroMarker {
+  final int startMs;
+  final int endMs;
+
+  const IntroMarker({required this.startMs, required this.endMs});
+
+  bool get isValid => startMs >= 0 && endMs > startMs;
+
+  Map<String, dynamic> toJson() => {'startMs': startMs, 'endMs': endMs};
+
+  factory IntroMarker.fromJson(Map<String, dynamic> json) => IntroMarker(
+        startMs: (json['startMs'] as num?)?.toInt() ?? 0,
+        endMs: (json['endMs'] as num?)?.toInt() ?? 0,
       );
 }
 

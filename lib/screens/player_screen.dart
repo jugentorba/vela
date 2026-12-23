@@ -24,6 +24,7 @@ class PlayerScreen extends StatefulWidget {
     this.isLive = false,
     this.queue,
     this.queueIndex = 0,
+    this.seriesKey,
   });
 
   /// Item used to store watch progress. For an episode its id is the episode stream id.
@@ -41,6 +42,10 @@ class PlayerScreen extends StatefulWidget {
   /// Optional ordered episode queue (series) used for Up next / autoplay.
   final List<PlaybackTarget>? queue;
   final int queueIndex;
+
+  /// Key of the parent series (e.g. `series:vela-show`) used to look up
+  /// per-series intro markers; null for movies and live TV.
+  final String? seriesKey;
 
   @override
   State<PlayerScreen> createState() => _PlayerScreenState();
@@ -70,6 +75,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
   PlaybackTarget? _upNextTarget;
   int _upNextSeconds = 0;
   Timer? _upNextTimer;
+
+  // Skip intro & next episode preview
+  IntroMarker? _introMarker;
+  int? _pendingIntroStartMs;
+  bool _introAutoSkipped = false;
+  bool _skipIntroVisible = false;
 
   // Playback speed & sleep timer
   double _playbackSpeed = 1.0;
@@ -109,6 +120,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _displayTitle = widget.displayTitle;
     _manualCandidates = widget.preCandidates;
     _queueIndex = widget.queueIndex;
+    _introMarker = widget.seriesKey == null ? null : _state.introMarkerFor(widget.seriesKey!);
     _sleepRunner = SleepTimerRunner(onTick: _onSleepTick, onElapsed: _onSleepElapsed);
     SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
@@ -141,6 +153,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _upNextTimer?.cancel();
     _upNextTimer = null;
     _endHandled = false;
+    _introAutoSkipped = false;
+    _pendingIntroStartMs = null;
+    _skipIntroVisible = false;
+    if (widget.seriesKey != null) _introMarker = _state.introMarkerFor(widget.seriesKey!);
     if (mounted) {
       setState(() {
         _phase = _Phase.loading;
@@ -286,9 +302,26 @@ class _PlayerScreenState extends State<PlayerScreen> {
       }
     }
 
+    var introChanged = false;
+    final marker = _introMarker;
+    if (!widget.isLive && widget.seriesKey != null && marker != null && marker.isValid && _phase == _Phase.ready && _durationMs > 0) {
+      final inIntro = _positionMs >= marker.startMs && _positionMs < marker.endMs - 150;
+      if (inIntro && _state.settings.autoSkipIntro && !_introAutoSkipped && !_switching) {
+        _introAutoSkipped = true;
+        unawaited(_seekToIntro(marker));
+      }
+      if (inIntro != _skipIntroVisible) {
+        _skipIntroVisible = inIntro;
+        introChanged = true;
+      }
+    } else if (_skipIntroVisible) {
+      _skipIntroVisible = false;
+      introChanged = true;
+    }
+
     final cue = _cues.isEmpty ? null : activeCueAt(_cues, _positionMs);
     final newCueText = cue?.text;
-    var shouldRebuild = false;
+    var shouldRebuild = introChanged;
     if (newCueText != _visibleCueText) {
       _visibleCueText = newCueText;
       shouldRebuild = true;
@@ -423,6 +456,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
       _durationMs = 0;
       _showResumeHint = false;
       _sleepElapsedNotice = false;
+      _skipIntroVisible = false;
+      _introAutoSkipped = false;
+      _pendingIntroStartMs = null;
       _showControls = true;
     });
     await _start(manualCandidates: manualCandidates);
@@ -485,6 +521,76 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final target = (_positionMs + deltaMs).clamp(0, _durationMs);
     await controller.seekTo(Duration(milliseconds: target));
     _wakeControls();
+  }
+
+  PlaybackTarget? get _nextTarget {
+    final queue = widget.queue;
+    if (queue == null || _queueIndex + 1 >= queue.length) return null;
+    return queue[_queueIndex + 1];
+  }
+
+  Future<void> _seekToIntro(IntroMarker marker) async {
+    final controller = _controller;
+    if (controller == null) return;
+    await controller.seekTo(Duration(milliseconds: marker.endMs));
+    _introAutoSkipped = true;
+    if (mounted) {
+      setState(() => _skipIntroVisible = false);
+    }
+    _wakeControls();
+  }
+
+  Future<void> _skipIntro() async {
+    final marker = _introMarker;
+    if (marker == null) return;
+    await _seekToIntro(marker);
+  }
+
+  Future<void> _openIntroSheet() async {
+    final key = widget.seriesKey;
+    if (key == null) return;
+    _wakeControls();
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _IntroSheet(
+        marker: _introMarker,
+        pendingStartMs: _pendingIntroStartMs,
+        positionMs: _positionMs,
+      ),
+    );
+    if (action == null || !mounted) return;
+    final nowMs = _positionMs;
+    if (action == 'start') {
+      setState(() => _pendingIntroStartMs = nowMs);
+      showVelaSnack(context, 'Intro start set at ${_formatTime(nowMs)}. Play to where the intro ends, then choose Set intro end here.');
+    } else if (action == 'end') {
+      final start = _pendingIntroStartMs;
+      if (start == null || nowMs <= start + 250) {
+        showVelaSnack(context, 'Set the intro start first, then move past it.');
+        return;
+      }
+      final marker = IntroMarker(startMs: start, endMs: nowMs);
+      await _state.saveIntroMarker(key, marker);
+      if (!mounted) return;
+      setState(() {
+        _introMarker = marker;
+        _pendingIntroStartMs = null;
+        _introAutoSkipped = false;
+      });
+      showVelaSnack(context, 'Intro marker saved (${_formatTime(marker.startMs)} – ${_formatTime(marker.endMs)}).');
+    } else if (action == 'clear') {
+      await _state.clearIntroMarker(key);
+      if (!mounted) return;
+      setState(() {
+        _introMarker = null;
+        _pendingIntroStartMs = null;
+        _skipIntroVisible = false;
+        _introAutoSkipped = false;
+      });
+      showVelaSnack(context, 'Intro marker cleared.');
+    }
   }
 
   void _onSleepTick(int remaining) {
@@ -894,6 +1000,58 @@ class _PlayerScreenState extends State<PlayerScreen> {
             ),
           ),
 
+        if (_skipIntroVisible && _introMarker != null)
+          Positioned(
+            right: 22,
+            bottom: _showControls ? 152 : 58,
+            child: _PlayerActionPill(
+              key: const Key('player-skip-intro'),
+              icon: Icons.skip_next_rounded,
+              label: 'Skip Intro',
+              onTap: _skipIntro,
+            ),
+          ),
+
+        if (_nextTarget != null &&
+            _phase == _Phase.ready &&
+            _durationMs > 0 &&
+            _positionMs >= _durationMs - 60000 &&
+            _positionMs < _durationMs - 500 &&
+            _upNextTarget == null)
+          Positioned(
+            left: 22,
+            bottom: _showControls ? 152 : 58,
+            child: IgnorePointer(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 300),
+                child: Container(
+                  key: const Key('player-next-preview'),
+                  padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.6),
+                    borderRadius: BorderRadius.circular(100),
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.playlist_play_rounded, size: 15, color: VelaColors.accentText),
+                      const SizedBox(width: 5),
+                      Flexible(
+                        child: Text(
+                          'Next: ${_nextTarget!.displayTitle}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: VelaColors.text),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+
         if (_sleepElapsedNotice)
           Positioned(
             top: 70,
@@ -965,6 +1123,14 @@ class _PlayerScreenState extends State<PlayerScreen> {
                               tooltip: 'Playback speed',
                               onTap: _openSpeedSheet,
                             ),
+                            if (widget.seriesKey != null && !widget.isLive) ...[
+                              const SizedBox(width: 10),
+                              GlassIconButton(
+                                icon: Icons.movie_filter_outlined,
+                                tooltip: 'Intro markers',
+                                onTap: _openIntroSheet,
+                              ),
+                            ],
                             const SizedBox(width: 12),
                             Expanded(
                               child: Column(
@@ -1436,6 +1602,211 @@ class _PlayerPill extends StatelessWidget {
           ],
           Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: VelaColors.text)),
         ],
+      ),
+    );
+  }
+}
+
+
+class _PlayerActionPill extends StatelessWidget {
+  const _PlayerActionPill({super.key, required this.icon, required this.label, required this.onTap});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: const Color(0xF21B1D27),
+      shape: StadiumBorder(side: BorderSide(color: Colors.white.withValues(alpha: 0.16))),
+      clipBehavior: Clip.antiAlias,
+      elevation: 4,
+      shadowColor: Colors.black,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 18, color: VelaColors.accent2),
+              const SizedBox(width: 7),
+              Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: VelaColors.text)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _IntroSheet extends StatelessWidget {
+  const _IntroSheet({required this.marker, required this.pendingStartMs, required this.positionMs});
+
+  final IntroMarker? marker;
+  final int? pendingStartMs;
+  final int positionMs;
+
+  static String _fmt(int ms) {
+    final totalSeconds = (ms / 1000).floor().clamp(0, 359999);
+    final h = totalSeconds ~/ 3600;
+    final m = (totalSeconds % 3600) ~/ 60;
+    final s = totalSeconds % 60;
+    final mm = m.toString().padLeft(2, '0');
+    final ss = s.toString().padLeft(2, '0');
+    return h > 0 ? '$h:$mm:$ss' : '$mm:$ss';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final saved = marker;
+    final pending = pendingStartMs;
+    final canSetEnd = pending != null && positionMs > pending + 250;
+    return Container(
+      decoration: const BoxDecoration(
+        color: VelaColors.surface,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        border: Border(top: BorderSide(color: VelaColors.border)),
+      ),
+      padding: const EdgeInsets.fromLTRB(0, 12, 0, 18),
+      child: SafeArea(
+        top: false,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.72),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(18, 0, 18, 4),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 42,
+                    height: 4,
+                    decoration: BoxDecoration(color: const Color(0xFF3A3B46), borderRadius: BorderRadius.circular(4)),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 16, 4, 4),
+                  child: Text('Intro markers', style: velaH2(context)),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+                  child: Text(
+                    'Save one intro range per series; every episode uses it to offer Skip Intro (or skip automatically if enabled in Settings → Playback).',
+                    style: const TextStyle(fontSize: 12, height: 1.4, color: VelaColors.muted),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.04),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: VelaColors.border),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        saved == null || !saved.isValid ? 'No saved intro for this series yet.' : 'Saved intro: ${_fmt(saved.startMs)} – ${_fmt(saved.endMs)}',
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                      ),
+                      if (pending != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 3),
+                          child: Text('Pending start: ${_fmt(pending)} · play to the end of the intro, then set the end.', style: const TextStyle(fontSize: 11.5, color: VelaColors.muted)),
+                        ),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 3),
+                        child: Text('Current position: ${_fmt(positionMs)}', style: const TextStyle(fontSize: 11.5, color: VelaColors.faint)),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+                _IntroAction(
+                  key: const Key('intro-set-start'),
+                  icon: Icons.flag_outlined,
+                  title: 'Set intro start here',
+                  subtitle: 'Marks ${_fmt(positionMs)} as the intro start',
+                  onTap: () => Navigator.of(context).pop('start'),
+                ),
+                _IntroAction(
+                  key: const Key('intro-set-end'),
+                  icon: Icons.flag_rounded,
+                  title: 'Set intro end here',
+                  subtitle: pending == null ? 'Set the start first' : (canSetEnd ? 'Saves ${_fmt(pending)} – ${_fmt(positionMs)} for this series' : 'Move a little past the start first'),
+                  enabled: canSetEnd,
+                  onTap: () => Navigator.of(context).pop('end'),
+                ),
+                if (saved != null || pending != null)
+                  _IntroAction(
+                    key: const Key('intro-clear'),
+                    icon: Icons.delete_outline_rounded,
+                    title: 'Clear intro markers',
+                    subtitle: 'Removes the saved range and any pending start',
+                    destructive: true,
+                    onTap: () => Navigator.of(context).pop('clear'),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _IntroAction extends StatelessWidget {
+  const _IntroAction({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    this.enabled = true,
+    this.destructive = false,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+  final bool enabled;
+  final bool destructive;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = !enabled ? VelaColors.faint : (destructive ? const Color(0xFFFF8A8A) : VelaColors.text);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Material(
+        color: Colors.white.withValues(alpha: 0.035),
+        borderRadius: BorderRadius.circular(14),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: enabled ? onTap : null,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+            child: Row(
+              children: [
+                Icon(icon, size: 20, color: color),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: color)),
+                      const SizedBox(height: 1),
+                      Text(subtitle, style: const TextStyle(fontSize: 11.5, color: VelaColors.faint)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

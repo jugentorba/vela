@@ -99,6 +99,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   List<MediaItem> _library = [];
   Map<String, ProgressEntry> _progress = {};
+  Map<String, IntroMarker> introMarkers = {};
   AppSettings settings = const AppSettings();
 
   // ---------------------------------------------------------------- lifecycle
@@ -143,6 +144,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     profileUnlocked = !activeProfile.hasPin;
     _library = _storage.loadLibrary(profileId: activeProfileId);
     _progress = _storage.loadProgress(profileId: activeProfileId);
+    introMarkers = _storage.loadIntroMarkers();
     settings = _storage.loadSettings(profileId: activeProfileId);
     VelaColors.applyAccent(settings.accent);
     playlists = _storage.loadPlaylists();
@@ -191,6 +193,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     catalogsLoading = false;
     _library = [];
     _progress = {};
+    introMarkers = {};
     settings = const AppSettings();
     VelaColors.applyAccent('ember');
     playlists = [];
@@ -1291,6 +1294,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
         'addons': addons.map((a) => a.toJson()).toList(),
         'playlists': playlists.map((p) => p.toJson()).toList(),
         'xtreamAccounts': xtreamAccounts.map((a) => a.toJson()).toList(),
+        'introMarkers': introMarkers.map((key, value) => MapEntry(key, value.toJson())),
         'onboarded': true,
         'profiles': profileList.map((p) => p.toJson()).toList(),
         'profilesData': {
@@ -1346,6 +1350,18 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   AppSettings _parseSettingsData(dynamic raw) =>
       raw is Map ? AppSettings.fromJson(Map<String, dynamic>.from(raw)) : const AppSettings();
+
+  Map<String, IntroMarker> _parseIntroMarkers(dynamic raw) {
+    final out = <String, IntroMarker>{};
+    if (raw is! Map) return out;
+    raw.forEach((key, value) {
+      if (value is Map) {
+        final marker = IntroMarker.fromJson(Map<String, dynamic>.from(value));
+        if (key.toString().isNotEmpty && marker.isValid) out[key.toString()] = marker;
+      }
+    });
+    return out;
+  }
 
   Future<void> _persistProfileData(String profileId, Map<String, dynamic> data) async {
     await _storage.saveLibrary(_parseLibraryData(data['library']), profileId: profileId);
@@ -1423,6 +1439,8 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
         await _storage.saveActiveProfileId(activeProfileId);
         profileUnlocked = !activeProfile.hasPin;
         _loadActiveProfileData();
+        introMarkers = _parseIntroMarkers(data['introMarkers']);
+        await _storage.saveIntroMarkers(introMarkers);
         onboarded = true;
         await _storage.setOnboarded(true);
         _clearLiveCaches();
@@ -1452,6 +1470,8 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     _progress = _parseProgressData(data['progress']);
     settings = _parseSettingsData(data['settings']);
     _favoriteChannelIds = _parseFavoritesData(data['channelFavorites']);
+    introMarkers = _parseIntroMarkers(data['introMarkers']);
+    await _storage.saveIntroMarkers(introMarkers);
     onboarded = true;
     VelaColors.applyAccent(settings.accent);
     _clearLiveCaches();
@@ -1742,6 +1762,32 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   // ----------------------------------------------------------------- settings
+
+  IntroMarker? introMarkerFor(String seriesKey) => introMarkers[seriesKey];
+
+  Future<void> saveIntroMarker(String seriesKey, IntroMarker marker) async {
+    if (seriesKey.isEmpty || !marker.isValid) return;
+    introMarkers = {...introMarkers, seriesKey: marker};
+    await _storage.saveIntroMarkers(introMarkers);
+    notifyListeners();
+    _markSyncDirty();
+  }
+
+  Future<void> clearIntroMarker(String seriesKey) async {
+    if (!introMarkers.containsKey(seriesKey)) return;
+    final next = {...introMarkers}..remove(seriesKey);
+    introMarkers = next;
+    await _storage.saveIntroMarkers(introMarkers);
+    notifyListeners();
+    _markSyncDirty();
+  }
+
+  Future<void> setAutoSkipIntro(bool value) async {
+    settings = settings.copyWith(autoSkipIntro: value);
+    await _storage.saveSettings(settings, profileId: activeProfileId);
+    notifyListeners();
+    _markSyncDirty();
+  }
 
   Future<void> setAutoPick(bool value) async {
     settings = settings.copyWith(autoPickBestSource: value);

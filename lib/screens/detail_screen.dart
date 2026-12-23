@@ -136,7 +136,7 @@ class _DetailScreenState extends State<DetailScreen> {
     final (target, queue, index) = _playContext(meta, video: video);
     final state = context.read<AppState>();
     if (!state.settings.autoPickBestSource) {
-      await _chooseSourceFor(target, queue: queue, queueIndex: index);
+      await _chooseSourceFor(target, queue: queue, queueIndex: index, seriesKey: meta.isSeries ? meta.key : null);
       return;
     }
     if (!mounted) return;
@@ -148,11 +148,12 @@ class _DetailScreenState extends State<DetailScreen> {
         displayTitle: target.displayTitle,
         queue: queue.isEmpty ? null : queue,
         queueIndex: index,
+        seriesKey: meta.isSeries ? meta.key : null,
       ),
     ));
   }
 
-  Future<void> _chooseSourceFor(PlaybackTarget target, {required List<PlaybackTarget> queue, required int queueIndex}) async {
+  Future<void> _chooseSourceFor(PlaybackTarget target, {required List<PlaybackTarget> queue, required int queueIndex, String? seriesKey}) async {
     final picked = await showSourcePickerSheet(
       context,
       item: target.item,
@@ -168,6 +169,7 @@ class _DetailScreenState extends State<DetailScreen> {
         displayTitle: target.displayTitle,
         queue: queue.isEmpty ? null : queue,
         queueIndex: queueIndex,
+        seriesKey: seriesKey,
         preCandidates: [picked],
       ),
     ));
@@ -175,7 +177,7 @@ class _DetailScreenState extends State<DetailScreen> {
 
   Future<void> _chooseSource(MediaMeta meta, {MediaVideo? video}) async {
     final (target, queue, index) = _playContext(meta, video: video);
-    await _chooseSourceFor(target, queue: queue, queueIndex: index);
+    await _chooseSourceFor(target, queue: queue, queueIndex: index, seriesKey: meta.isSeries ? meta.key : null);
   }
 
   @override
