@@ -30,6 +30,19 @@ void main() {
       expect(store.knownEmail, 'tester@example.com');
     });
 
+    test('session persists across app restarts (no password prompt on reopen)', () async {
+      await store.createAccount(email: 'a@b.co', name: 'Tester', password: 'password123');
+      // Simulate closing and reopening the app: a brand-new store reading the same prefs.
+      final reopened = AccountStore(await SharedPreferences.getInstance(), iterations: 25);
+      expect(reopened.isSignedIn, isTrue);
+      expect(reopened.signedInAccount?.email, 'a@b.co');
+      // Signing out requires sign-in again on the next launch.
+      await reopened.signOut();
+      final afterSignOut = AccountStore(await SharedPreferences.getInstance(), iterations: 25);
+      expect(afterSignOut.isSignedIn, isFalse);
+      expect(afterSignOut.hasAccount, isTrue);
+    });
+
     test('rejects invalid input and a second account on the same device', () async {
       await expectLater(
         store.createAccount(email: 'not-an-email', name: 'T', password: 'password123'),

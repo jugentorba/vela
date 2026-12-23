@@ -19,7 +19,8 @@ The app ships empty by design — after installing, create an account, then add 
 
 ### Account first
 
-- **Login gate before onboarding** — first launch opens "Create your account" (name optional, email, password ≥ 8 chars). After creating the account, onboarding asks for a source. If an account already exists on the device, the app opens "Welcome back" and requires the password before anything loads.
+- **Login gate before onboarding** — first launch opens "Create your account" (name optional, email, password ≥ 8 chars). After creating the account, onboarding asks for a source.
+- **Stays signed in** — you do NOT re-enter the password each time you open the app. The session is remembered on the device, so closing and reopening Vela goes straight to Home. The "Welcome back" sign-in screen appears only after you explicitly **Sign out** (Settings → Account) or delete the account.
 - **Local-first prototype account** — stored on this device only; the password is stored only as a salted PBKDF2-HMAC-SHA256 hash (20,000 iterations). There is no server yet; encrypted cloud sync is a later milestone. This is not server authentication.
 - **Settings → Account** — profile card, Edit display name, Sign out, Delete account & local data (confirmation dialog; clears account, sources, library, history, progress, settings and onboarding).
 - **Home avatar** shows the account's initial.
