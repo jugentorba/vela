@@ -7,18 +7,20 @@ import '../state/app_state.dart';
 import '../theme.dart';
 import 'common.dart';
 
-Future<XtreamAccount?> showAddXtreamSheet(BuildContext context) {
+Future<XtreamAccount?> showAddXtreamSheet(BuildContext context, {XtreamAccount? existing}) {
   return showModalBottomSheet<XtreamAccount>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
-    builder: (_) => const _AddXtreamSheet(),
+    builder: (_) => _AddXtreamSheet(existing: existing),
   );
 }
 
 class _AddXtreamSheet extends StatefulWidget {
-  const _AddXtreamSheet();
+  const _AddXtreamSheet({this.existing});
+
+  final XtreamAccount? existing;
 
   @override
   State<_AddXtreamSheet> createState() => _AddXtreamSheetState();
@@ -33,6 +35,21 @@ class _AddXtreamSheetState extends State<_AddXtreamSheet> {
   bool _accepted = false;
   bool _busy = false;
   String? _error;
+
+  bool get _isEdit => widget.existing != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final existing = widget.existing;
+    if (existing != null) {
+      _name.text = existing.name;
+      _server.text = existing.server;
+      _username.text = existing.username;
+      _password.text = existing.password;
+      _accepted = true;
+    }
+  }
 
   @override
   void dispose() {
@@ -58,12 +75,22 @@ class _AddXtreamSheetState extends State<_AddXtreamSheet> {
       _error = null;
     });
     try {
-      final account = await context.read<AppState>().addXtreamAccount(
-            server: _server.text,
-            username: _username.text,
-            password: _password.text,
-            name: _name.text,
-          );
+      final state = context.read<AppState>();
+      final existing = widget.existing;
+      final account = existing != null
+          ? await state.updateXtreamAccount(
+              existing.key,
+              server: _server.text,
+              username: _username.text,
+              password: _password.text,
+              name: _name.text,
+            )
+          : await state.addXtreamAccount(
+              server: _server.text,
+              username: _username.text,
+              password: _password.text,
+              name: _name.text,
+            );
       if (!mounted) return;
       Navigator.of(context).pop(account);
     } on XtreamException catch (e) {
@@ -120,9 +147,12 @@ class _AddXtreamSheetState extends State<_AddXtreamSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Add Xtream account', style: velaH2(context)),
+                      Text(_isEdit ? 'Edit Xtream account' : 'Add Xtream account', style: velaH2(context)),
                       const SizedBox(height: 2),
-                      const Text('Signs in to your provider and loads its live channels.', style: velaMutedStyle),
+                      Text(
+                        _isEdit ? 'Update the details and reconnect. Channels reload when you save.' : 'Signs in to your provider and loads its live channels.',
+                        style: velaMutedStyle,
+                      ),
                     ],
                   ),
                 ),
@@ -240,8 +270,9 @@ class _AddXtreamSheetState extends State<_AddXtreamSheet> {
             ],
             const SizedBox(height: 18),
             PrimaryButton(
-              label: 'Connect account',
-              icon: Icons.link_rounded,
+              key: const Key('xtream-submit'),
+              label: _isEdit ? 'Save changes' : 'Connect account',
+              icon: _isEdit ? Icons.save_outlined : Icons.link_rounded,
               loading: _busy,
               onTap: _busy ? null : _submit,
               height: 54,

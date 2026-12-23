@@ -1160,6 +1160,51 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     return candidate;
   }
 
+  /// Edits an existing Xtream account in place: verifies the new details and
+  /// reloads its live channels, keeping the enabled state and replacing the
+  /// old cached channels. The account key (`server|username`) may change.
+  Future<XtreamAccount> updateXtreamAccount(
+    String key, {
+    required String server,
+    required String username,
+    required String password,
+    String name = '',
+  }) async {
+    final index = xtreamAccounts.indexWhere((a) => a.key == key);
+    if (index < 0) throw const XtreamException('That Xtream account is no longer available.');
+    final old = xtreamAccounts[index];
+    final normalized = XtreamClient.normalizeServer(server);
+    final user = username.trim();
+    final pass = password.trim();
+    if (user.isEmpty) throw const XtreamException('Enter the account username.');
+    if (pass.isEmpty) throw const XtreamException('Enter the account password.');
+    final candidate = XtreamAccount(
+      server: normalized,
+      username: user,
+      password: pass,
+      name: name.trim(),
+      enabled: old.enabled,
+    );
+    if (candidate.key != old.key && xtreamAccounts.any((a) => a.key == candidate.key)) {
+      throw const XtreamException('That Xtream account is already added.');
+    }
+    final list = await _xtreamClient.verifyAndFetchLiveChannels(candidate);
+    if (list.isEmpty) {
+      throw const XtreamException('Connected, but no live channels were found on this account.');
+    }
+    final next = [...xtreamAccounts];
+    next[index] = candidate;
+    xtreamAccounts = next;
+    _xtreamChannels.remove(key);
+    xtreamErrors.remove(key);
+    _xtreamChannels[candidate.key] = list;
+    await _storage.saveXtreamAccounts(xtreamAccounts);
+    notifyListeners();
+    _markSyncDirty();
+    unawaited(refreshEpg());
+    return candidate;
+  }
+
   Future<void> removeXtreamAccount(String key) async {
     xtreamAccounts = xtreamAccounts.where((a) => a.key != key).toList();
     _xtreamChannels.remove(key);

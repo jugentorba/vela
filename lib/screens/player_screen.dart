@@ -412,8 +412,21 @@ class _PlayerScreenState extends State<PlayerScreen> {
     }
   }
 
-  Future<void> _switchToNext(PlaybackTarget next, {List<StreamCandidate>? manualCandidates}) async {
+  Future<void> _switchToNext(PlaybackTarget next, {List<StreamCandidate>? manualCandidates}) {
+    return _switchTo(next, newIndex: _queueIndex + 1, manualCandidates: manualCandidates);
+  }
+
+  /// Live TV zapping: wrap around the live channel queue in [_queueIndex].
+  void _zapChannel(int delta) {
+    final queue = widget.queue;
+    if (!widget.isLive || queue == null || queue.length < 2 || _switching) return;
+    final nextIndex = (_queueIndex + delta + queue.length) % queue.length;
+    unawaited(_switchTo(queue[nextIndex], newIndex: nextIndex));
+  }
+
+  Future<void> _switchTo(PlaybackTarget next, {required int newIndex, List<StreamCandidate>? manualCandidates}) async {
     if (_switching) return;
+    final startCandidates = manualCandidates ?? next.preCandidates;
     _switching = true;
     _upNextTimer?.cancel();
     _hideTimer?.cancel();
@@ -436,12 +449,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
       return;
     }
     setState(() {
-      _queueIndex = _queueIndex + 1;
+      _queueIndex = newIndex;
       _item = next.item;
       _type = next.item.type;
       _streamId = next.streamId;
       _displayTitle = next.displayTitle;
-      _manualCandidates = manualCandidates;
+      _manualCandidates = startCandidates;
       _winner = null;
       _error = null;
       _phase = _Phase.loading;
@@ -461,7 +474,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       _pendingIntroStartMs = null;
       _showControls = true;
     });
-    await _start(manualCandidates: manualCandidates);
+    await _start(manualCandidates: startCandidates);
     _switching = false;
   }
 
@@ -1111,6 +1124,22 @@ class _PlayerScreenState extends State<PlayerScreen> {
                               tooltip: 'Back',
                               onTap: () => Navigator.of(context).pop(),
                             ),
+                            if (widget.isLive && widget.queue != null && widget.queue!.length > 1) ...[
+                              const SizedBox(width: 8),
+                              GlassIconButton(
+                                key: const Key('player-prev-channel'),
+                                icon: Icons.skip_previous_rounded,
+                                tooltip: 'Previous channel',
+                                onTap: () => _zapChannel(-1),
+                              ),
+                              const SizedBox(width: 6),
+                              GlassIconButton(
+                                key: const Key('player-next-channel'),
+                                icon: Icons.skip_next_rounded,
+                                tooltip: 'Next channel',
+                                onTap: () => _zapChannel(1),
+                              ),
+                            ],
                             const SizedBox(width: 10),
                             GlassIconButton(
                               icon: Icons.subtitles_rounded,

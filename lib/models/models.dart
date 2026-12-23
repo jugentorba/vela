@@ -844,7 +844,18 @@ class PlaybackTarget {
   final String displayTitle;
   final MediaItem item;
 
-  const PlaybackTarget({required this.streamId, required this.displayTitle, required this.item});
+  /// Ready-made stream candidate for live TV channel zapping (null for
+  /// addon series episodes, which resolve sources through AppState).
+  final List<StreamCandidate>? preCandidates;
+  final bool isLive;
+
+  const PlaybackTarget({
+    required this.streamId,
+    required this.displayTitle,
+    required this.item,
+    this.preCandidates,
+    this.isLive = false,
+  });
 }
 
 class AddonException implements Exception {

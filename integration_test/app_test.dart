@@ -990,4 +990,91 @@ void main() {
     expect(state.introMarkerFor('series:vela-show'), isNull);
     expect(prefs.getString('vela.intro.markers.v1'), isNot(contains('endMs')));
   });
+
+  testWidgets('Xtream account edit in place + live channel zapping', (tester) async {
+    const addonBase = String.fromEnvironment('VELA_TEST_ADDON', defaultValue: 'http://127.0.0.1:8899');
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    await const FlutterSecureStorage().deleteAll();
+    final accounts = AccountStore(prefs, iterations: 25);
+    await accounts.createAccount(email: 'xtream-edit@example.com', name: 'Avery', password: 'password123');
+    await prefs.setBool('vela.onboarded.v1', true);
+
+    app.main();
+    await tester.pump();
+    await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 25));
+    final state = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
+    final account = await state.addXtreamAccount(server: addonBase, username: 'demo', password: 'secret', name: 'Old name');
+    expect(state.xtreamAccounts.single.name, 'Old name');
+    expect(state.countChannelsForXtream(account), 6);
+    await tester.pump(const Duration(milliseconds: 500));
+
+    // Settings → scroll to the Xtream account tile → edit in place.
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await tester.pump(const Duration(milliseconds: 500));
+    final editKey = ValueKey('edit-xtream-${account.key}');
+    await tester.scrollUntilVisible(find.byKey(editKey), 200, scrollable: find.byType(Scrollable).first);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byKey(editKey));
+    await _pumpUntil(tester, find.text('Edit Xtream account'), timeout: const Duration(seconds: 10));
+    expect(tester.widget<TextField>(find.byKey(const Key('xtream-name'))).controller?.text, 'Old name');
+    expect(tester.widget<TextField>(find.byKey(const Key('xtream-server'))).controller?.text, addonBase);
+    await tester.enterText(find.byKey(const Key('xtream-name')), 'Living Room');
+    await tester.ensureVisible(find.byKey(const Key('xtream-submit')));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.byKey(const Key('xtream-submit')));
+    final deadline = DateTime.now().add(const Duration(seconds: 20));
+    while (DateTime.now().isBefore(deadline)) {
+      await tester.pump(const Duration(milliseconds: 300));
+      if (state.xtreamAccounts.length == 1 &&
+          state.xtreamAccounts.single.name == 'Living Room' &&
+          find.byKey(const Key('xtream-submit')).evaluate().isEmpty) {
+        break;
+      }
+    }
+    expect(state.xtreamAccounts.single.name, 'Living Room');
+    expect(state.xtreamAccounts.single.key, account.key);
+    expect(state.countChannelsForXtream(account), 6);
+    await _pumpUntil(tester, find.textContaining('Saved Living Room'), timeout: const Duration(seconds: 10));
+    expect(prefs.getString('vela.xtream.v1'), isNull);
+    final secureXtream = await const FlutterSecureStorage().read(key: 'vela.xtream.v1');
+    expect(secureXtream, contains('Living Room'));
+
+    // Live TV → play a channel; zapping buttons switch to next / previous.
+    await tester.tap(find.text('Live TV').last);
+    await tester.pump(const Duration(milliseconds: 500));
+    await _pumpUntil(tester, find.text('Aurora News'), timeout: const Duration(seconds: 20));
+    await tester.tap(find.text('Aurora News'));
+    await _pumpUntil(tester, find.byType(VideoPlayer), timeout: const Duration(seconds: 30));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byKey(const Key('player-next-channel')), findsOneWidget);
+    expect(find.byKey(const Key('player-prev-channel')), findsOneWidget);
+    expect(find.text('Aurora News'), findsWidgets);
+
+    await tester.tap(find.byKey(const Key('player-next-channel')));
+    await tester.pump(const Duration(milliseconds: 400));
+    final zapEnd = DateTime.now().add(const Duration(seconds: 20));
+    var moved = false;
+    while (DateTime.now().isBefore(zapEnd)) {
+      await tester.pump(const Duration(milliseconds: 300));
+      if (find.byType(VideoPlayer).evaluate().isNotEmpty && find.text('Aurora News').evaluate().isEmpty) {
+        moved = true;
+        break;
+      }
+    }
+    expect(moved, isTrue);
+
+    await tester.tap(find.byKey(const Key('player-prev-channel')));
+    await tester.pump(const Duration(milliseconds: 400));
+    final backEnd = DateTime.now().add(const Duration(seconds: 20));
+    var returned = false;
+    while (DateTime.now().isBefore(backEnd)) {
+      await tester.pump(const Duration(milliseconds: 300));
+      if (find.byType(VideoPlayer).evaluate().isNotEmpty && find.text('Aurora News').evaluate().isNotEmpty) {
+        returned = true;
+        break;
+      }
+    }
+    expect(returned, isTrue);
+  });
 }

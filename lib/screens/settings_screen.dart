@@ -111,6 +111,14 @@ class SettingsScreen extends StatelessWidget {
     }
   }
 
+  Future<void> _editXtream(BuildContext context, XtreamAccount account) async {
+    final updated = await showAddXtreamSheet(context, existing: account);
+    if (updated != null && context.mounted) {
+      final count = context.read<AppState>().countChannelsForXtream(updated);
+      showVelaSnack(context, 'Saved ${updated.displayName} · $count channels');
+    }
+  }
+
   Future<void> _confirmRemoveXtream(BuildContext context, AppState state, XtreamAccount account) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -495,6 +503,7 @@ class SettingsScreen extends StatelessWidget {
                   error: state.xtreamErrors[account.key],
                   loading: state.xtreamLoading,
                   onToggle: (v) => state.setXtreamEnabled(account.key, v),
+                  onEdit: () => _editXtream(context, account),
                   onRemove: () => _confirmRemoveXtream(context, state, account),
                 ),
               ),
@@ -621,7 +630,7 @@ class SettingsScreen extends StatelessWidget {
                           children: [
                             const Text('Vela', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                             const SizedBox(height: 2),
-                            const Text('Version 1.16.0 (M17)', style: TextStyle(fontSize: 12, color: VelaColors.muted)),
+                            const Text('Version 1.17.0 (M18)', style: TextStyle(fontSize: 12, color: VelaColors.muted)),
                             const SizedBox(height: 8),
                             Text(
                               'A neutral media hub for your own sources. Nothing is preloaded and no content is hosted or provided.',
@@ -639,7 +648,7 @@ class SettingsScreen extends StatelessWidget {
                   onTap: () => showLicensePage(
                     context: context,
                     applicationName: 'Vela',
-                    applicationVersion: '1.16.0',
+                    applicationVersion: '1.17.0',
                     applicationLegalese: 'Vela is a neutral media player. It ships with no content or addons.',
                   ),
                 ),
@@ -780,6 +789,7 @@ class _XtreamTile extends StatelessWidget {
     required this.error,
     required this.loading,
     required this.onToggle,
+    required this.onEdit,
     required this.onRemove,
   });
 
@@ -788,6 +798,7 @@ class _XtreamTile extends StatelessWidget {
   final String? error;
   final bool loading;
   final ValueChanged<bool> onToggle;
+  final VoidCallback onEdit;
   final VoidCallback onRemove;
 
   @override
@@ -858,6 +869,12 @@ class _XtreamTile extends StatelessWidget {
             ),
           ),
           Switch(value: account.enabled, onChanged: onToggle),
+          IconButton(
+            key: ValueKey('edit-xtream-${account.key}'),
+            onPressed: onEdit,
+            tooltip: 'Edit Xtream account',
+            icon: const Icon(Icons.edit_outlined, size: 20, color: VelaColors.muted),
+          ),
           IconButton(
             onPressed: onRemove,
             tooltip: 'Remove Xtream account',

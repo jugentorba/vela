@@ -49,32 +49,50 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
     }
   }
 
+  StreamCandidate _liveCandidate(IptvChannel channel) => StreamCandidate(
+        addonName: channel.playlistName ?? 'Live TV',
+        addonUrl: channel.playlistUrl ?? '',
+        url: channel.url,
+        name: 'LIVE',
+        title: channel.name,
+        qualityTag: 'LIVE',
+        score: 1,
+        playable: true,
+        headers: channel.headers,
+      );
+
+  MediaItem _liveItem(IptvChannel channel) => MediaItem(
+        id: 'live:${channel.id}',
+        type: 'channel',
+        name: channel.name,
+        poster: channel.logo,
+      );
+
+  PlaybackTarget _liveTarget(IptvChannel channel) => PlaybackTarget(
+        streamId: 'live:${channel.id}',
+        displayTitle: channel.name,
+        item: _liveItem(channel),
+        preCandidates: [_liveCandidate(channel)],
+        isLive: true,
+      );
+
   Future<void> _playChannel(IptvChannel channel) async {
-    final candidate = StreamCandidate(
-      addonName: channel.playlistName ?? 'Live TV',
-      addonUrl: channel.playlistUrl ?? '',
-      url: channel.url,
-      name: 'LIVE',
-      title: channel.name,
-      qualityTag: 'LIVE',
-      score: 1,
-      playable: true,
-      headers: channel.headers,
-    );
-    final item = MediaItem(
-      id: 'live:${channel.id}',
-      type: 'channel',
-      name: channel.name,
-      poster: channel.logo,
-    );
+    // Build a zapping queue from all currently enabled live channels so the
+    // live player can switch to the previous / next channel.
+    final all = context.read<AppState>().channels;
+    final index = all.indexWhere((c) => c.id == channel.id);
+    final queue = [for (final c in all) _liveTarget(c)];
+    final target = _liveTarget(channel);
     await Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => PlayerScreen(
-        item: item,
+        item: target.item,
         type: 'channel',
-        streamId: item.id,
-        displayTitle: channel.name,
-        preCandidates: [candidate],
+        streamId: target.streamId,
+        displayTitle: target.displayTitle,
+        preCandidates: target.preCandidates,
         isLive: true,
+        queue: queue.length > 1 ? queue : null,
+        queueIndex: index < 0 ? 0 : index,
       ),
     ));
   }
