@@ -484,7 +484,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 
   void _saveProgress() {
-    if (widget.isLive || _item.type == 'local' || _item.type == 'webdav') return;
+    if (widget.isLive || _item.type == 'local' || _item.type == 'webdav' || _item.type == 'server') return;
     final controller = _controller;
     if (controller == null) return;
     final duration = controller.value.duration.inMilliseconds;
@@ -1148,6 +1148,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                         child: Row(
                           children: [
                             GlassIconButton(
+                              key: const Key('player-back'),
                               icon: Icons.arrow_back_rounded,
                               tooltip: 'Back',
                               onTap: () => Navigator.of(context).pop(),

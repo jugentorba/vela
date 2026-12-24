@@ -557,11 +557,19 @@ void main() {
     await _pumpUntil(tester, find.byKey(const Key('reset-email')), timeout: const Duration(seconds: 10));
     expect(find.textContaining('no email is sent'), findsOneWidget);
 
+    Future<void> submitReset() async {
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump(const Duration(milliseconds: 250));
+      await tester.ensureVisible(find.byKey(const Key('reset-password-submit')));
+      await tester.pump(const Duration(milliseconds: 150));
+      await tester.tap(find.byKey(const Key('reset-password-submit')));
+    }
+
     // Wrong email is rejected.
     await tester.enterText(find.byKey(const Key('reset-email')), 'someone-else@example.com');
     await tester.enterText(find.byKey(const Key('reset-new-password')), 'newpass456');
     await tester.enterText(find.byKey(const Key('reset-confirm-password')), 'newpass456');
-    await tester.tap(find.byKey(const Key('reset-password-submit')));
+    await submitReset();
     await _pumpUntil(tester, find.textContaining('match the account'), timeout: const Duration(seconds: 10));
     expect(find.byKey(const Key('reset-email')), findsOneWidget);
 
@@ -569,12 +577,20 @@ void main() {
     await tester.enterText(find.byKey(const Key('reset-email')), 'forgot-tester@example.com');
     await tester.enterText(find.byKey(const Key('reset-new-password')), 'newpass456');
     await tester.enterText(find.byKey(const Key('reset-confirm-password')), 'different99');
-    await tester.tap(find.byKey(const Key('reset-password-submit')));
+    await submitReset();
     await _pumpUntil(tester, find.text('Passwords do not match.'), timeout: const Duration(seconds: 10));
 
-    // Correct email + matching new password resets and signs in.
+    // Cancel, reopen the dialog, then reset with the correct email + matching password.
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.tap(find.text('Cancel'));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.byKey(const Key('forgot-password-button')));
+    await _pumpUntil(tester, find.byKey(const Key('reset-email')), timeout: const Duration(seconds: 10));
+    await tester.enterText(find.byKey(const Key('reset-email')), 'forgot-tester@example.com');
+    await tester.enterText(find.byKey(const Key('reset-new-password')), 'newpass456');
     await tester.enterText(find.byKey(const Key('reset-confirm-password')), 'newpass456');
-    await tester.tap(find.byKey(const Key('reset-password-submit')));
+    await submitReset();
     await _pumpUntil(tester, find.text('Add your first source'), timeout: const Duration(seconds: 20));
     await tester.pump(const Duration(milliseconds: 700));
     final state = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
@@ -1288,13 +1304,100 @@ void main() {
     expect(prefs.getString('vela.progress.v1'), isNull);
 
     // Back through the browser to Settings and remove the server.
-    await tester.tap(find.byTooltip('Back'));
+    await tester.tap(find.byKey(const Key('player-back')));
     await _pumpUntil(tester, find.text('The Quiet Orbit.mp4'), timeout: const Duration(seconds: 10));
     await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.byTooltip('Up'));
     await _pumpUntil(tester, find.text('Shows'), timeout: const Duration(seconds: 15));
     await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.byTooltip('Back'));
+    await _pumpUntil(tester, find.byKey(tileKey), timeout: const Duration(seconds: 10));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.byKey(ValueKey('webdav-remove-${server.id}')));
+    await _pumpUntil(tester, find.byKey(const Key('confirm-remove-media-server')), timeout: const Duration(seconds: 10));
+    await tester.tap(find.byKey(const Key('confirm-remove-media-server')));
+    final removeDeadline = DateTime.now().add(const Duration(seconds: 10));
+    while (DateTime.now().isBefore(removeDeadline) && state.mediaServers.isNotEmpty) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(state.mediaServers, isEmpty);
+    expect(await const FlutterSecureStorage().read(key: 'vela.media_servers.v1'), '[]');
+  });
+
+  testWidgets('Jellyfin / Emby server: add Jellyfin, browse movies & episodes, play, remove', (tester) async {
+    const addonBase = String.fromEnvironment('VELA_TEST_ADDON', defaultValue: 'http://127.0.0.1:8899');
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    await const FlutterSecureStorage().deleteAll();
+    final accounts = AccountStore(prefs, iterations: 25);
+    await accounts.createAccount(email: 'jellyfin-tester@example.com', name: 'Avery', password: 'password123');
+    await prefs.setBool('vela.onboarded.v1', true);
+
+    app.main();
+    await tester.pump();
+    await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 25));
+    final state = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
+
+    // Settings → Add Jellyfin / Emby server.
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.scrollUntilVisible(find.text('Add Jellyfin / Emby server'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Add Jellyfin / Emby server'));
+    await _pumpUntil(tester, find.byKey(const Key('jellyfin-url')), timeout: const Duration(seconds: 10));
+    expect(find.byKey(const Key('jellyfin-kind-jellyfin')), findsOneWidget);
+    expect(find.byKey(const Key('jellyfin-kind-emby')), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('jellyfin-name')), 'Home Jellyfin');
+    await tester.enterText(find.byKey(const Key('jellyfin-url')), '$addonBase/jellyfin');
+    await tester.enterText(find.byKey(const Key('jellyfin-username')), 'demo');
+    await tester.enterText(find.byKey(const Key('jellyfin-password')), 'secret');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.ensureVisible(find.byKey(const Key('jellyfin-rights')));
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.tap(find.byKey(const Key('jellyfin-rights')));
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.ensureVisible(find.byKey(const Key('jellyfin-submit')));
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.tap(find.byKey(const Key('jellyfin-submit')));
+    final connectDeadline = DateTime.now().add(const Duration(seconds: 20));
+    while (DateTime.now().isBefore(connectDeadline)) {
+      await tester.pump(const Duration(milliseconds: 300));
+      if (state.mediaServers.length == 1 && find.byKey(const Key('jellyfin-submit')).evaluate().isEmpty) break;
+    }
+    expect(state.mediaServers.length, 1);
+    final server = state.mediaServers.single;
+    expect(server.kind, 'jellyfin');
+    expect(server.name, 'Home Jellyfin');
+    expect(server.id, startsWith('jf'));
+    await prefs.reload();
+    expect(prefs.getString('vela.media_servers.v1'), isNull);
+    final secureServers = await const FlutterSecureStorage().read(key: 'vela.media_servers.v1');
+    expect(secureServers, contains('Home Jellyfin'));
+    expect(secureServers, contains('secret'));
+
+    // Tile opens the Jellyfin browser with movies and episodes.
+    final tileKey = ValueKey('webdav-tile-${server.id}');
+    await tester.scrollUntilVisible(find.byKey(tileKey), 200, scrollable: find.byType(Scrollable).first);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byKey(tileKey));
+    await _pumpUntil(tester, find.text('The Quiet Orbit'), timeout: const Duration(seconds: 15));
+    expect(find.text('Vela Test Show · S01E01 · Pilot'), findsOneWidget);
+    expect(find.text('Movie · 2024'), findsOneWidget);
+
+    // Play the movie; server playback skips watch progress.
+    await tester.tap(find.byKey(const ValueKey('jellyfin-item-movie-1')));
+    await _pumpUntil(tester, find.byType(VideoPlayer), timeout: const Duration(seconds: 30));
+    final player = tester.widget<VideoPlayer>(find.byType(VideoPlayer));
+    expect(player.controller.value.isInitialized, isTrue);
+    expect(prefs.getString('vela.progress.v1'), isNull);
+
+    // Back to Settings and remove the server.
+    await tester.tap(find.byKey(const Key('player-back')));
+    await _pumpUntil(tester, find.text('The Quiet Orbit'), timeout: const Duration(seconds: 10));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.byKey(const Key('jellyfin-back')));
     await _pumpUntil(tester, find.byKey(tileKey), timeout: const Duration(seconds: 10));
     await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.byKey(ValueKey('webdav-remove-${server.id}')));

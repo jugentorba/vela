@@ -9,10 +9,12 @@ import '../widgets/add_playlist_sheet.dart';
 import '../widgets/add_source_sheet.dart';
 import '../widgets/accent_sheet.dart';
 import '../widgets/add_xtream_sheet.dart';
+import '../widgets/add_jellyfin_sheet.dart';
 import '../widgets/add_webdav_sheet.dart';
 import '../widgets/enable_sync_sheet.dart';
 import '../widgets/common.dart';
 import 'customize_screen.dart';
+import 'jellyfin_browser_screen.dart';
 import 'local_media_screen.dart';
 import 'profiles_screen.dart';
 import 'webdav_browser_screen.dart';
@@ -130,7 +132,16 @@ class SettingsScreen extends StatelessWidget {
   }
 
   void _openMediaServer(BuildContext context, MediaServerConfig server) {
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => WebDavBrowserScreen(server: server)));
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => server.kind == 'webdav' ? WebDavBrowserScreen(server: server) : JellyfinBrowserScreen(server: server),
+    ));
+  }
+
+  Future<void> _addJellyfin(BuildContext context) async {
+    final server = await showAddJellyfinSheet(context);
+    if (server != null && context.mounted) {
+      showVelaSnack(context, 'Added ${server.displayName}');
+    }
   }
 
   Future<void> _confirmRemoveMediaServer(BuildContext context, AppState state, MediaServerConfig server) async {
@@ -519,6 +530,12 @@ class SettingsScreen extends StatelessWidget {
                   icon: Icons.folder_shared_outlined,
                   onTap: () => _addWebDav(context),
                 ),
+                const SizedBox(height: 8),
+                GhostButton(
+                  label: 'Add Jellyfin / Emby server',
+                  icon: Icons.subscriptions_outlined,
+                  onTap: () => _addJellyfin(context),
+                ),
                 const SizedBox(height: 12),
                 _Panel(
                   children: [
@@ -700,7 +717,7 @@ class SettingsScreen extends StatelessWidget {
                           children: [
                             const Text('Vela', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                             const SizedBox(height: 2),
-                            const Text('Version 1.20.0 (M21)', style: TextStyle(fontSize: 12, color: VelaColors.muted)),
+                            const Text('Version 1.21.0 (M22)', style: TextStyle(fontSize: 12, color: VelaColors.muted)),
                             const SizedBox(height: 8),
                             Text(
                               'A neutral media hub for your own sources. Nothing is preloaded and no content is hosted or provided.',
@@ -718,7 +735,7 @@ class SettingsScreen extends StatelessWidget {
                   onTap: () => showLicensePage(
                     context: context,
                     applicationName: 'Vela',
-                    applicationVersion: '1.20.0',
+                    applicationVersion: '1.21.0',
                     applicationLegalese: 'Vela is a neutral media player. It ships with no content or addons.',
                   ),
                 ),
@@ -971,7 +988,8 @@ class _MediaServerTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final subtitle = server.enabled ? 'WebDAV · ${server.username}@${server.host}' : 'Disabled · WebDAV · ${server.host}';
+    final label = server.kind == 'webdav' ? 'WebDAV' : (server.kind == 'emby' ? 'Emby' : 'Jellyfin');
+    final subtitle = server.enabled ? '$label · ${server.username}@${server.host}' : 'Disabled · $label · ${server.host}';
     return Material(
       color: VelaColors.surface,
       shape: RoundedRectangleBorder(
@@ -992,10 +1010,14 @@ class _MediaServerTile extends StatelessWidget {
                   width: 40,
                   height: 40,
                   decoration: BoxDecoration(
-                    color: VelaColors.green.withValues(alpha: 0.16),
+                    color: (server.kind == 'webdav' ? VelaColors.green : VelaColors.purple).withValues(alpha: 0.16),
                     borderRadius: BorderRadius.circular(13),
                   ),
-                  child: const Icon(Icons.folder_shared_outlined, color: VelaColors.green, size: 21),
+                  child: Icon(
+                    server.kind == 'webdav' ? Icons.folder_shared_outlined : Icons.subscriptions_outlined,
+                    color: server.kind == 'webdav' ? VelaColors.green : VelaColors.purple,
+                    size: 21,
+                  ),
                 ),
               ),
               const SizedBox(width: 12),

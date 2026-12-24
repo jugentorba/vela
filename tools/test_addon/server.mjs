@@ -567,6 +567,55 @@ function testPlaylist(base) {
   return lines.join('\n') + '\n';
 }
 
+function handleJellyfin(req, res, requestUrl, pathname) {
+  const m = pathname.match(/^\/(jellyfin|emby)(\/.*)$/);
+  if (!m) return false;
+  const rest = m[2];
+  if (req.method === 'POST' && rest === '/Users/AuthenticateByName') {
+    let body = '';
+    req.on('data', (c) => { body += c; });
+    req.on('end', () => {
+      let parsed = {};
+      try { parsed = JSON.parse(body || '{}'); } catch {}
+      if (parsed.Username === 'demo' && parsed.Pw === 'secret') {
+        return sendJson(res, { AccessToken: 'test-token', User: { Id: 'user-1' } });
+      }
+      res.writeHead(401, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+      res.end(JSON.stringify({ error: 'Unauthorized' }));
+    });
+    return true;
+  }
+  const token = requestUrl.searchParams.get('api_key') || req.headers['x-emby-token'];
+  if (req.method === 'GET' && rest === '/Users/user-1/Items') {
+    if (token !== 'test-token') {
+      res.writeHead(401, { 'Content-Type': 'application/json' });
+      return res.end('{"error":"Unauthorized"}'), true;
+    }
+    sendJson(res, {
+      Items: [
+        { Id: 'movie-1', Name: 'The Quiet Orbit', Type: 'Movie', ProductionYear: 2024, ImageTags: { Primary: 'x' } },
+        { Id: 'ep-1', Name: 'Pilot', Type: 'Episode', SeriesName: 'Vela Test Show', ParentIndexNumber: 1, IndexNumber: 1, ProductionYear: 2024, ImageTags: { Primary: 'x' } },
+      ],
+    });
+    return true;
+  }
+  if (req.method === 'GET' && /^\/Items\/[^/]+\/Images\/Primary$/.test(rest)) {
+    serveFile(req, res, path.join(POSTER_DIR, 'orbit.jpg'), 'image/jpeg');
+    return true;
+  }
+  if (req.method === 'GET' && /^\/Videos\/[^/]+\/stream$/.test(rest)) {
+    if (token !== 'test-token') {
+      res.writeHead(401);
+      return res.end(), true;
+    }
+    const ep = rest.includes('ep-1');
+    serveMedia(req, res, path.join(MEDIA_DIR, ep ? 'vela-short.mp4' : 'vela-orbit-720.mp4'));
+    return true;
+  }
+  sendJson(res, { error: 'Not found' }, 404);
+  return true;
+}
+
 const server = http.createServer((req, res) => {
   if (req.method === 'OPTIONS') {
     res.writeHead(204, {
@@ -630,6 +679,7 @@ const server = http.createServer((req, res) => {
     });
     return res.end(body);
   }
+  if (handleJellyfin(req, res, requestUrl, pathname)) return;
   if (pathname === '/player_api.php') return handleXtreamApi(req, res, requestUrl, base);
   if (pathname === '/xmltv.php') {
     if (!xtreamAuthOk(requestUrl.searchParams)) return sendJson(res, { error: 'Forbidden' }, 403);

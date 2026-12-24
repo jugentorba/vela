@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../core/addon_client.dart';
+import '../core/jellyfin_client.dart';
 import '../core/m3u.dart';
 import '../core/profile_pin.dart';
 import '../core/xmltv.dart';
@@ -30,6 +31,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     this.pinCooldown = const Duration(seconds: 30),
     this.localMediaStore,
     this.webDavClient,
+    this.jellyfinClient,
   });
 
   final Storage _storage;
@@ -41,6 +43,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   final Duration pinCooldown;
   LocalMediaStore? localMediaStore;
   WebDavClient? webDavClient;
+  JellyfinClient? jellyfinClient;
   final Map<String, int> _pinFailures = {};
   final Map<String, int> _pinLockedUntil = {};
   final AddonClient _client = AddonClient();
@@ -1946,7 +1949,60 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     if (!server.enabled) {
       throw const WebDavException('This media server is disabled.');
     }
+    if (server.kind != 'webdav') {
+      throw const WebDavException('That is not a WebDAV server.');
+    }
     return _dav.list(folderUrl ?? '${server.url}/', username: server.username, password: server.password);
+  }
+
+  JellyfinClient get _jellyfinMedia => jellyfinClient ??= JellyfinClient();
+
+  /// Verifies and adds a Jellyfin or Emby media server. Credentials are kept
+  /// only in OS secure storage (and the encrypted sync snapshot).
+  Future<MediaServerConfig> addJellyfinServer({
+    required String kind,
+    required String url,
+    required String username,
+    required String password,
+    String name = '',
+  }) async {
+    final k = kind == 'emby' ? 'emby' : (kind == 'jellyfin' ? 'jellyfin' : '');
+    if (k.isEmpty) throw const JellyfinException('Choose Jellyfin or Emby.');
+    final normalized = JellyfinClient.normalizeUrl(url);
+    final user = username.trim();
+    final pass = password.trim();
+    if (user.isEmpty) throw const JellyfinException('Enter the server username.');
+    if (pass.isEmpty) throw const JellyfinException('Enter the server password.');
+    final client = _jellyfinMedia;
+    final session = await client.login(normalized, username: user, password: pass);
+    await client.items(normalized, session);
+    final probe = MediaServerConfig(id: 'probe', kind: k, name: name.trim(), url: normalized, username: user, password: pass);
+    if (mediaServers.any((s) => s.key == probe.key)) {
+      throw JellyfinException('That ${JellyfinClient.kindLabel(k)} server is already added.');
+    }
+    var id = '${k == 'emby' ? 'emby' : 'jf'}${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}';
+    while (mediaServers.any((s) => s.id == id)) {
+      id = '${id}x';
+    }
+    final config = MediaServerConfig(id: id, kind: k, name: name.trim(), url: normalized, username: user, password: pass);
+    mediaServers = [...mediaServers, config];
+    await _storage.saveMediaServers(mediaServers);
+    notifyListeners();
+    _markSyncDirty();
+    return config;
+  }
+
+  /// Signs in again and lists movies + episodes from a Jellyfin/Emby server.
+  Future<List<JellyfinItem>> browseJellyfin(MediaServerConfig server) async {
+    if (!server.enabled) {
+      throw const JellyfinException('This media server is disabled.');
+    }
+    if (server.kind != 'jellyfin' && server.kind != 'emby') {
+      throw const JellyfinException('That is not a Jellyfin or Emby server.');
+    }
+    final client = _jellyfinMedia;
+    final session = await client.login(server.url, username: server.username, password: server.password);
+    return client.items(server.url, session);
   }
 
   Future<void> removeMediaServer(String key) async {

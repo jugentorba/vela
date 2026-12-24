@@ -141,6 +141,8 @@ void main() {
     // Also add a WebDAV media server; its credentials sync inside the encrypted blob.
     final dav = await state.addWebDavServer(url: '$_addonBase/dav', username: 'demo', password: 'secret', name: 'Home NAS');
     expect(dav.name, 'Home NAS');
+    final jf = await state.addJellyfinServer(kind: 'jellyfin', url: '$_addonBase/jellyfin', username: 'demo', password: 'secret', name: 'Home Jellyfin');
+    expect(jf.kind, 'jellyfin');
     final pushDeadline = DateTime.now().add(const Duration(seconds: 20));
     while (DateTime.now().isBefore(pushDeadline)) {
       await tester.pump(const Duration(milliseconds: 400));
@@ -153,7 +155,7 @@ void main() {
     expect(state.settings.accent, 'ember');
     expect(state.profiles.firstWhere((p) => p.id == kids.id).hasPin, isTrue);
     expect(state.profiles.firstWhere((p) => p.id == kids.id).pinHash.contains('2468'), isFalse);
-    expect(state.mediaServers.single.name, 'Home NAS');
+    expect(state.mediaServers.map((s) => s.name).toList(), ['Home NAS', 'Home Jellyfin']);
     expect(prefs.getString('vela.media_servers.v1'), isNull);
     expect(prefs.getString('vela.settings.v1.${kids.id}'), contains('"accent":"violet"'));
     expect(prefs.getString('vela.profiles.v1'), contains('"pinHash"'));
@@ -218,11 +220,15 @@ void main() {
     expect(prefs.getString('vela.intro.markers.v1'), contains('25000'));
     expect(prefs.getString('vela.profiles.v1'), contains('Kids'));
     // WebDAV media server synced too (credentials only in secure storage).
-    expect(stateB.mediaServers.single.name, 'Home NAS');
-    expect(stateB.mediaServers.single.url, contains('/dav'));
-    expect(stateB.mediaServers.single.password, 'secret');
+    expect(stateB.mediaServers.map((s) => s.name).toList(), ['Home NAS', 'Home Jellyfin']);
+    final davB = stateB.mediaServers.firstWhere((s) => s.kind == 'webdav');
+    expect(davB.url, contains('/dav'));
+    expect(davB.password, 'secret');
+    final jfB = stateB.mediaServers.firstWhere((s) => s.kind == 'jellyfin');
+    expect(jfB.url, contains('/jellyfin'));
+    expect(jfB.password, 'secret');
     expect(prefs.getString('vela.media_servers.v1'), isNull);
-    expect(await const FlutterSecureStorage().read(key: 'vela.media_servers.v1'), contains('Home NAS'));
+    expect(await const FlutterSecureStorage().read(key: 'vela.media_servers.v1'), contains('Home Jellyfin'));
     final kidsB = stateB.profiles.firstWhere((p) => p.name == 'Kids');
     // Kids was synced with a PIN: switching needs the right PIN.
     expect(kidsB.hasPin, isTrue);
