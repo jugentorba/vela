@@ -9,10 +9,17 @@ import 'screens/onboarding_screen.dart';
 import 'screens/root_shell.dart';
 import 'state/app_state.dart';
 import 'theme.dart';
+import 'widgets/responsive.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  // Phones and tablets may rotate: layouts adapt (bottom bar -> side rail on
+  // wide windows, centered readable content on tablets).
+  SystemChrome.setPreferredOrientations([
+    DeviceOrientation.portraitUp,
+    DeviceOrientation.landscapeLeft,
+    DeviceOrientation.landscapeRight,
+  ]);
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
@@ -54,6 +61,16 @@ class VelaApp extends StatelessWidget {
       theme: theme,
       darkTheme: theme,
       themeMode: ThemeMode.dark,
+      // Keep large accessibility text sizes usable (clamped to 90%–150%).
+      builder: (context, child) {
+        final media = MediaQuery.of(context);
+        return MediaQuery(
+          data: media.copyWith(textScaler: clampVelaTextScaler(media.textScaler)),
+          // iOS delivers brief tiny window sizes while rotating; keep every
+          // route/sheet laid out at a sane minimum width and clip instead.
+          child: MinWindowWidth(child: child ?? const SizedBox.shrink()),
+        );
+      },
       home: const _Gate(),
     );
   }

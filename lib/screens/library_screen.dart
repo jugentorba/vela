@@ -5,6 +5,7 @@ import '../models/models.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/responsive.dart';
 import '../widgets/source_picker_sheet.dart';
 import 'detail_screen.dart';
 import 'player_screen.dart';
@@ -62,7 +63,10 @@ class LibraryScreen extends StatelessWidget {
 
     return SafeArea(
       bottom: false,
-      child: ListView(
+      child: ReadableWidth(
+        maxWidth: VelaLayout.maxSettingsWidth,
+        child: ListView(
+        key: const PageStorageKey('library-list'),
         padding: const EdgeInsets.only(top: 14, bottom: 118),
         children: [
           Padding(
@@ -145,6 +149,7 @@ class LibraryScreen extends StatelessWidget {
               const SizedBox(height: 8),
             ],
         ],
+        ),
       ),
     );
   }

@@ -103,9 +103,13 @@ class _AuthScreenState extends State<AuthScreen> {
           SafeArea(
             child: LayoutBuilder(
               builder: (context, constraints) {
+                // Centered, width-capped form column on tablets / wide windows.
                 return SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(26, 22, 26, 24),
-                  child: ConstrainedBox(
+                  child: Center(
+                    child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 480),
+                    child: ConstrainedBox(
                     constraints: BoxConstraints(minHeight: (constraints.maxHeight - 46).clamp(0.0, double.infinity)),
                     child: IntrinsicHeight(
                       child: Column(
@@ -256,6 +260,8 @@ class _AuthScreenState extends State<AuthScreen> {
                         ],
                       ),
                     ),
+                  ),
+                  ),
                   ),
                 );
               },

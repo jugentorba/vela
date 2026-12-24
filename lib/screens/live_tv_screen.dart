@@ -10,6 +10,7 @@ import '../theme.dart';
 import '../widgets/add_playlist_sheet.dart';
 import '../widgets/add_xtream_sheet.dart';
 import '../widgets/common.dart';
+import '../widgets/responsive.dart';
 import 'player_screen.dart';
 
 class LiveTvScreen extends StatefulWidget {
@@ -180,7 +181,9 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
         const GlowBackdrop(intensity: 0.55),
         SafeArea(
           bottom: false,
-          child: Column(
+          child: ReadableWidth(
+            maxWidth: VelaLayout.maxLiveWidth,
+            child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
@@ -294,6 +297,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                 ),
               Expanded(child: _buildBody(context, state, all, groups, selected)),
             ],
+            ),
           ),
         ),
       ],
@@ -442,6 +446,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
               : filtered.isEmpty
                   ? emptyState
                   : ListView.separated(
+                      key: const PageStorageKey('live-channel-list'),
                       padding: const EdgeInsets.fromLTRB(22, 6, 22, 124),
                       itemCount: filtered.length,
                       separatorBuilder: (_, _) => const SizedBox(height: 8),
@@ -525,8 +530,15 @@ class _ChannelTile extends StatelessWidget {
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(10, 8, 4, 8),
-          child: Row(
+          // Mid-rotation / split-screen layouts can briefly be very narrow:
+          // drop the play bubble first, then the logo, so the row never
+          // overflows.
+          child: LayoutBuilder(builder: (context, tile) {
+            final hidePlay = tile.maxWidth < 190;
+            final hideLogo = tile.maxWidth < 130;
+            return Row(
             children: [
+              if (!hideLogo) ...[
               ClipRRect(
                 borderRadius: BorderRadius.circular(13),
                 child: SizedBox(
@@ -552,6 +564,7 @@ class _ChannelTile extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
+              ],
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -629,14 +642,16 @@ class _ChannelTile extends StatelessWidget {
                   color: favorite ? VelaColors.gold : VelaColors.muted,
                 ),
               ),
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(shape: BoxShape.circle, color: VelaColors.accent.withValues(alpha: 0.15)),
-                child: Icon(Icons.play_arrow_rounded, size: 20, color: VelaColors.accent2),
-              ),
+              if (!hidePlay)
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(shape: BoxShape.circle, color: VelaColors.accent.withValues(alpha: 0.15)),
+                  child: Icon(Icons.play_arrow_rounded, size: 20, color: VelaColors.accent2),
+                ),
             ],
-          ),
+          );
+          }),
         ),
       ),
     );

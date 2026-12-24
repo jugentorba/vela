@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:integration_test/integration_test.dart';
@@ -36,6 +37,12 @@ Future<void> _pumpUntil(
     'Timed out waiting for $finder\n'
     '${tester.allWidgets.whereType<Text>().map((t) => t.data).where((t) => t != null).take(60).toList()}',
   );
+}
+
+Future<void> _launchApp(WidgetTester tester) async {
+  await app.main();
+  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  await tester.pump();
 }
 
 Future<void> _openSyncSheet(WidgetTester tester, {required String server, required String passphrase}) async {
@@ -102,8 +109,7 @@ void main() {
       'series:vela-show': {'startMs': 5000, 'endMs': 25000},
     }));
 
-    app.main();
-    await tester.pump();
+    await _launchApp(tester);
     await _pumpUntil(tester, find.text('Vela Test Films'), timeout: const Duration(seconds: 25));
 
     await _openSyncSheet(tester, server: _syncServer, passphrase: _syncPassphrase);
@@ -175,8 +181,7 @@ void main() {
     final accounts = AccountStore(prefs, iterations: 25);
     await accounts.createAccount(email: _syncEmail, name: 'New Phone', password: 'password123');
 
-    app.main();
-    await tester.pump();
+    await _launchApp(tester);
     await _pumpUntil(tester, find.text('Skip for now'), timeout: const Duration(seconds: 15));
     await tester.ensureVisible(find.text('Skip for now'));
     await tester.pump(const Duration(milliseconds: 200));
@@ -259,8 +264,7 @@ void main() {
     await accounts.createAccount(email: _syncEmail, name: 'Intruder', password: 'password123');
     await prefs.setBool('vela.onboarded.v1', true);
 
-    app.main();
-    await tester.pump();
+    await _launchApp(tester);
     await _pumpUntil(tester, find.text('Settings'), timeout: const Duration(seconds: 15));
 
     await _openSyncSheet(tester, server: _syncServer, passphrase: 'definitely-wrong-pass');

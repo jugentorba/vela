@@ -9,6 +9,7 @@ import '../widgets/add_playlist_sheet.dart';
 import '../widgets/add_source_sheet.dart';
 import '../widgets/accent_sheet.dart';
 import '../widgets/theme_sheet.dart';
+import '../widgets/responsive.dart';
 import '../widgets/add_xtream_sheet.dart';
 import '../widgets/add_jellyfin_sheet.dart';
 import '../widgets/add_webdav_sheet.dart';
@@ -336,7 +337,13 @@ class SettingsScreen extends StatelessWidget {
     final state = context.watch<AppState>();
     return SafeArea(
       bottom: false,
-      child: ListView(
+      // Centered, width-capped column on tablets / wide windows.
+      child: ReadableWidth(
+        maxWidth: VelaLayout.maxSettingsWidth,
+        child: ListView(
+        // Restores the scroll position if the list is recreated (for example
+        // around the player's landscape rotation / rail switch on iOS).
+        key: const PageStorageKey('settings-list'),
         padding: const EdgeInsets.only(top: 14, bottom: 122),
         children: [
           const Padding(
@@ -725,7 +732,7 @@ class SettingsScreen extends StatelessWidget {
                           children: [
                             const Text('Vela', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                             const SizedBox(height: 2),
-                            Text('Version 1.24.0 (M25)', style: TextStyle(fontSize: 12, color: VelaColors.muted)),
+                            Text('Version 1.25.0 (M26)', style: TextStyle(fontSize: 12, color: VelaColors.muted)),
                             const SizedBox(height: 8),
                             Text(
                               'A neutral media hub for your own sources. Nothing is preloaded and no content is hosted or provided.',
@@ -743,7 +750,7 @@ class SettingsScreen extends StatelessWidget {
                   onTap: () => showLicensePage(
                     context: context,
                     applicationName: 'Vela',
-                    applicationVersion: '1.24.0',
+                    applicationVersion: '1.25.0',
                     applicationLegalese: 'Vela is a neutral media player. It ships with no content or addons.',
                   ),
                 ),
@@ -760,6 +767,7 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
         ],
+        ),
       ),
     );
   }
@@ -818,7 +826,11 @@ class _PlaylistTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: VelaColors.tint(0.07)),
       ),
-      child: Row(
+      // Hide trailing switches/actions when transiently very narrow instead
+      // of overflowing; at normal widths every control is shown.
+      child: LayoutBuilder(builder: (context, row) {
+        final compact = row.maxWidth < 230;
+        return Row(
         children: [
           Opacity(
             opacity: cfg.enabled ? 1 : 0.45,
@@ -865,14 +877,17 @@ class _PlaylistTile extends StatelessWidget {
               ],
             ),
           ),
-          Switch(value: cfg.enabled, onChanged: onToggle),
-          IconButton(
-            onPressed: onRemove,
-            tooltip: 'Remove playlist',
-            icon: Icon(Icons.delete_outline_rounded, size: 21, color: VelaColors.muted),
-          ),
+          if (!compact) ...[
+            Switch(value: cfg.enabled, onChanged: onToggle),
+            IconButton(
+              onPressed: onRemove,
+              tooltip: 'Remove playlist',
+              icon: Icon(Icons.delete_outline_rounded, size: 21, color: VelaColors.muted),
+            ),
+          ],
         ],
-      ),
+        );
+      }),
     );
   }
 }
@@ -922,7 +937,9 @@ class _XtreamTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: VelaColors.tint(0.07)),
         ),
-        child: Row(
+        child: LayoutBuilder(builder: (context, row) {
+        final compact = row.maxWidth < 230;
+        return Row(
         children: [
           Opacity(
             opacity: account.enabled ? 1 : 0.45,
@@ -969,21 +986,24 @@ class _XtreamTile extends StatelessWidget {
               ],
             ),
           ),
-          Switch(value: account.enabled, onChanged: onToggle),
-          IconButton(
-            key: ValueKey('edit-xtream-${account.key}'),
-            onPressed: onEdit,
-            tooltip: 'Edit Xtream account',
-            icon: Icon(Icons.edit_outlined, size: 20, color: VelaColors.muted),
-          ),
-          IconButton(
-            onPressed: onRemove,
-            tooltip: 'Remove Xtream account',
-            icon: Icon(Icons.delete_outline_rounded, size: 21, color: VelaColors.muted),
-          ),
+          if (!compact) ...[
+            Switch(value: account.enabled, onChanged: onToggle),
+            IconButton(
+              key: ValueKey('edit-xtream-${account.key}'),
+              onPressed: onEdit,
+              tooltip: 'Edit Xtream account',
+              icon: Icon(Icons.edit_outlined, size: 20, color: VelaColors.muted),
+            ),
+            IconButton(
+              onPressed: onRemove,
+              tooltip: 'Remove Xtream account',
+              icon: Icon(Icons.delete_outline_rounded, size: 21, color: VelaColors.muted),
+            ),
+          ],
         ],
+        );
+        }),
       ),
-    ),
     );
   }
 }
@@ -1017,7 +1037,9 @@ class _MediaServerTile extends StatelessWidget {
         onTap: onOpen,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 12, 6, 12),
-          child: Row(
+          child: LayoutBuilder(builder: (context, row) {
+          final compact = row.maxWidth < 230;
+          return Row(
             children: [
               Opacity(
                 opacity: server.enabled ? 1 : 0.45,
@@ -1055,15 +1077,18 @@ class _MediaServerTile extends StatelessWidget {
                   ],
                 ),
               ),
-              Switch(value: server.enabled, onChanged: onToggle),
-              IconButton(
-                key: ValueKey('webdav-remove-${server.id}'),
-                onPressed: onRemove,
-                tooltip: 'Remove media server',
-                icon: Icon(Icons.delete_outline_rounded, size: 21, color: VelaColors.muted),
-              ),
+              if (!compact) ...[
+                Switch(value: server.enabled, onChanged: onToggle),
+                IconButton(
+                  key: ValueKey('webdav-remove-${server.id}'),
+                  onPressed: onRemove,
+                  tooltip: 'Remove media server',
+                  icon: Icon(Icons.delete_outline_rounded, size: 21, color: VelaColors.muted),
+                ),
+              ],
             ],
-          ),
+          );
+          }),
         ),
       ),
     );

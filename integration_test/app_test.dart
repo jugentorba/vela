@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -45,6 +46,16 @@ Future<void> _pumpUntil(
   );
 }
 
+/// Starts the real app for a flow. These flows assume a portrait phone layout;
+/// portrait is re-asserted after `main()` so a simulator/emulator left in
+/// landscape (for example by a previous flow's player) never leaks into the
+/// next flow. The player itself still rotates to landscape while open.
+Future<void> _launchApp(WidgetTester tester) async {
+  await app.main();
+  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  await tester.pump();
+}
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -56,8 +67,7 @@ void main() {
     await prefs.clear();
     await const FlutterSecureStorage().deleteAll();
 
-    app.main();
-    await tester.pump();
+    await _launchApp(tester);
 
     // 1. Login comes first (no account yet → create account).
     await _pumpUntil(tester, find.byKey(const Key('auth-submit')), timeout: const Duration(seconds: 15));
@@ -121,8 +131,7 @@ void main() {
     await accounts.createAccount(email: 'tester@example.com', name: 'Tester', password: 'password123');
     await prefs.setBool('vela.onboarded.v1', true);
 
-    app.main();
-    await tester.pump();
+    await _launchApp(tester);
     await tester.pump(const Duration(milliseconds: 400));
 
     // Open the Live TV tab from the bottom navigation.
@@ -184,8 +193,7 @@ void main() {
     await accounts.createAccount(email: 'tester@example.com', name: 'Tester', password: 'password123');
     await prefs.setBool('vela.onboarded.v1', true);
 
-    app.main();
-    await tester.pump();
+    await _launchApp(tester);
     await tester.pump(const Duration(milliseconds: 400));
 
     // Open Live TV from the bottom navigation.
@@ -237,8 +245,7 @@ void main() {
       {'url': addonBase, 'enabled': true},
     ]));
 
-    app.main();
-    await tester.pump();
+    await _launchApp(tester);
     await _pumpUntil(tester, find.text('Vela Test Films'), timeout: const Duration(seconds: 25));
 
     // Open search and find the test series.
@@ -285,8 +292,7 @@ void main() {
     await accounts.createAccount(email: 'accent-tester@example.com', name: 'Avery', password: 'password123');
     await prefs.setBool('vela.onboarded.v1', true);
 
-    app.main();
-    await tester.pump();
+    await _launchApp(tester);
     await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 25));
     expect(VelaColors.activeAccent.id, 'ember');
 
@@ -324,8 +330,7 @@ void main() {
     await accounts.createAccount(email: 'profiles-tester@example.com', name: 'Avery', password: 'password123');
     await prefs.setBool('vela.onboarded.v1', true);
 
-    app.main();
-    await tester.pump();
+    await _launchApp(tester);
     await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 25));
 
     final state = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
@@ -391,8 +396,7 @@ void main() {
     await accounts.createAccount(email: 'pin-tester@example.com', name: 'Avery', password: 'password123');
     await prefs.setBool('vela.onboarded.v1', true);
 
-    app.main();
-    await tester.pump();
+    await _launchApp(tester);
     await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 25));
 
     final state = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
@@ -486,8 +490,7 @@ void main() {
     await accounts.createAccount(email: 'recover-tester@example.com', name: 'Avery', password: 'password123');
     await prefs.setBool('vela.onboarded.v1', true);
 
-    app.main();
-    await tester.pump();
+    await _launchApp(tester);
     await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 25));
     final state = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
     expect(await state.setProfilePin(Profile.defaultId, '1357'), isTrue);
@@ -548,8 +551,7 @@ void main() {
     await accounts.createAccount(email: 'forgot-tester@example.com', name: 'Avery', password: 'password123');
     await accounts.signOut();
 
-    app.main();
-    await tester.pump();
+    await _launchApp(tester);
     await _pumpUntil(tester, find.byKey(const Key('auth-submit')), timeout: const Duration(seconds: 15));
     expect(find.textContaining('Welcome'), findsOneWidget);
     expect(find.byKey(const Key('forgot-password-button')), findsOneWidget);
@@ -620,8 +622,7 @@ void main() {
     await accounts.createAccount(email: 'recover-pin@example.com', name: 'Avery', password: 'password123');
     await prefs.setBool('vela.onboarded.v1', true);
 
-    app.main();
-    await tester.pump();
+    await _launchApp(tester);
     await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 25));
     final state = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
     expect(await state.setProfilePin(Profile.defaultId, '1357'), isTrue);
@@ -687,8 +688,7 @@ void main() {
     await accounts.createAccount(email: 'security-tester@example.com', name: 'Avery', password: 'password123');
     await prefs.setBool('vela.onboarded.v1', true);
 
-    app.main();
-    await tester.pump();
+    await _launchApp(tester);
     await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 25));
     var state = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
     expect(await state.setProfilePin(Profile.defaultId, '1357'), isTrue);
@@ -768,8 +768,7 @@ void main() {
       {'url': addonBase, 'enabled': true},
     ]));
 
-    app.main();
-    await tester.pump();
+    await _launchApp(tester);
     await _pumpUntil(tester, find.text('Vela Test Films'), timeout: const Duration(seconds: 25));
     await tester.tap(find.text('More info'));
     await _pumpUntil(tester, find.text('Play'));
@@ -834,8 +833,7 @@ void main() {
       {'url': addonBase, 'enabled': true},
     ]));
 
-    app.main();
-    await tester.pump();
+    await _launchApp(tester);
     await _pumpUntil(tester, find.text('Vela Test Films'), timeout: const Duration(seconds: 25));
 
     // Open the test series and play episode 1 (a 4-second clip).
@@ -904,8 +902,7 @@ void main() {
     }));
     await prefs.setString('vela.settings.v1', jsonEncode({'autoSkipIntro': false}));
 
-    app.main();
-    await tester.pump();
+    await _launchApp(tester);
     await _pumpUntil(tester, find.text('Vela Test Films'), timeout: const Duration(seconds: 25));
 
     await tester.tap(find.byTooltip('Search'));
@@ -948,8 +945,7 @@ void main() {
       {'url': addonBase, 'enabled': true},
     ]));
 
-    app.main();
-    await tester.pump();
+    await _launchApp(tester);
     await _pumpUntil(tester, find.text('Vela Test Films'), timeout: const Duration(seconds: 25));
 
     await tester.tap(find.byTooltip('Search'));
@@ -1017,8 +1013,7 @@ void main() {
     await accounts.createAccount(email: 'xtream-edit@example.com', name: 'Avery', password: 'password123');
     await prefs.setBool('vela.onboarded.v1', true);
 
-    app.main();
-    await tester.pump();
+    await _launchApp(tester);
     await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 25));
     final state = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
     final account = await state.addXtreamAccount(server: addonBase, username: 'demo', password: 'secret', name: 'Old name');
@@ -1104,8 +1099,7 @@ void main() {
     await accounts.createAccount(email: 'local-m3u@example.com', name: 'Avery', password: 'password123');
     await prefs.setBool('vela.onboarded.v1', true);
 
-    app.main();
-    await tester.pump();
+    await _launchApp(tester);
     await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 25));
 
     // Live TV → Add M3U playlist → Local file or text tab.
@@ -1180,8 +1174,7 @@ void main() {
     await accounts.createAccount(email: 'local-files@example.com', name: 'Avery', password: 'password123');
     await prefs.setBool('vela.onboarded.v1', true);
 
-    app.main();
-    await tester.pump();
+    await _launchApp(tester);
     await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 25));
     final state = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
 
@@ -1247,8 +1240,7 @@ void main() {
     await accounts.createAccount(email: 'webdav-tester@example.com', name: 'Avery', password: 'password123');
     await prefs.setBool('vela.onboarded.v1', true);
 
-    app.main();
-    await tester.pump();
+    await _launchApp(tester);
     await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 25));
     final state = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
 
@@ -1316,6 +1308,10 @@ void main() {
     await tester.tap(find.byTooltip('Back'));
     await _pumpUntil(tester, find.byKey(tileKey), timeout: const Duration(seconds: 10));
     await tester.pump(const Duration(milliseconds: 400));
+    // Make sure the remove icon is fully on screen (the restored scroll
+    // position can leave the tile at the very top edge).
+    await tester.ensureVisible(find.byKey(ValueKey('webdav-remove-${server.id}')));
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.byKey(ValueKey('webdav-remove-${server.id}')));
     await _pumpUntil(tester, find.byKey(const Key('confirm-remove-media-server')), timeout: const Duration(seconds: 10));
     await tester.tap(find.byKey(const Key('confirm-remove-media-server')));
@@ -1336,8 +1332,7 @@ void main() {
     await accounts.createAccount(email: 'jellyfin-tester@example.com', name: 'Avery', password: 'password123');
     await prefs.setBool('vela.onboarded.v1', true);
 
-    app.main();
-    await tester.pump();
+    await _launchApp(tester);
     await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 25));
     final state = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
 
@@ -1403,6 +1398,10 @@ void main() {
     await tester.tap(find.byKey(const Key('jellyfin-back')));
     await _pumpUntil(tester, find.byKey(tileKey), timeout: const Duration(seconds: 10));
     await tester.pump(const Duration(milliseconds: 400));
+    // Make sure the remove icon is fully on screen (the restored scroll
+    // position can leave the tile at the very top edge).
+    await tester.ensureVisible(find.byKey(ValueKey('webdav-remove-${server.id}')));
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.byKey(ValueKey('webdav-remove-${server.id}')));
     await _pumpUntil(tester, find.byKey(const Key('confirm-remove-media-server')), timeout: const Duration(seconds: 10));
     await tester.tap(find.byKey(const Key('confirm-remove-media-server')));
@@ -1423,8 +1422,7 @@ void main() {
     await accounts.createAccount(email: 'xtream-vod@example.com', name: 'Avery', password: 'password123');
     await prefs.setBool('vela.onboarded.v1', true);
 
-    app.main();
-    await tester.pump();
+    await _launchApp(tester);
     await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 25));
     final state = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
     final account = await state.addXtreamAccount(server: addonBase, username: 'demo', password: 'secret', name: 'Home IPTV');
@@ -1484,8 +1482,7 @@ void main() {
     await accounts.createAccount(email: 'live-guide@example.com', name: 'Avery', password: 'password123');
     await prefs.setBool('vela.onboarded.v1', true);
 
-    app.main();
-    await tester.pump();
+    await _launchApp(tester);
     await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 25));
     final state = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
     await state.addXtreamAccount(server: addonBase, username: 'demo', password: 'secret', name: 'Home IPTV');
@@ -1546,8 +1543,7 @@ void main() {
     await accounts.createAccount(email: 'theme-tester@example.com', name: 'Avery', password: 'password123');
     await prefs.setBool('vela.onboarded.v1', true);
 
-    app.main();
-    await tester.pump();
+    await _launchApp(tester);
     await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 25));
     expect(VelaColors.mode, VelaThemeMode.dark);
 

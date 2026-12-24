@@ -7,6 +7,7 @@ import '../models/models.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/responsive.dart';
 import 'detail_screen.dart';
 
 class SearchScreen extends StatefulWidget {
@@ -181,34 +182,40 @@ class _SearchScreenState extends State<SearchScreen> {
         ),
       );
     }
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        const horizontalPadding = 44.0;
-        const spacing = 10.0;
-        final cardWidth = (constraints.maxWidth - horizontalPadding - spacing * 2) / 3;
-        final cardHeight = cardWidth * 158 / 112;
-        return GridView.builder(
-          padding: const EdgeInsets.fromLTRB(22, 10, 22, 28),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 3,
-            mainAxisSpacing: 14,
-            crossAxisSpacing: spacing,
-            childAspectRatio: cardWidth / cardHeight,
-          ),
-          itemCount: results.length,
-          itemBuilder: (context, index) {
-            final item = results[index];
-            return PosterCard(
-              item: item,
-              width: cardWidth,
-              height: cardHeight,
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => DetailScreen(item: item)),
-              ),
-            );
-          },
-        );
-      },
+    // 3 poster columns on phones, more on tablets / wide windows, centered.
+    return ReadableWidth(
+      maxWidth: VelaLayout.maxContentWidth,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          const horizontalPadding = 44.0;
+          const spacing = 10.0;
+          final available = constraints.maxWidth - horizontalPadding;
+          final columns = VelaLayout.posterColumns(available, spacing: spacing);
+          final cardWidth = (available - spacing * (columns - 1)) / columns;
+          final cardHeight = cardWidth * 158 / 112;
+          return GridView.builder(
+            padding: const EdgeInsets.fromLTRB(22, 10, 22, 28),
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: columns,
+              mainAxisSpacing: 14,
+              crossAxisSpacing: spacing,
+              childAspectRatio: cardWidth / cardHeight,
+            ),
+            itemCount: results.length,
+            itemBuilder: (context, index) {
+              final item = results[index];
+              return PosterCard(
+                item: item,
+                width: cardWidth,
+                height: cardHeight,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => DetailScreen(item: item)),
+                ),
+              );
+            },
+          );
+        },
+      ),
     );
   }
 }

@@ -156,13 +156,17 @@ class PrimaryButton extends StatelessWidget {
                           Icon(icon, size: 19, color: const Color(0xFF1B0A04)),
                           const SizedBox(width: 8),
                         ],
-                        Text(
-                          label,
-                          style: const TextStyle(
-                            color: Color(0xFF1B0A04),
-                            fontSize: 16.5,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.2,
+                        Flexible(
+                          child: Text(
+                            label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Color(0xFF1B0A04),
+                              fontSize: 16.5,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.2,
+                            ),
                           ),
                         ),
                       ],
@@ -210,12 +214,16 @@ class GhostButton extends StatelessWidget {
                 Icon(icon, size: 19, color: filled ? VelaColors.bg : VelaColors.text),
                 const SizedBox(width: 8),
               ],
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w700,
-                  color: filled ? VelaColors.bg : VelaColors.text,
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
+                    color: filled ? VelaColors.bg : VelaColors.text,
+                  ),
                 ),
               ),
             ],

@@ -59,9 +59,13 @@ class OnboardingScreen extends StatelessWidget {
           SafeArea(
             child: LayoutBuilder(
               builder: (context, constraints) {
+                // Centered, width-capped onboarding column on tablets / wide windows.
                 return SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(26, 26, 26, 22),
-                  child: ConstrainedBox(
+                  child: Center(
+                    child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 560),
+                    child: ConstrainedBox(
                     constraints: BoxConstraints(minHeight: (constraints.maxHeight - 48).clamp(0.0, double.infinity)),
                     child: IntrinsicHeight(
                       child: Column(
@@ -146,6 +150,8 @@ class OnboardingScreen extends StatelessWidget {
                         ],
                       ),
                     ),
+                  ),
+                  ),
                   ),
                 );
               },

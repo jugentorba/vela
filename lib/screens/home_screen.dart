@@ -6,6 +6,7 @@ import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/add_source_sheet.dart';
 import '../widgets/common.dart';
+import '../widgets/responsive.dart';
 import '../widgets/source_picker_sheet.dart';
 import 'customize_screen.dart';
 import 'detail_screen.dart';
@@ -179,7 +180,10 @@ class HomeScreen extends StatelessWidget {
       onRefresh: () => state.refreshSources(),
       color: VelaColors.accent,
       backgroundColor: VelaColors.surface2,
-      child: ListView(
+      // On tablets / wide windows the shelf stays centered at a readable width.
+      child: ReadableWidth(
+        child: ListView(
+        key: const PageStorageKey('home-list'),
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.zero,
         children: [
@@ -291,6 +295,7 @@ class HomeScreen extends StatelessWidget {
             ),
           const SizedBox(height: 104),
         ],
+        ),
       ),
     );
   }
@@ -502,14 +507,21 @@ class _HeroSection extends StatelessWidget {
               bottom: false,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(22, 10, 16, 0),
-                child: Row(
-                  children: [
-                    const VelaWordmark(logoSize: 30, fontSize: 19),
-                    const Spacer(),
-                    GlassIconButton(icon: Icons.search_rounded, tooltip: 'Search', onTap: onSearch),
-                    const SizedBox(width: 8),
-                    _Avatar(),
-                  ],
+                child: LayoutBuilder(
+                  builder: (context, bar) {
+                    // Very narrow widths (e.g. mid-rotation transient layouts)
+                    // drop the wordmark text and keep just the logo + actions.
+                    final compact = bar.maxWidth < 200;
+                    return Row(
+                      children: [
+                        if (compact) const VelaLogo(size: 28) else const VelaWordmark(logoSize: 30, fontSize: 19),
+                        const Spacer(),
+                        GlassIconButton(icon: Icons.search_rounded, tooltip: 'Search', onTap: onSearch),
+                        const SizedBox(width: 8),
+                        _Avatar(),
+                      ],
+                    );
+                  },
                 ),
               ),
             ),
@@ -584,7 +596,11 @@ class _HeroSection extends StatelessWidget {
                   ),
                 ],
                 const SizedBox(height: 15),
-                Row(
+                // Wrap (not Row) so the two buttons stack instead of
+                // overflowing on very narrow widths.
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 8,
                   children: [
                     GhostButton(
                       label: progress != null ? 'Continue' : 'More info',
@@ -593,7 +609,6 @@ class _HeroSection extends StatelessWidget {
                       height: 46,
                       onTap: onPrimary,
                     ),
-                    const SizedBox(width: 10),
                     GhostButton(
                       label: inLibrary ? 'In Library' : 'Library',
                       icon: inLibrary ? Icons.bookmark_rounded : Icons.bookmark_add_outlined,
@@ -628,7 +643,9 @@ class _PosterRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final width = 112.0 * posterScale;
+    // Larger poster cards on tablets / wide windows.
+    final wide = MediaQuery.sizeOf(context).width >= 840;
+    final width = 112.0 * posterScale * (wide ? 1.25 : 1.0);
     final height = width * 158.0 / 112.0;
     return SizedBox(
       height: height,
