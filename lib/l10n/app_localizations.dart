@@ -924,6 +924,876 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Only the Main profile can manage PINs.'**
   String get pinManageOwnerOnly;
+
+  /// No description provided for @commonRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get commonRemove;
+
+  /// No description provided for @commonTurnOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off'**
+  String get commonTurnOff;
+
+  /// No description provided for @commonClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get commonClear;
+
+  /// No description provided for @commonSeries.
+  ///
+  /// In en, this message translates to:
+  /// **'Series'**
+  String get commonSeries;
+
+  /// No description provided for @commonFilm.
+  ///
+  /// In en, this message translates to:
+  /// **'Film'**
+  String get commonFilm;
+
+  /// No description provided for @commonPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get commonPlay;
+
+  /// No description provided for @commonInLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'In Library'**
+  String get commonInLibrary;
+
+  /// No description provided for @commonLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Library'**
+  String get commonLibrary;
+
+  /// No description provided for @commonContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get commonContinue;
+
+  /// No description provided for @commonWatchedPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% watched'**
+  String commonWatchedPercent(int percent);
+
+  /// No description provided for @commonEpisode.
+  ///
+  /// In en, this message translates to:
+  /// **'Episode'**
+  String get commonEpisode;
+
+  /// No description provided for @commonSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get commonSearch;
+
+  /// No description provided for @settingsAddedName.
+  ///
+  /// In en, this message translates to:
+  /// **'Added {name}'**
+  String settingsAddedName(String name);
+
+  /// No description provided for @settingsAddedChannels.
+  ///
+  /// In en, this message translates to:
+  /// **'Added {name} · {count} channels'**
+  String settingsAddedChannels(String name, int count);
+
+  /// No description provided for @settingsSavedChannels.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved {name} · {count} channels'**
+  String settingsSavedChannels(String name, int count);
+
+  /// No description provided for @settingsSyncOnStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypted sync is on'**
+  String get settingsSyncOnStatus;
+
+  /// No description provided for @settingsSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced'**
+  String get settingsSynced;
+
+  /// No description provided for @settingsSyncFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not sync right now.'**
+  String get settingsSyncFailed;
+
+  /// No description provided for @settingsTurnOffSyncTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off sync on this device?'**
+  String get settingsTurnOffSyncTitle;
+
+  /// No description provided for @settingsTurnOffSyncBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The encrypted cloud copy stays on the server so you can reconnect later with the same passphrase. This device stops syncing and removes its local sync key.'**
+  String get settingsTurnOffSyncBody;
+
+  /// No description provided for @settingsSyncTurnedOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync turned off on this device'**
+  String get settingsSyncTurnedOff;
+
+  /// No description provided for @settingsSyncing.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing…'**
+  String get settingsSyncing;
+
+  /// No description provided for @settingsSyncNeedsAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync needs attention'**
+  String get settingsSyncNeedsAttention;
+
+  /// No description provided for @settingsTodayAt.
+  ///
+  /// In en, this message translates to:
+  /// **'today {time}'**
+  String settingsTodayAt(String time);
+
+  /// No description provided for @settingsAutoSyncOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-sync on'**
+  String get settingsAutoSyncOn;
+
+  /// No description provided for @settingsLastSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Last synced {when}'**
+  String settingsLastSynced(String when);
+
+  /// No description provided for @settingsRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}?'**
+  String settingsRemoveTitle(String name);
+
+  /// No description provided for @settingsRemoveWebdavBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This removes the WebDAV server from Vela. The saved username and password are deleted from this device and cloud sync.'**
+  String get settingsRemoveWebdavBody;
+
+  /// No description provided for @settingsRemoveXtreamBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This removes the Xtream account and its channels from Live TV. The saved username and password are deleted from this device.'**
+  String get settingsRemoveXtreamBody;
+
+  /// No description provided for @settingsRemovePlaylistBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This removes the playlist and its channels from Live TV. Channel favourites are ignored while it is gone.'**
+  String get settingsRemovePlaylistBody;
+
+  /// No description provided for @settingsRemoveAddonBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This removes the addon and its catalogs from Vela. Titles already in your library stay.'**
+  String get settingsRemoveAddonBody;
+
+  /// No description provided for @settingsRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed {name}'**
+  String settingsRemoved(String name);
+
+  /// No description provided for @settingsDisplayNameTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Display name'**
+  String get settingsDisplayNameTitle;
+
+  /// No description provided for @settingsYourNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name'**
+  String get settingsYourNameHint;
+
+  /// No description provided for @settingsNameEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Name cannot be empty.'**
+  String get settingsNameEmpty;
+
+  /// No description provided for @settingsNameUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Name updated'**
+  String get settingsNameUpdated;
+
+  /// No description provided for @settingsNameUpdateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update your name.'**
+  String get settingsNameUpdateFailed;
+
+  /// No description provided for @settingsSignOutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out?'**
+  String get settingsSignOutTitle;
+
+  /// No description provided for @settingsSignOutBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your local sources, library and progress stay on this device. Sign back in any time to open them again.'**
+  String get settingsSignOutBody;
+
+  /// No description provided for @settingsSignOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get settingsSignOut;
+
+  /// No description provided for @settingsDeleteAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account?'**
+  String get settingsDeleteAccountTitle;
+
+  /// No description provided for @settingsDeleteAccountBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This deletes your account and every piece of Vela data on this device: sources, library, watch history, progress, settings and onboarding. This cannot be undone.'**
+  String get settingsDeleteAccountBody;
+
+  /// No description provided for @settingsDeleteAccountAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get settingsDeleteAccountAction;
+
+  /// No description provided for @settingsVelaUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Vela user'**
+  String get settingsVelaUser;
+
+  /// No description provided for @settingsEditName.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit display name'**
+  String get settingsEditName;
+
+  /// No description provided for @settingsDeleteRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account & local data'**
+  String get settingsDeleteRow;
+
+  /// No description provided for @settingsEncryptedSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypted cloud sync'**
+  String get settingsEncryptedSync;
+
+  /// No description provided for @settingsSyncBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep sources, library, progress and settings in sync across devices. End-to-end encrypted — the server can\'t read them.'**
+  String get settingsSyncBody;
+
+  /// No description provided for @settingsSyncNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync now'**
+  String get settingsSyncNow;
+
+  /// No description provided for @settingsSyncTurnOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on encrypted sync'**
+  String get settingsSyncTurnOn;
+
+  /// No description provided for @settingsNoSources.
+  ///
+  /// In en, this message translates to:
+  /// **'No sources yet. Paste an addon manifest link to add catalogs, metadata, and streams.'**
+  String get settingsNoSources;
+
+  /// No description provided for @settingsThisAddon.
+  ///
+  /// In en, this message translates to:
+  /// **'this addon'**
+  String get settingsThisAddon;
+
+  /// No description provided for @settingsAddSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Add source'**
+  String get settingsAddSource;
+
+  /// No description provided for @settingsAddM3u.
+  ///
+  /// In en, this message translates to:
+  /// **'Add M3U playlist'**
+  String get settingsAddM3u;
+
+  /// No description provided for @settingsAddXtream.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Xtream account'**
+  String get settingsAddXtream;
+
+  /// No description provided for @settingsAddWebdav.
+  ///
+  /// In en, this message translates to:
+  /// **'Add WebDAV server'**
+  String get settingsAddWebdav;
+
+  /// No description provided for @settingsAddJellyfin.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Jellyfin / Emby server'**
+  String get settingsAddJellyfin;
+
+  /// No description provided for @settingsLocalFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Local files'**
+  String get settingsLocalFiles;
+
+  /// No description provided for @settingsLocalFilesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Local files ({count})'**
+  String settingsLocalFilesCount(int count);
+
+  /// No description provided for @settingsAutoPickTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-play best source'**
+  String get settingsAutoPickTitle;
+
+  /// No description provided for @settingsAutoPickSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'When you press Play, check your addons, rank the sources, and start the best one without asking.'**
+  String get settingsAutoPickSubtitle;
+
+  /// No description provided for @settingsFastStartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fast start'**
+  String get settingsFastStartTitle;
+
+  /// No description provided for @settingsFastStartSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Try the top two sources at once and keep whichever starts first. Only runs when you press Play.'**
+  String get settingsFastStartSubtitle;
+
+  /// No description provided for @settingsAutoplayNextTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Autoplay next episode'**
+  String get settingsAutoplayNextTitle;
+
+  /// No description provided for @settingsAutoplayNextSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'When an episode ends, show an Up next card and start the next episode automatically after an 8-second countdown.'**
+  String get settingsAutoplayNextSubtitle;
+
+  /// No description provided for @settingsAutoSkipIntroTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-skip intro'**
+  String get settingsAutoSkipIntroTitle;
+
+  /// No description provided for @settingsAutoSkipIntroSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Jump past a saved intro range automatically for episodes of that series. Off by default — otherwise a “Skip Intro” button appears while inside the intro. Set markers per series from the player’s Intro markers button.'**
+  String get settingsAutoSkipIntroSubtitle;
+
+  /// No description provided for @settingsRelockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-lock in background'**
+  String get settingsRelockTitle;
+
+  /// No description provided for @settingsRelockSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'When you leave Vela and come back, ask for the PIN again if the active profile has one. Only affects PIN-locked profiles; off lets the session stay unlocked.'**
+  String get settingsRelockSubtitle;
+
+  /// No description provided for @settingsBiometricTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock with biometrics'**
+  String get settingsBiometricTitle;
+
+  /// No description provided for @settingsBiometricSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Use fingerprint or Face ID on this profile’s PIN lock gate and when switching to a locked profile. Off by default — your PIN always keeps working. Needs an enrolled biometric on the device.'**
+  String get settingsBiometricSubtitle;
+
+  /// No description provided for @settingsCamTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow CAM/TS rips'**
+  String get settingsCamTitle;
+
+  /// No description provided for @settingsCamSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Off by default. When off, camera recordings and telesyncs appear greyed out as unsupported in Sources.'**
+  String get settingsCamSubtitle;
+
+  /// No description provided for @settingsSubtitleAppearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitle appearance'**
+  String get settingsSubtitleAppearance;
+
+  /// No description provided for @settingsTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms of Use'**
+  String get settingsTerms;
+
+  /// No description provided for @settingsAcceptableUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Acceptable Use'**
+  String get settingsAcceptableUse;
+
+  /// No description provided for @settingsPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy Policy'**
+  String get settingsPrivacy;
+
+  /// No description provided for @settingsCopyright.
+  ///
+  /// In en, this message translates to:
+  /// **'Copyright & Takedowns'**
+  String get settingsCopyright;
+
+  /// No description provided for @settingsVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String settingsVersion(String version);
+
+  /// No description provided for @settingsAboutBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A neutral media hub for your own sources. Nothing is preloaded and no content is hosted or provided.'**
+  String get settingsAboutBody;
+
+  /// No description provided for @settingsLicenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Open-source licenses'**
+  String get settingsLicenses;
+
+  /// No description provided for @settingsLegalese.
+  ///
+  /// In en, this message translates to:
+  /// **'Vela is a neutral media player. It ships with no content or addons.'**
+  String get settingsLegalese;
+
+  /// No description provided for @settingsDisclaimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Vela does not host, sell, or provide any films, channels, addons, or credentials.\nOnly add sources you are allowed to access.'**
+  String get settingsDisclaimer;
+
+  /// No description provided for @settingsDisabledHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Disabled · {host}'**
+  String settingsDisabledHost(String host);
+
+  /// No description provided for @settingsLoadingHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading channels… · {host}'**
+  String settingsLoadingHost(String host);
+
+  /// No description provided for @settingsLoadFailedHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load · {host}'**
+  String settingsLoadFailedHost(String host);
+
+  /// No description provided for @settingsChannelsHost.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} channels · {host}'**
+  String settingsChannelsHost(int count, String host);
+
+  /// No description provided for @settingsRemovePlaylist.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove playlist'**
+  String get settingsRemovePlaylist;
+
+  /// No description provided for @settingsConnectFailedHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not connect · {host}'**
+  String settingsConnectFailedHost(String host);
+
+  /// No description provided for @settingsEditXtream.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Xtream account'**
+  String get settingsEditXtream;
+
+  /// No description provided for @settingsRemoveXtream.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove Xtream account'**
+  String get settingsRemoveXtream;
+
+  /// No description provided for @settingsDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Disabled'**
+  String get settingsDisabled;
+
+  /// No description provided for @settingsLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load'**
+  String get settingsLoadFailed;
+
+  /// No description provided for @settingsRemoveAddon.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove addon'**
+  String get settingsRemoveAddon;
+
+  /// No description provided for @settingsRemoveMediaServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove media server'**
+  String get settingsRemoveMediaServer;
+
+  /// No description provided for @settingsDisabledServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Disabled · {label} · {host}'**
+  String settingsDisabledServer(String label, String host);
+
+  /// No description provided for @settingsQualityBest.
+  ///
+  /// In en, this message translates to:
+  /// **'Best available'**
+  String get settingsQualityBest;
+
+  /// No description provided for @settingsQuality1080.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to 1080p'**
+  String get settingsQuality1080;
+
+  /// No description provided for @settingsQuality720.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to 720p'**
+  String get settingsQuality720;
+
+  /// No description provided for @settingsPreferredQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Preferred quality'**
+  String get settingsPreferredQuality;
+
+  /// No description provided for @settingsPreferredQualityBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-pick prefers sources at or below this. Higher-quality sources stay available to pick manually in Sources.'**
+  String get settingsPreferredQualityBody;
+
+  /// No description provided for @homeEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your shelf is empty'**
+  String get homeEmptyTitle;
+
+  /// No description provided for @homeEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Vela ships with nothing inside. Add your own addon link or playlist to start building your library.'**
+  String get homeEmptyBody;
+
+  /// No description provided for @homeAddSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a source'**
+  String get homeAddSource;
+
+  /// No description provided for @homeLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your sources…'**
+  String get homeLoading;
+
+  /// No description provided for @homeLoadFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your sources'**
+  String get homeLoadFailedTitle;
+
+  /// No description provided for @homeLoadFailedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your addons did not respond, or they did not offer any catalogs.'**
+  String get homeLoadFailedBody;
+
+  /// No description provided for @homeTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get homeTryAgain;
+
+  /// No description provided for @homeFeatured.
+  ///
+  /// In en, this message translates to:
+  /// **'FEATURED'**
+  String get homeFeatured;
+
+  /// No description provided for @homeContinueWatchingBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'CONTINUE WATCHING'**
+  String get homeContinueWatchingBadge;
+
+  /// No description provided for @homeFromYourLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'FROM YOUR LIBRARY'**
+  String get homeFromYourLibrary;
+
+  /// No description provided for @homeContinueWatching.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue Watching'**
+  String get homeContinueWatching;
+
+  /// No description provided for @homeYourLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Library'**
+  String get homeYourLibrary;
+
+  /// No description provided for @homeTitlesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} titles'**
+  String homeTitlesCount(int count);
+
+  /// No description provided for @homeOnThisDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} on this device'**
+  String homeOnThisDevice(int count);
+
+  /// No description provided for @homeAllSectionsHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'All Home sections are hidden'**
+  String get homeAllSectionsHidden;
+
+  /// No description provided for @homeAllSectionsHiddenBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn sections back on or reorder them in Customize home.'**
+  String get homeAllSectionsHiddenBody;
+
+  /// No description provided for @homeCustomize.
+  ///
+  /// In en, this message translates to:
+  /// **'Customize home'**
+  String get homeCustomize;
+
+  /// No description provided for @homeRemoveFromCwQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from Continue Watching?'**
+  String get homeRemoveFromCwQuestion;
+
+  /// No description provided for @homeRemoveFromCw.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from Continue Watching'**
+  String get homeRemoveFromCw;
+
+  /// No description provided for @homeSwitchProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch profile'**
+  String get homeSwitchProfile;
+
+  /// No description provided for @homeMoreInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'More info'**
+  String get homeMoreInfo;
+
+  /// No description provided for @libraryClearHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear history?'**
+  String get libraryClearHistoryTitle;
+
+  /// No description provided for @libraryClearHistoryBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This removes your watch history and Continue Watching from this device. Your library stays.'**
+  String get libraryClearHistoryBody;
+
+  /// No description provided for @librarySavedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} saved'**
+  String librarySavedCount(int count);
+
+  /// No description provided for @libraryWatchlist.
+  ///
+  /// In en, this message translates to:
+  /// **'Watchlist'**
+  String get libraryWatchlist;
+
+  /// No description provided for @libraryEmptyWatchlist.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing saved yet. Open any title and tap Library to keep it here.'**
+  String get libraryEmptyWatchlist;
+
+  /// No description provided for @libraryHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get libraryHistory;
+
+  /// No description provided for @libraryEmptyHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Movies and episodes you play will show up here with where you stopped.'**
+  String get libraryEmptyHistory;
+
+  /// No description provided for @libraryFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished'**
+  String get libraryFinished;
+
+  /// No description provided for @libraryRemoveFromLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from library'**
+  String get libraryRemoveFromLibrary;
+
+  /// No description provided for @libraryRemoveFromHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from history'**
+  String get libraryRemoveFromHistory;
+
+  /// No description provided for @searchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search movies, series…'**
+  String get searchHint;
+
+  /// No description provided for @searchEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Search your sources'**
+  String get searchEmptyTitle;
+
+  /// No description provided for @searchEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Look through the catalogs your addons provide, plus titles already in your library.'**
+  String get searchEmptyBody;
+
+  /// No description provided for @searchSearching.
+  ///
+  /// In en, this message translates to:
+  /// **'Searching your addons…'**
+  String get searchSearching;
+
+  /// No description provided for @searchNoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No matches'**
+  String get searchNoMatches;
+
+  /// No description provided for @searchNoMatchSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing matched \"{query}\" in your sources.'**
+  String searchNoMatchSources(String query);
+
+  /// No description provided for @searchNoMatchLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in your loaded catalogs or library matched \"{query}\". Add an addon with search support for online search.'**
+  String searchNoMatchLocal(String query);
+
+  /// No description provided for @detailChooseSourceTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a source'**
+  String get detailChooseSourceTooltip;
+
+  /// No description provided for @detailChooseSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose source'**
+  String get detailChooseSource;
+
+  /// No description provided for @detailChooseSourceEpisode.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose source for this episode'**
+  String get detailChooseSourceEpisode;
+
+  /// No description provided for @detailCast.
+  ///
+  /// In en, this message translates to:
+  /// **'Cast: {names}'**
+  String detailCast(String names);
+
+  /// No description provided for @detailEpisodes.
+  ///
+  /// In en, this message translates to:
+  /// **'Episodes'**
+  String get detailEpisodes;
+
+  /// No description provided for @detailSeason.
+  ///
+  /// In en, this message translates to:
+  /// **'Season {season}'**
+  String detailSeason(int season);
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

@@ -165,5 +165,323 @@
   "pinManageBusy": "Guardando…",
   "pinManageRequired": "Introduce un nuevo PIN de 4 dígitos.",
   "pinManageMismatch": "Los PIN no coinciden.",
-  "pinManageOwnerOnly": "Solo el perfil Main puede gestionar PIN."
+  "pinManageOwnerOnly": "Solo el perfil Main puede gestionar PIN.",
+  "commonRemove": "Quitar",
+  "commonTurnOff": "Desactivar",
+  "commonClear": "Borrar",
+  "commonSeries": "Serie",
+  "commonFilm": "Película",
+  "commonPlay": "Reproducir",
+  "commonInLibrary": "En la biblioteca",
+  "commonLibrary": "Biblioteca",
+  "commonContinue": "Continuar",
+  "commonWatchedPercent": "{percent}% visto",
+  "@commonWatchedPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "commonEpisode": "Episodio",
+  "commonSearch": "Buscar",
+  "settingsAddedName": "Se añadió {name}",
+  "@settingsAddedName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsAddedChannels": "Se añadió {name} · {count} canales",
+  "@settingsAddedChannels": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsSavedChannels": "Se guardó {name} · {count} canales",
+  "@settingsSavedChannels": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsSyncOnStatus": "La sincronización cifrada está activada",
+  "settingsSynced": "Sincronizado",
+  "settingsSyncFailed": "No se pudo sincronizar ahora.",
+  "settingsTurnOffSyncTitle": "¿Desactivar la sincronización en este dispositivo?",
+  "settingsTurnOffSyncBody": "La copia cifrada en la nube permanece en el servidor para que puedas reconectarte más tarde con la misma frase de contraseña. Este dispositivo deja de sincronizar y elimina su clave de sincronización local.",
+  "settingsSyncTurnedOff": "Sincronización desactivada en este dispositivo",
+  "settingsSyncing": "Sincronizando…",
+  "settingsSyncNeedsAttention": "La sincronización requiere atención",
+  "settingsTodayAt": "hoy {time}",
+  "@settingsTodayAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsAutoSyncOn": "Sincronización automática activada",
+  "settingsLastSynced": "Última sincronización: {when}",
+  "@settingsLastSynced": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsRemoveTitle": "¿Quitar {name}?",
+  "@settingsRemoveTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsRemoveWebdavBody": "Esto quita el servidor WebDAV de Vela. El usuario y la contraseña guardados se eliminan de este dispositivo y de la sincronización en la nube.",
+  "settingsRemoveXtreamBody": "Esto quita la cuenta Xtream y sus canales de TV en vivo. El usuario y la contraseña guardados se eliminan de este dispositivo.",
+  "settingsRemovePlaylistBody": "Esto quita la lista y sus canales de TV en vivo. Los canales favoritos se ignoran mientras no esté.",
+  "settingsRemoveAddonBody": "Esto quita el addon y sus catálogos de Vela. Los títulos que ya están en tu biblioteca se conservan.",
+  "settingsRemoved": "Se quitó {name}",
+  "@settingsRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsDisplayNameTitle": "Nombre visible",
+  "settingsYourNameHint": "Tu nombre",
+  "settingsNameEmpty": "El nombre no puede estar vacío.",
+  "settingsNameUpdated": "Nombre actualizado",
+  "settingsNameUpdateFailed": "No se pudo actualizar tu nombre.",
+  "settingsSignOutTitle": "¿Cerrar sesión?",
+  "settingsSignOutBody": "Tus fuentes locales, tu biblioteca y tu progreso se quedan en este dispositivo. Vuelve a iniciar sesión cuando quieras para abrirlos de nuevo.",
+  "settingsSignOut": "Cerrar sesión",
+  "settingsDeleteAccountTitle": "¿Eliminar la cuenta?",
+  "settingsDeleteAccountBody": "Esto elimina tu cuenta y todos los datos de Vela en este dispositivo: fuentes, biblioteca, historial, progreso, ajustes y bienvenida. No se puede deshacer.",
+  "settingsDeleteAccountAction": "Eliminar cuenta",
+  "settingsVelaUser": "Usuario de Vela",
+  "settingsEditName": "Editar nombre visible",
+  "settingsDeleteRow": "Eliminar cuenta y datos locales",
+  "settingsEncryptedSync": "Sincronización cifrada en la nube",
+  "settingsSyncBody": "Mantén tus fuentes, biblioteca, progreso y ajustes sincronizados entre dispositivos. Cifrado de extremo a extremo: el servidor no puede leerlos.",
+  "settingsSyncNow": "Sincronizar ahora",
+  "settingsSyncTurnOn": "Activar sincronización cifrada",
+  "settingsNoSources": "Aún no hay fuentes. Pega el enlace del manifiesto de un addon para añadir catálogos, metadatos y fuentes de reproducción.",
+  "settingsThisAddon": "este addon",
+  "settingsAddSource": "Añadir fuente",
+  "settingsAddM3u": "Añadir lista M3U",
+  "settingsAddXtream": "Añadir cuenta Xtream",
+  "settingsAddWebdav": "Añadir servidor WebDAV",
+  "settingsAddJellyfin": "Añadir servidor Jellyfin / Emby",
+  "settingsLocalFiles": "Archivos locales",
+  "settingsLocalFilesCount": "Archivos locales ({count})",
+  "@settingsLocalFilesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsAutoPickTitle": "Reproducir la mejor fuente automáticamente",
+  "settingsAutoPickSubtitle": "Al pulsar Reproducir, revisa tus addons, ordena las fuentes y empieza la mejor sin preguntar.",
+  "settingsFastStartTitle": "Inicio rápido",
+  "settingsFastStartSubtitle": "Prueba las dos mejores fuentes a la vez y quédate con la que empiece antes. Solo se ejecuta al pulsar Reproducir.",
+  "settingsAutoplayNextTitle": "Reproducir el siguiente episodio automáticamente",
+  "settingsAutoplayNextSubtitle": "Cuando termina un episodio, muestra una tarjeta de A continuación y empieza el siguiente tras una cuenta atrás de 8 segundos.",
+  "settingsAutoSkipIntroTitle": "Saltar la intro automáticamente",
+  "settingsAutoSkipIntroSubtitle": "Salta el tramo de intro guardado automáticamente en los episodios de esa serie. Desactivado por defecto; si no, aparece un botón «Saltar intro» mientras estás dentro de la intro. Configura los marcadores por serie desde el botón Marcadores de intro del reproductor.",
+  "settingsRelockTitle": "Volver a bloquear en segundo plano",
+  "settingsRelockSubtitle": "Al salir de Vela y volver, vuelve a pedir el PIN si el perfil activo tiene uno. Solo afecta a perfiles con PIN; si está desactivado, la sesión sigue desbloqueada.",
+  "settingsBiometricTitle": "Desbloquear con biometría",
+  "settingsBiometricSubtitle": "Usa huella o Face ID en el bloqueo con PIN de este perfil y al cambiar a un perfil bloqueado. Desactivado por defecto: tu PIN siempre funciona. Requiere una biometría registrada en el dispositivo.",
+  "settingsCamTitle": "Permitir grabaciones CAM/TS",
+  "settingsCamSubtitle": "Desactivado por defecto. Cuando está desactivado, las grabaciones de cámara y telesync aparecen atenuadas como no compatibles en Fuentes.",
+  "settingsSubtitleAppearance": "Apariencia de subtítulos",
+  "settingsTerms": "Términos de uso",
+  "settingsAcceptableUse": "Uso aceptable",
+  "settingsPrivacy": "Política de privacidad",
+  "settingsCopyright": "Derechos de autor y retiradas",
+  "settingsVersion": "Versión {version}",
+  "@settingsVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsAboutBody": "Un centro multimedia neutral para tus propias fuentes. No hay nada precargado ni se aloja ni ofrece contenido.",
+  "settingsLicenses": "Licencias de código abierto",
+  "settingsLegalese": "Vela es un reproductor multimedia neutral. No incluye contenido ni addons.",
+  "settingsDisclaimer": "Vela no aloja, vende ni proporciona películas, canales, addons ni credenciales.\nAñade solo fuentes a las que tengas derecho a acceder.",
+  "settingsDisabledHost": "Desactivado · {host}",
+  "@settingsDisabledHost": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsLoadingHost": "Cargando canales… · {host}",
+  "@settingsLoadingHost": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsLoadFailedHost": "No se pudo cargar · {host}",
+  "@settingsLoadFailedHost": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsChannelsHost": "{count} canales · {host}",
+  "@settingsChannelsHost": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsRemovePlaylist": "Quitar lista",
+  "settingsConnectFailedHost": "No se pudo conectar · {host}",
+  "@settingsConnectFailedHost": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsEditXtream": "Editar cuenta Xtream",
+  "settingsRemoveXtream": "Quitar cuenta Xtream",
+  "settingsDisabled": "Desactivado",
+  "settingsLoadFailed": "No se pudo cargar",
+  "settingsRemoveAddon": "Quitar addon",
+  "settingsRemoveMediaServer": "Quitar servidor multimedia",
+  "settingsDisabledServer": "Desactivado · {label} · {host}",
+  "@settingsDisabledServer": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsQualityBest": "Mejor disponible",
+  "settingsQuality1080": "Hasta 1080p",
+  "settingsQuality720": "Hasta 720p",
+  "settingsPreferredQuality": "Calidad preferida",
+  "settingsPreferredQualityBody": "La selección automática prefiere fuentes iguales o inferiores a esta. Las de mayor calidad siguen disponibles para elegirlas a mano en Fuentes.",
+  "homeEmptyTitle": "Tu estantería está vacía",
+  "homeEmptyBody": "Vela no trae nada dentro. Añade el enlace de tu propio addon o una lista para empezar a construir tu biblioteca.",
+  "homeAddSource": "Añadir una fuente",
+  "homeLoading": "Cargando tus fuentes…",
+  "homeLoadFailedTitle": "No se pudieron cargar tus fuentes",
+  "homeLoadFailedBody": "Tus addons no respondieron o no ofrecieron ningún catálogo.",
+  "homeTryAgain": "Reintentar",
+  "homeFeatured": "DESTACADO",
+  "homeContinueWatchingBadge": "SEGUIR VIENDO",
+  "homeFromYourLibrary": "DE TU BIBLIOTECA",
+  "homeContinueWatching": "Seguir viendo",
+  "homeYourLibrary": "Tu biblioteca",
+  "homeTitlesCount": "{count} títulos",
+  "@homeTitlesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeOnThisDevice": "{count} en este dispositivo",
+  "@homeOnThisDevice": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeAllSectionsHidden": "Todas las secciones de Inicio están ocultas",
+  "homeAllSectionsHiddenBody": "Vuelve a activar las secciones o reordénalas en Personalizar inicio.",
+  "homeCustomize": "Personalizar inicio",
+  "homeRemoveFromCwQuestion": "¿Quitar de Seguir viendo?",
+  "homeRemoveFromCw": "Quitar de Seguir viendo",
+  "homeSwitchProfile": "Cambiar de perfil",
+  "homeMoreInfo": "Más información",
+  "libraryClearHistoryTitle": "¿Borrar historial?",
+  "libraryClearHistoryBody": "Esto elimina tu historial y Seguir viendo de este dispositivo. Tu biblioteca se conserva.",
+  "librarySavedCount": "{count} guardados",
+  "@librarySavedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryWatchlist": "Lista de guardados",
+  "libraryEmptyWatchlist": "Aún no hay nada guardado. Abre cualquier título y toca Biblioteca para guardarlo aquí.",
+  "libraryHistory": "Historial",
+  "libraryEmptyHistory": "Las películas y episodios que reproduzcas aparecerán aquí con el punto donde lo dejaste.",
+  "libraryFinished": "Terminado",
+  "libraryRemoveFromLibrary": "Quitar de la biblioteca",
+  "libraryRemoveFromHistory": "Quitar del historial",
+  "searchHint": "Busca películas, series…",
+  "searchEmptyTitle": "Busca en tus fuentes",
+  "searchEmptyBody": "Explora los catálogos de tus addons y los títulos que ya están en tu biblioteca.",
+  "searchSearching": "Buscando en tus addons…",
+  "searchNoMatches": "Sin resultados",
+  "searchNoMatchSources": "Nada coincide con «{query}» en tus fuentes.",
+  "@searchNoMatchSources": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "searchNoMatchLocal": "Nada en tus catálogos cargados o biblioteca coincide con «{query}». Añade un addon con búsqueda para buscar en línea.",
+  "@searchNoMatchLocal": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "detailChooseSourceTooltip": "Elegir una fuente",
+  "detailChooseSource": "Elegir fuente",
+  "detailChooseSourceEpisode": "Elegir fuente para este episodio",
+  "detailCast": "Reparto: {names}",
+  "@detailCast": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "detailEpisodes": "Episodios",
+  "detailSeason": "Temporada {season}",
+  "@detailSeason": {
+    "placeholders": {
+      "season": {
+        "type": "int"
+      }
+    }
+  }
 }

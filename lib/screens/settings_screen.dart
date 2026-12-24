@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -32,84 +33,79 @@ class SettingsScreen extends StatelessWidget {
 
   Future<void> _addSource(BuildContext context) async {
     final manifest = await showAddSourceSheet(context);
-    if (manifest != null && context.mounted) showVelaSnack(context, 'Added ${manifest.name}');
+    if (manifest != null && context.mounted) showVelaSnack(context, AppL10n.of(context).settingsAddedName(manifest.name));
   }
 
   Future<void> _addPlaylist(BuildContext context) async {
     final cfg = await showAddPlaylistSheet(context);
     if (cfg != null && context.mounted) {
       final count = context.read<AppState>().countChannelsForPlaylist(cfg.url);
-      showVelaSnack(context, 'Added ${cfg.name} · $count channels');
+      showVelaSnack(context, AppL10n.of(context).settingsAddedChannels(cfg.name, count));
     }
   }
 
   Future<void> _enableSync(BuildContext context, AppState state) async {
     final ok = await showEnableSyncSheet(context);
     if (ok == true && context.mounted) {
-      showVelaSnack(context, state.syncMessage ?? 'Encrypted sync is on');
+      showVelaSnack(context, state.syncMessage ?? AppL10n.of(context).settingsSyncOnStatus);
     }
   }
 
   Future<void> _syncNow(BuildContext context, AppState state) async {
     try {
       await state.syncNow();
-      if (context.mounted) showVelaSnack(context, state.syncMessage ?? 'Synced');
+      if (context.mounted) showVelaSnack(context, state.syncMessage ?? AppL10n.of(context).settingsSynced);
     } on SyncException catch (e) {
       if (context.mounted) showVelaSnack(context, e.message);
     } catch (_) {
-      if (context.mounted) showVelaSnack(context, 'Could not sync right now.');
+      if (context.mounted) showVelaSnack(context, AppL10n.of(context).settingsSyncFailed);
     }
   }
 
   Future<void> _turnOffSync(BuildContext context, AppState state) async {
+    final l = AppL10n.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: VelaColors.surface2,
-        title: const Text('Turn off sync on this device?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-        content: Text(
-          'The encrypted cloud copy stays on the server so you can reconnect later with the same passphrase. This device stops syncing and removes its local sync key.',
-          style: velaMutedStyle,
-        ),
+        title: Text(l.settingsTurnOffSyncTitle, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+        content: Text(l.settingsTurnOffSyncBody, style: velaMutedStyle),
         actions: [
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(l.commonCancel)),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text('Turn off', style: TextStyle(color: VelaColors.accent2, fontWeight: FontWeight.w700)),
+            child: Text(l.commonTurnOff, style: TextStyle(color: VelaColors.accent2, fontWeight: FontWeight.w700)),
           ),
         ],
       ),
     );
     if (confirmed == true) {
       await state.disableSync();
-      if (context.mounted) showVelaSnack(context, 'Sync turned off on this device');
+      if (context.mounted) showVelaSnack(context, l.settingsSyncTurnedOff);
     }
   }
 
-  String _syncStatus(AppState state) {
-    if (state.syncBusy) return 'Syncing…';
-    if (state.syncError != null) return 'Sync needs attention';
+  String _syncStatus(AppState state, AppL10n l) {
+    if (state.syncBusy) return l.settingsSyncing;
+    if (state.syncError != null) return l.settingsSyncNeedsAttention;
     if (state.syncMessage != null && state.syncMessage!.isNotEmpty) return state.syncMessage!;
-    return 'Encrypted sync is on';
+    return l.settingsSyncOnStatus;
   }
 
-  String _formatLastSync(DateTime dt) {
+  String _formatLastSync(AppL10n l, String localeCode, DateTime dt) {
     final local = dt.toLocal();
     final now = DateTime.now();
-    final hh = local.hour.toString().padLeft(2, '0');
-    final mm = local.minute.toString().padLeft(2, '0');
-    final hm = '$hh:$mm';
-    if (local.year == now.year && local.month == now.month && local.day == now.day) return 'today $hm';
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    return '${months[local.month - 1]} ${local.day}, $hm';
+    final hm = DateFormat('HH:mm', localeCode).format(local);
+    if (local.year == now.year && local.month == now.month && local.day == now.day) return l.settingsTodayAt(hm);
+    return '${DateFormat.MMMd(localeCode).format(local)}, $hm';
   }
 
-  String _syncSubtitle(AppState state) {
+  String _syncSubtitle(AppState state, AppL10n l, String localeCode) {
     final cfg = state.syncConfig;
     final host = cfg == null ? null : Uri.tryParse(cfg.serverUrl)?.host;
     final parts = <String>[
-      'Auto-sync on',
-      if (state.lastSyncedAt != null) 'Last synced ${_formatLastSync(state.lastSyncedAt!)}',
+      l.settingsAutoSyncOn,
+      if (state.lastSyncedAt != null) l.settingsLastSynced(_formatLastSync(l, localeCode, state.lastSyncedAt!)),
       if (host != null && host.isNotEmpty) host,
     ];
     return parts.join(' · ');
@@ -119,7 +115,7 @@ class SettingsScreen extends StatelessWidget {
     final account = await showAddXtreamSheet(context);
     if (account != null && context.mounted) {
       final count = context.read<AppState>().countChannelsForXtream(account);
-      showVelaSnack(context, 'Added ${account.displayName} · $count channels');
+      showVelaSnack(context, AppL10n.of(context).settingsAddedChannels(account.displayName, count));
     }
   }
 
@@ -127,14 +123,14 @@ class SettingsScreen extends StatelessWidget {
     final updated = await showAddXtreamSheet(context, existing: account);
     if (updated != null && context.mounted) {
       final count = context.read<AppState>().countChannelsForXtream(updated);
-      showVelaSnack(context, 'Saved ${updated.displayName} · $count channels');
+      showVelaSnack(context, AppL10n.of(context).settingsSavedChannels(updated.displayName, count));
     }
   }
 
   Future<void> _addWebDav(BuildContext context) async {
     final server = await showAddWebDavSheet(context);
     if (server != null && context.mounted) {
-      showVelaSnack(context, 'Added ${server.displayName}');
+      showVelaSnack(context, AppL10n.of(context).settingsAddedName(server.displayName));
     }
   }
 
@@ -147,118 +143,111 @@ class SettingsScreen extends StatelessWidget {
   Future<void> _addJellyfin(BuildContext context) async {
     final server = await showAddJellyfinSheet(context);
     if (server != null && context.mounted) {
-      showVelaSnack(context, 'Added ${server.displayName}');
+      showVelaSnack(context, AppL10n.of(context).settingsAddedName(server.displayName));
     }
   }
 
   Future<void> _confirmRemoveMediaServer(BuildContext context, AppState state, MediaServerConfig server) async {
+    final l = AppL10n.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: VelaColors.surface,
-        title: Text('Remove ${server.displayName}?', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-        content: Text(
-          'This removes the WebDAV server from Vela. The saved username and password are deleted from this device and cloud sync.',
-          style: velaMutedStyle,
-        ),
+        title: Text(l.settingsRemoveTitle(server.displayName), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+        content: Text(l.settingsRemoveWebdavBody, style: velaMutedStyle),
         actions: [
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(l.commonCancel)),
           TextButton(
             key: const Key('confirm-remove-media-server'),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text('Remove', style: TextStyle(color: VelaColors.dangerSoft, fontWeight: FontWeight.w700)),
+            child: Text(l.commonRemove, style: TextStyle(color: VelaColors.dangerSoft, fontWeight: FontWeight.w700)),
           ),
         ],
       ),
     );
     if (confirmed == true) {
       await state.removeMediaServer(server.key);
-      if (context.mounted) showVelaSnack(context, 'Removed ${server.displayName}');
+      if (context.mounted) showVelaSnack(context, l.settingsRemoved(server.displayName));
     }
   }
 
   Future<void> _confirmRemoveXtream(BuildContext context, AppState state, XtreamAccount account) async {
+    final l = AppL10n.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: VelaColors.surface2,
-        title: Text('Remove ${account.displayName}?', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-        content: Text(
-          'This removes the Xtream account and its channels from Live TV. The saved username and password are deleted from this device.',
-          style: velaMutedStyle,
-        ),
+        title: Text(l.settingsRemoveTitle(account.displayName), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+        content: Text(l.settingsRemoveXtreamBody, style: velaMutedStyle),
         actions: [
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(l.commonCancel)),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text('Remove', style: TextStyle(color: VelaColors.accent2, fontWeight: FontWeight.w700)),
+            child: Text(l.commonRemove, style: TextStyle(color: VelaColors.accent2, fontWeight: FontWeight.w700)),
           ),
         ],
       ),
     );
     if (confirmed == true) {
       await state.removeXtreamAccount(account.key);
-      if (context.mounted) showVelaSnack(context, 'Removed ${account.displayName}');
+      if (context.mounted) showVelaSnack(context, l.settingsRemoved(account.displayName));
     }
   }
 
   Future<void> _confirmRemovePlaylist(BuildContext context, AppState state, PlaylistConfig cfg) async {
+    final l = AppL10n.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: VelaColors.surface2,
-        title: Text('Remove ${cfg.name}?', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-        content: Text(
-          'This removes the playlist and its channels from Live TV. Channel favourites are ignored while it is gone.',
-          style: velaMutedStyle,
-        ),
+        title: Text(l.settingsRemoveTitle(cfg.name), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+        content: Text(l.settingsRemovePlaylistBody, style: velaMutedStyle),
         actions: [
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(l.commonCancel)),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text('Remove', style: TextStyle(color: VelaColors.accent2, fontWeight: FontWeight.w700)),
+            child: Text(l.commonRemove, style: TextStyle(color: VelaColors.accent2, fontWeight: FontWeight.w700)),
           ),
         ],
       ),
     );
     if (confirmed == true) {
       await state.removePlaylist(cfg.url);
-      if (context.mounted) showVelaSnack(context, 'Removed ${cfg.name}');
+      if (context.mounted) showVelaSnack(context, l.settingsRemoved(cfg.name));
     }
   }
 
   Future<void> _confirmRemove(BuildContext context, AppState state, AddonConfig cfg, String name) async {
+    final l = AppL10n.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: VelaColors.surface2,
-        title: Text('Remove $name?', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-        content: Text(
-          'This removes the addon and its catalogs from Vela. Titles already in your library stay.',
-          style: velaMutedStyle,
-        ),
+        title: Text(l.settingsRemoveTitle(name), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+        content: Text(l.settingsRemoveAddonBody, style: velaMutedStyle),
         actions: [
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(l.commonCancel)),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text('Remove', style: TextStyle(color: VelaColors.accent2, fontWeight: FontWeight.w700)),
+            child: Text(l.commonRemove, style: TextStyle(color: VelaColors.accent2, fontWeight: FontWeight.w700)),
           ),
         ],
       ),
     );
     if (confirmed == true) {
       await state.removeAddon(cfg.url);
-      if (context.mounted) showVelaSnack(context, 'Removed $name');
+      if (context.mounted) showVelaSnack(context, l.settingsRemoved(name));
     }
   }
 
   Future<void> _editName(BuildContext context, AppState state) async {
+    final l = AppL10n.of(context);
     final controller = TextEditingController(text: state.account?.name ?? '');
     final result = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: VelaColors.surface2,
-        title: const Text('Display name', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+        title: Text(l.settingsDisplayNameTitle, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
         content: TextField(
           key: const Key('account-name-field'),
           controller: controller,
@@ -266,13 +255,13 @@ class SettingsScreen extends StatelessWidget {
           textCapitalization: TextCapitalization.words,
           style: const TextStyle(fontSize: 14.5),
           onSubmitted: (v) => Navigator.of(dialogContext).pop(v),
-          decoration: const InputDecoration(hintText: 'Your name'),
+          decoration: InputDecoration(hintText: l.settingsYourNameHint),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: Text(l.commonCancel)),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(controller.text),
-            child: Text('Save', style: TextStyle(color: VelaColors.accent2, fontWeight: FontWeight.w700)),
+            child: Text(l.commonSave, style: TextStyle(color: VelaColors.accent2, fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -281,32 +270,30 @@ class SettingsScreen extends StatelessWidget {
     if (result == null) return;
     final trimmed = result.trim();
     if (trimmed.isEmpty) {
-      if (context.mounted) showVelaSnack(context, 'Name cannot be empty.');
+      if (context.mounted) showVelaSnack(context, l.settingsNameEmpty);
       return;
     }
     try {
       await state.updateDisplayName(trimmed);
-      if (context.mounted) showVelaSnack(context, 'Name updated');
+      if (context.mounted) showVelaSnack(context, l.settingsNameUpdated);
     } catch (_) {
-      if (context.mounted) showVelaSnack(context, 'Could not update your name.');
+      if (context.mounted) showVelaSnack(context, l.settingsNameUpdateFailed);
     }
   }
 
   Future<void> _signOut(BuildContext context, AppState state) async {
+    final l = AppL10n.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: VelaColors.surface2,
-        title: const Text('Sign out?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-        content: Text(
-          'Your local sources, library and progress stay on this device. Sign back in any time to open them again.',
-          style: velaMutedStyle,
-        ),
+        title: Text(l.settingsSignOutTitle, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+        content: Text(l.settingsSignOutBody, style: velaMutedStyle),
         actions: [
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(l.commonCancel)),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text('Sign out', style: TextStyle(color: VelaColors.accent2, fontWeight: FontWeight.w700)),
+            child: Text(l.settingsSignOut, style: TextStyle(color: VelaColors.accent2, fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -315,20 +302,18 @@ class SettingsScreen extends StatelessWidget {
   }
 
   Future<void> _deleteAccount(BuildContext context, AppState state) async {
+    final l = AppL10n.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: VelaColors.surface2,
-        title: const Text('Delete account?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-        content: Text(
-          'This deletes your account and every piece of Vela data on this device: sources, library, watch history, progress, settings and onboarding. This cannot be undone.',
-          style: velaMutedStyle,
-        ),
+        title: Text(l.settingsDeleteAccountTitle, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+        content: Text(l.settingsDeleteAccountBody, style: velaMutedStyle),
         actions: [
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(l.commonCancel)),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text('Delete account', style: TextStyle(color: VelaColors.dangerSoft, fontWeight: FontWeight.w700)),
+            child: Text(l.settingsDeleteAccountAction, style: TextStyle(color: VelaColors.dangerSoft, fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -340,6 +325,7 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     final l = AppL10n.of(context);
+    final localeCode = Localizations.localeOf(context).languageCode;
     return SafeArea(
       bottom: false,
       // Centered, width-capped column on tablets / wide windows.
@@ -374,7 +360,7 @@ class SettingsScreen extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              state.account?.name ?? 'Vela user',
+                              state.account?.name ?? l.settingsVelaUser,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, letterSpacing: -0.2),
@@ -392,11 +378,11 @@ class SettingsScreen extends StatelessWidget {
                     ],
                   ),
                 ),
-                _NavRow(icon: Icons.badge_outlined, title: 'Edit display name', onTap: () => _editName(context, state)),
-                _ActionRow(icon: Icons.logout_rounded, title: 'Sign out', onTap: () => _signOut(context, state)),
+                _NavRow(icon: Icons.badge_outlined, title: l.settingsEditName, onTap: () => _editName(context, state)),
+                _ActionRow(icon: Icons.logout_rounded, title: l.settingsSignOut, onTap: () => _signOut(context, state)),
                 _ActionRow(
                   icon: Icons.delete_forever_outlined,
-                  title: 'Delete account & local data',
+                  title: l.settingsDeleteRow,
                   destructive: true,
                   onTap: () => _deleteAccount(context, state),
                 ),
@@ -433,14 +419,12 @@ class SettingsScreen extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              state.syncEnabled ? _syncStatus(state) : 'Encrypted cloud sync',
+                              state.syncEnabled ? _syncStatus(state, l) : l.settingsEncryptedSync,
                               style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
                             ),
                             const SizedBox(height: 3),
                             Text(
-                              state.syncEnabled
-                                  ? _syncSubtitle(state)
-                                  : 'Keep sources, library, progress and settings in sync across devices. End-to-end encrypted — the server can\'t read them.',
+                              state.syncEnabled ? _syncSubtitle(state, l, localeCode) : l.settingsSyncBody,
                               style: TextStyle(fontSize: 12, height: 1.4, color: VelaColors.muted),
                             ),
                             if (state.syncEnabled && state.syncError != null) ...[
@@ -464,7 +448,7 @@ class SettingsScreen extends StatelessWidget {
                           children: [
                             Expanded(
                               child: GhostButton(
-                                label: state.syncBusy ? 'Syncing…' : 'Sync now',
+                                label: state.syncBusy ? l.settingsSyncing : l.settingsSyncNow,
                                 icon: Icons.sync_rounded,
                                 onTap: state.syncBusy ? null : () => _syncNow(context, state),
                               ),
@@ -472,7 +456,7 @@ class SettingsScreen extends StatelessWidget {
                             const SizedBox(width: 8),
                             Expanded(
                               child: GhostButton(
-                                label: 'Turn off',
+                                label: l.commonTurnOff,
                                 icon: Icons.cloud_off_outlined,
                                 onTap: state.syncBusy ? null : () => _turnOffSync(context, state),
                               ),
@@ -480,7 +464,7 @@ class SettingsScreen extends StatelessWidget {
                           ],
                         )
                       : GhostButton(
-                          label: 'Turn on encrypted sync',
+                          label: l.settingsSyncTurnOn,
                           icon: Icons.cloud_upload_outlined,
                           onTap: state.syncBusy ? null : () => _enableSync(context, state),
                         ),
@@ -491,11 +475,11 @@ class SettingsScreen extends StatelessWidget {
           const SizedBox(height: 24),
           _SectionLabel(l.sectionSources),
           if (state.addons.isEmpty)
-            const Padding(
-              padding: EdgeInsets.fromLTRB(22, 0, 22, 12),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(22, 0, 22, 12),
               child: _HintBox(
                 icon: Icons.extension_outlined,
-                text: 'No sources yet. Paste an addon manifest link to add catalogs, metadata, and streams.',
+                text: l.settingsNoSources,
               ),
             )
           else
@@ -511,7 +495,7 @@ class SettingsScreen extends StatelessWidget {
                     context,
                     state,
                     cfg,
-                    state.manifests[cfg.url]?.name ?? Uri.tryParse(cfg.url)?.host ?? 'this addon',
+                    state.manifests[cfg.url]?.name ?? Uri.tryParse(cfg.url)?.host ?? l.settingsThisAddon,
                   ),
                 ),
               ),
@@ -522,31 +506,31 @@ class SettingsScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 GhostButton(
-                  label: 'Add source',
+                  label: l.settingsAddSource,
                   icon: Icons.add_link_rounded,
                   onTap: () => _addSource(context),
                 ),
                 const SizedBox(height: 8),
                 GhostButton(
-                  label: 'Add M3U playlist',
+                  label: l.settingsAddM3u,
                   icon: Icons.playlist_add_rounded,
                   onTap: () => _addPlaylist(context),
                 ),
                 const SizedBox(height: 8),
                 GhostButton(
-                  label: 'Add Xtream account',
+                  label: l.settingsAddXtream,
                   icon: Icons.cast_connected_rounded,
                   onTap: () => _addXtream(context),
                 ),
                 const SizedBox(height: 8),
                 GhostButton(
-                  label: 'Add WebDAV server',
+                  label: l.settingsAddWebdav,
                   icon: Icons.folder_shared_outlined,
                   onTap: () => _addWebDav(context),
                 ),
                 const SizedBox(height: 8),
                 GhostButton(
-                  label: 'Add Jellyfin / Emby server',
+                  label: l.settingsAddJellyfin,
                   icon: Icons.subscriptions_outlined,
                   onTap: () => _addJellyfin(context),
                 ),
@@ -555,7 +539,7 @@ class SettingsScreen extends StatelessWidget {
                   children: [
                     _NavRow(
                       icon: Icons.folder_outlined,
-                      title: state.localMedia.isEmpty ? 'Local files' : 'Local files (${state.localMedia.length})',
+                      title: state.localMedia.isEmpty ? l.settingsLocalFiles : l.settingsLocalFilesCount(state.localMedia.length),
                       onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LocalMediaScreen())),
                     ),
                   ],
@@ -653,38 +637,38 @@ class SettingsScreen extends StatelessWidget {
             child: _Panel(
               children: _withDividers([
                 _SwitchRow(
-                  title: 'Auto-play best source',
-                  subtitle: 'When you press Play, check your addons, rank the sources, and start the best one without asking.',
+                  title: l.settingsAutoPickTitle,
+                  subtitle: l.settingsAutoPickSubtitle,
                   value: state.settings.autoPickBestSource,
                   onChanged: (v) => state.setAutoPick(v),
                 ),
                 _SwitchRow(
-                  title: 'Fast start',
-                  subtitle: 'Try the top two sources at once and keep whichever starts first. Only runs when you press Play.',
+                  title: l.settingsFastStartTitle,
+                  subtitle: l.settingsFastStartSubtitle,
                   value: state.settings.fastStart,
                   onChanged: (v) => state.setFastStart(v),
                 ),
                 _SwitchRow(
-                  title: 'Autoplay next episode',
-                  subtitle: 'When an episode ends, show an Up next card and start the next episode automatically after an 8-second countdown.',
+                  title: l.settingsAutoplayNextTitle,
+                  subtitle: l.settingsAutoplayNextSubtitle,
                   value: state.settings.autoplayNext,
                   onChanged: (v) => state.setAutoplayNext(v),
                 ),
                 _SwitchRow(
-                  title: 'Auto-skip intro',
-                  subtitle: 'Jump past a saved intro range automatically for episodes of that series. Off by default — otherwise a “Skip Intro” button appears while inside the intro. Set markers per series from the player’s Intro markers button.',
+                  title: l.settingsAutoSkipIntroTitle,
+                  subtitle: l.settingsAutoSkipIntroSubtitle,
                   value: state.settings.autoSkipIntro,
                   onChanged: (v) => state.setAutoSkipIntro(v),
                 ),
                 _SwitchRow(
-                  title: 'Re-lock in background',
-                  subtitle: 'When you leave Vela and come back, ask for the PIN again if the active profile has one. Only affects PIN-locked profiles; off lets the session stay unlocked.',
+                  title: l.settingsRelockTitle,
+                  subtitle: l.settingsRelockSubtitle,
                   value: state.settings.relockOnBackground,
                   onChanged: (v) => state.setRelockOnBackground(v),
                 ),
                 _SwitchRow(
-                  title: 'Unlock with biometrics',
-                  subtitle: 'Use fingerprint or Face ID on this profile’s PIN lock gate and when switching to a locked profile. Off by default — your PIN always keeps working. Needs an enrolled biometric on the device.',
+                  title: l.settingsBiometricTitle,
+                  subtitle: l.settingsBiometricSubtitle,
                   value: state.settings.biometricUnlock,
                   onChanged: (v) => state.setBiometricUnlock(v),
                 ),
@@ -693,15 +677,15 @@ class SettingsScreen extends StatelessWidget {
                   onChanged: (v) => state.setPreferredQuality(v),
                 ),
                 _SwitchRow(
-                  title: 'Allow CAM/TS rips',
-                  subtitle: 'Off by default. When off, camera recordings and telesyncs appear greyed out as unsupported in Sources.',
+                  title: l.settingsCamTitle,
+                  subtitle: l.settingsCamSubtitle,
                   value: state.settings.allowCamSources,
                   onChanged: (v) => state.setAllowCamSources(v),
                 ),
                 _NavRow(
                   key: const Key('subtitle-style-row'),
                   icon: Icons.closed_caption_rounded,
-                  title: 'Subtitle appearance',
+                  title: l.settingsSubtitleAppearance,
                   onTap: () => showSubtitleStyleSheet(context),
                 ),
               ]),
@@ -715,22 +699,22 @@ class SettingsScreen extends StatelessWidget {
               children: _withDividers([
                 _NavRow(
                   icon: Icons.gavel_rounded,
-                  title: 'Terms of Use',
+                  title: l.settingsTerms,
                   onTap: () => _openLegal(context, LegalDoc.terms),
                 ),
                 _NavRow(
                   icon: Icons.rule_rounded,
-                  title: 'Acceptable Use',
+                  title: l.settingsAcceptableUse,
                   onTap: () => _openLegal(context, LegalDoc.acceptableUse),
                 ),
                 _NavRow(
                   icon: Icons.privacy_tip_outlined,
-                  title: 'Privacy Policy',
+                  title: l.settingsPrivacy,
                   onTap: () => _openLegal(context, LegalDoc.privacy),
                 ),
                 _NavRow(
                   icon: Icons.copyright_rounded,
-                  title: 'Copyright & Takedowns',
+                  title: l.settingsCopyright,
                   onTap: () => _openLegal(context, LegalDoc.copyright),
                 ),
               ]),
@@ -755,10 +739,10 @@ class SettingsScreen extends StatelessWidget {
                           children: [
                             const Text('Vela', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                             const SizedBox(height: 2),
-                            Text('Version 1.31.0 (M32)', style: TextStyle(fontSize: 12, color: VelaColors.muted)),
+                            Text(l.settingsVersion('1.32.0 (M33)'), style: TextStyle(fontSize: 12, color: VelaColors.muted)),
                             const SizedBox(height: 8),
                             Text(
-                              'A neutral media hub for your own sources. Nothing is preloaded and no content is hosted or provided.',
+                              l.settingsAboutBody,
                               style: velaMutedStyle.copyWith(fontSize: 12.5),
                             ),
                           ],
@@ -769,12 +753,12 @@ class SettingsScreen extends StatelessWidget {
                 ),
                 _NavRow(
                   icon: Icons.description_outlined,
-                  title: 'Open-source licenses',
+                  title: l.settingsLicenses,
                   onTap: () => showLicensePage(
                     context: context,
                     applicationName: 'Vela',
-                    applicationVersion: '1.31.0',
-                    applicationLegalese: 'Vela is a neutral media player. It ships with no content or addons.',
+                    applicationVersion: '1.32.0',
+                    applicationLegalese: l.settingsLegalese,
                   ),
                 ),
               ]),
@@ -782,9 +766,9 @@ class SettingsScreen extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           Padding(
-            padding: EdgeInsets.symmetric(horizontal: 36),
+            padding: const EdgeInsets.symmetric(horizontal: 36),
             child: Text(
-              'Vela does not host, sell, or provide any films, channels, addons, or credentials.\nOnly add sources you are allowed to access.',
+              l.settingsDisclaimer,
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 11.5, color: VelaColors.faint, height: 1.5),
             ),
@@ -830,17 +814,18 @@ class _PlaylistTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppL10n.of(context);
     final uri = Uri.tryParse(cfg.url);
     final host = uri == null ? cfg.url : '${uri.host}${uri.hasPort ? ':${uri.port}' : ''}';
     final String subtitle;
     if (!cfg.enabled) {
-      subtitle = 'Disabled · $host';
+      subtitle = l.settingsDisabledHost(host);
     } else if (loading && channelCount == 0 && error == null) {
-      subtitle = 'Loading channels… · $host';
+      subtitle = l.settingsLoadingHost(host);
     } else if (error != null && channelCount == 0) {
-      subtitle = 'Could not load · $host';
+      subtitle = l.settingsLoadFailedHost(host);
     } else {
-      subtitle = '$channelCount channels · $host';
+      subtitle = l.settingsChannelsHost(channelCount, host);
     }
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 12, 6, 12),
@@ -904,7 +889,7 @@ class _PlaylistTile extends StatelessWidget {
             Switch(value: cfg.enabled, onChanged: onToggle),
             IconButton(
               onPressed: onRemove,
-              tooltip: 'Remove playlist',
+              tooltip: l.settingsRemovePlaylist,
               icon: Icon(Icons.delete_outline_rounded, size: 21, color: VelaColors.muted),
             ),
           ],
@@ -938,16 +923,17 @@ class _XtreamTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppL10n.of(context);
     final hostInfo = '${account.username}@${account.host}';
     final String subtitle;
     if (!account.enabled) {
-      subtitle = 'Disabled · $hostInfo';
+      subtitle = l.settingsDisabledHost(hostInfo);
     } else if (loading && channelCount == 0 && error == null) {
-      subtitle = 'Loading channels… · $hostInfo';
+      subtitle = l.settingsLoadingHost(hostInfo);
     } else if (error != null && channelCount == 0) {
-      subtitle = 'Could not connect · $hostInfo';
+      subtitle = l.settingsConnectFailedHost(hostInfo);
     } else {
-      subtitle = '$channelCount channels · $hostInfo';
+      subtitle = l.settingsChannelsHost(channelCount, hostInfo);
     }
     return GestureDetector(
       key: ValueKey('xtream-tile-${account.key}'),
@@ -1014,12 +1000,12 @@ class _XtreamTile extends StatelessWidget {
             IconButton(
               key: ValueKey('edit-xtream-${account.key}'),
               onPressed: onEdit,
-              tooltip: 'Edit Xtream account',
+              tooltip: l.settingsEditXtream,
               icon: Icon(Icons.edit_outlined, size: 20, color: VelaColors.muted),
             ),
             IconButton(
               onPressed: onRemove,
-              tooltip: 'Remove Xtream account',
+              tooltip: l.settingsRemoveXtream,
               icon: Icon(Icons.delete_outline_rounded, size: 21, color: VelaColors.muted),
             ),
           ],
@@ -1046,8 +1032,9 @@ class _MediaServerTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppL10n.of(context);
     final label = server.kind == 'webdav' ? 'WebDAV' : (server.kind == 'emby' ? 'Emby' : 'Jellyfin');
-    final subtitle = server.enabled ? '$label · ${server.username}@${server.host}' : 'Disabled · $label · ${server.host}';
+    final subtitle = server.enabled ? '$label · ${server.username}@${server.host}' : l.settingsDisabledServer(label, server.host);
     return Material(
       color: VelaColors.surface,
       shape: RoundedRectangleBorder(
@@ -1105,7 +1092,7 @@ class _MediaServerTile extends StatelessWidget {
                 IconButton(
                   key: ValueKey('webdav-remove-${server.id}'),
                   onPressed: onRemove,
-                  tooltip: 'Remove media server',
+                  tooltip: l.settingsRemoveMediaServer,
                   icon: Icon(Icons.delete_outline_rounded, size: 21, color: VelaColors.muted),
                 ),
               ],
@@ -1197,14 +1184,15 @@ class _AddonTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppL10n.of(context);
     final uri = Uri.tryParse(cfg.url);
     final host = uri == null ? cfg.url : '${uri.host}${uri.hasPort ? ':${uri.port}' : ''}';
     final name = manifest?.name ?? host;
     final subtitle = !cfg.enabled
-        ? 'Disabled'
+        ? l.settingsDisabled
         : manifest != null
             ? 'v${manifest!.version} · ${manifest!.types.join(', ')}'
-            : 'Could not load';
+            : l.settingsLoadFailed;
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 12, 6, 12),
       decoration: BoxDecoration(
@@ -1248,7 +1236,7 @@ class _AddonTile extends StatelessWidget {
           Switch(value: cfg.enabled, onChanged: onToggle),
           IconButton(
             onPressed: onRemove,
-            tooltip: 'Remove addon',
+            tooltip: l.settingsRemoveAddon,
             icon: Icon(Icons.delete_outline_rounded, size: 21, color: VelaColors.muted),
           ),
         ],
@@ -1338,25 +1326,25 @@ class _QualityBlock extends StatelessWidget {
   final String value;
   final ValueChanged<String> onChanged;
 
-  static const _choices = [('best', 'Best available'), ('1080p', 'Up to 1080p'), ('720p', 'Up to 720p')];
-
   @override
   Widget build(BuildContext context) {
+    final l = AppL10n.of(context);
+    final choices = [('best', l.settingsQualityBest), ('1080p', l.settingsQuality1080), ('720p', l.settingsQuality720)];
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 13, 16, 15),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Preferred quality', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
+          Text(l.settingsPreferredQuality, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
           const SizedBox(height: 3),
           Text(
-            'Auto-pick prefers sources at or below this. Higher-quality sources stay available to pick manually in Sources.',
+            l.settingsPreferredQualityBody,
             style: TextStyle(fontSize: 12, height: 1.4, color: VelaColors.muted),
           ),
           const SizedBox(height: 12),
           Row(
             children: [
-              for (final (key, label) in _choices) ...[
+              for (final (key, label) in choices) ...[
                 Expanded(
                   child: _PillChoice(
                     label: label,

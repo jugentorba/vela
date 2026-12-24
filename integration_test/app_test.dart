@@ -2098,10 +2098,11 @@ void main() {
     }
     expect(find.text('Establecer PIN del perfil'), findsNothing);
 
-    // The back arrow tooltip is translated as well; returns Home.
+    // The back arrow tooltip is translated as well; returns to the Spanish Home.
     await tester.tap(find.byTooltip('Atrás'));
-    await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 10));
-    expect(find.text('Your shelf is empty'), findsOneWidget);
+    await _pumpUntil(tester, find.text('Tu estantería está vacía'), timeout: const Duration(seconds: 10));
+    expect(find.text('Tu estantería está vacía'), findsOneWidget);
+    expect(find.text('Añadir una fuente'), findsOneWidget);
   });
 
   testWidgets('playback extras: multi-audio picker, external handoff & PiP', (tester) async {

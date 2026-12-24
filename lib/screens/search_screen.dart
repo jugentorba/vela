@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/app_localizations.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
@@ -88,6 +89,7 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
+    final l = AppL10n.of(context);
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -98,7 +100,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 children: [
                   GlassIconButton(
                     icon: Icons.arrow_back_rounded,
-                    tooltip: 'Back',
+                    tooltip: l.commonBack,
                     onDark: false,
                     onTap: () => Navigator.of(context).pop(),
                   ),
@@ -118,14 +120,14 @@ class _SearchScreenState extends State<SearchScreen> {
                       textInputAction: TextInputAction.search,
                       style: TextStyle(fontSize: 14.5, color: VelaColors.text),
                       decoration: InputDecoration(
-                        hintText: 'Search movies, series…',
+                        hintText: l.searchHint,
                         prefixIcon: Icon(Icons.search_rounded, size: 20, color: VelaColors.faint),
                         suffixIcon: _query.isEmpty
                             ? null
                             : IconButton(
                                 icon: Icon(Icons.close_rounded, size: 18, color: VelaColors.muted),
                                 onPressed: _clear,
-                                tooltip: 'Clear',
+                                tooltip: l.commonClear,
                               ),
                         contentPadding: const EdgeInsets.symmetric(vertical: 13),
                       ),
@@ -135,21 +137,21 @@ class _SearchScreenState extends State<SearchScreen> {
               ),
             ),
             if (_searching) const LinearProgressIndicator(minHeight: 1.5),
-            Expanded(child: _buildBody(state)),
+            Expanded(child: _buildBody(state, l)),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildBody(AppState state) {
+  Widget _buildBody(AppState state, AppL10n l) {
     if (_query.isEmpty) {
-      return const Center(
+      return Center(
         child: SingleChildScrollView(
           child: EmptyState(
             icon: Icons.search_rounded,
-            title: 'Search your sources',
-            message: 'Look through the catalogs your addons provide, plus titles already in your library.',
+            title: l.searchEmptyTitle,
+            message: l.searchEmptyBody,
             compact: true,
           ),
         ),
@@ -163,7 +165,7 @@ class _SearchScreenState extends State<SearchScreen> {
           children: [
             SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 2.4)),
             SizedBox(height: 14),
-            Text('Searching your addons…', style: TextStyle(fontSize: 13, color: VelaColors.muted)),
+            Text(l.searchSearching, style: TextStyle(fontSize: 13, color: VelaColors.muted)),
           ],
         ),
       );
@@ -173,10 +175,8 @@ class _SearchScreenState extends State<SearchScreen> {
         child: SingleChildScrollView(
           child: EmptyState(
             icon: Icons.search_off_rounded,
-            title: 'No matches',
-            message: state.hasSearchableCatalog
-                ? 'Nothing matched "$_query" in your sources.'
-                : 'Nothing in your loaded catalogs or library matched "$_query". Add an addon with search support for online search.',
+            title: l.searchNoMatches,
+            message: state.hasSearchableCatalog ? l.searchNoMatchSources(_query) : l.searchNoMatchLocal(_query),
             compact: true,
           ),
         ),

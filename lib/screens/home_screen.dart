@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/app_localizations.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
@@ -81,6 +82,7 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
+    final l = AppL10n.of(context);
     final enabledAddons = state.addons.where((a) => a.enabled).toList();
     final watch = state.continueWatching;
     final library = state.library;
@@ -98,9 +100,9 @@ class HomeScreen extends StatelessWidget {
               child: SingleChildScrollView(
                 child: EmptyState(
                   icon: Icons.video_library_outlined,
-                  title: 'Your shelf is empty',
-                  message: 'Vela ships with nothing inside. Add your own addon link or playlist to start building your library.',
-                  actionLabel: 'Add a source',
+                  title: l.homeEmptyTitle,
+                  message: l.homeEmptyBody,
+                  actionLabel: l.homeAddSource,
                   onAction: () => _openAddSource(context),
                 ),
               ),
@@ -122,7 +124,7 @@ class HomeScreen extends StatelessWidget {
                 children: [
                   SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 2.4)),
                   SizedBox(height: 16),
-                  Text('Loading your sources…', style: TextStyle(color: VelaColors.muted, fontSize: 13)),
+                  Text(l.homeLoading, style: TextStyle(color: VelaColors.muted, fontSize: 13)),
                 ],
               ),
             ),
@@ -142,9 +144,9 @@ class HomeScreen extends StatelessWidget {
               child: SingleChildScrollView(
                 child: EmptyState(
                   icon: Icons.cloud_off_rounded,
-                  title: 'Couldn\'t load your sources',
-                  message: firstError ?? 'Your addons did not respond, or they did not offer any catalogs.',
-                  actionLabel: 'Try again',
+                  title: l.homeLoadFailedTitle,
+                  message: firstError ?? l.homeLoadFailedBody,
+                  actionLabel: l.homeTryAgain,
                   onAction: () => _retry(context),
                 ),
               ),
@@ -157,19 +159,19 @@ class HomeScreen extends StatelessWidget {
     // Spotlight: next thing to watch, else first thing in the first catalog.
     MediaItem? spotlight;
     double? spotlightProgress;
-    String spotlightBadge = 'FEATURED';
+    String spotlightBadge = l.homeFeatured;
     ProgressEntry? spotlightEntry;
     if (watch.isNotEmpty) {
       spotlightEntry = watch.first;
       spotlight = spotlightEntry.item;
       spotlightProgress = spotlightEntry.durationMs > 0 ? spotlightEntry.positionMs / spotlightEntry.durationMs : null;
-      spotlightBadge = 'CONTINUE WATCHING';
+      spotlightBadge = l.homeContinueWatchingBadge;
     } else if (rows.isNotEmpty) {
       spotlight = rows.first.items.first;
       spotlightBadge = rows.first.addonName.toUpperCase();
     } else if (library.isNotEmpty) {
       spotlight = library.first;
-      spotlightBadge = 'FROM YOUR LIBRARY';
+      spotlightBadge = l.homeFromYourLibrary;
     }
 
     final showHero = state.settings.showHeroSpotlight && spotlight != null;
@@ -208,7 +210,7 @@ class HomeScreen extends StatelessWidget {
           const SizedBox(height: 8),
           for (final section in visibleSections) ...[
             if (section.isContinue && watch.isNotEmpty) ...[
-              const SectionHeader(title: 'Continue Watching'),
+              SectionHeader(title: l.homeContinueWatching),
               _PosterRow(posterScale: posterScale, data: [
                 for (final e in watch)
                   _PosterRowData(
@@ -221,7 +223,7 @@ class HomeScreen extends StatelessWidget {
               const SizedBox(height: 22),
             ],
             if (section.isLibrary && library.isNotEmpty) ...[
-              SectionHeader(title: 'Your Library', trailing: '${library.length} titles'),
+              SectionHeader(title: l.homeYourLibrary, trailing: l.homeTitlesCount(library.length)),
               _PosterRow(posterScale: posterScale, data: [
                 for (final item in library)
                   _PosterRowData(item: item, onTap: () => _openDetail(context, item)),
@@ -229,7 +231,7 @@ class HomeScreen extends StatelessWidget {
               const SizedBox(height: 22),
             ],
             if (section.isLocal && localMedia.isNotEmpty) ...[
-              SectionHeader(title: 'Local files', trailing: '${localMedia.length} on this device'),
+              SectionHeader(title: l.settingsLocalFiles, trailing: l.homeOnThisDevice(localMedia.length)),
               _PosterRow(posterScale: posterScale, data: [
                 for (final f in localMedia)
                   _PosterRowData(
@@ -265,19 +267,19 @@ class HomeScreen extends StatelessWidget {
                   children: [
                     Icon(Icons.visibility_off_outlined, size: 24, color: VelaColors.faint),
                     const SizedBox(height: 10),
-                    const Text(
-                      'All Home sections are hidden',
-                      style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
+                    Text(
+                      l.homeAllSectionsHidden,
+                      style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Turn sections back on or reorder them in Customize home.',
+                      l.homeAllSectionsHiddenBody,
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 12.5, height: 1.4, color: VelaColors.muted),
                     ),
                     const SizedBox(height: 12),
                     GhostButton(
-                      label: 'Customize home',
+                      label: l.homeCustomize,
                       icon: Icons.dashboard_customize_outlined,
                       height: 42,
                       onTap: () => _openCustomize(context),
@@ -312,7 +314,7 @@ class HomeScreen extends StatelessWidget {
 
   Future<void> _openAddSource(BuildContext context) async {
     final manifest = await showAddSourceSheet(context);
-    if (manifest != null && context.mounted) showVelaSnack(context, 'Added ${manifest.name}');
+    if (manifest != null && context.mounted) showVelaSnack(context, AppL10n.of(context).settingsAddedName(manifest.name));
   }
 
   void _openSearch(BuildContext context) {
@@ -327,7 +329,9 @@ class HomeScreen extends StatelessWidget {
     final action = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (sheetContext) => SafeArea(
+      builder: (sheetContext) {
+        final l = AppL10n.of(sheetContext);
+        return SafeArea(
         top: false,
         child: Container(
           margin: const EdgeInsets.all(14),
@@ -343,17 +347,18 @@ class HomeScreen extends StatelessWidget {
               ListTile(
                 leading: Icon(Icons.bookmark_add_outlined, color: VelaColors.textDim),
                 title: Text(entry.item.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
-                subtitle: Text('Remove from Continue Watching?', style: TextStyle(color: VelaColors.muted, fontSize: 12)),
+                subtitle: Text(l.homeRemoveFromCwQuestion, style: TextStyle(color: VelaColors.muted, fontSize: 12)),
               ),
               ListTile(
                 leading: Icon(Icons.remove_circle_outline_rounded, color: VelaColors.accent2),
-                title: const Text('Remove from Continue Watching'),
+                title: Text(l.homeRemoveFromCw),
                 onTap: () => Navigator.of(sheetContext).pop('remove'),
               ),
             ],
           ),
         ),
-      ),
+      );
+      },
     );
     if (action == 'remove' && context.mounted) {
       await state.clearProgress(entry.item.key);
@@ -372,19 +377,26 @@ class _TopBar extends StatelessWidget {
       bottom: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(22, 10, 16, 0),
-        child: Row(
-          children: [
-            const VelaWordmark(logoSize: 30, fontSize: 19),
-            const Spacer(),
-            if (showSearch)
-              GlassIconButton(
-                icon: Icons.search_rounded,
-                tooltip: 'Search',
-                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SearchScreen())),
-              ),
-            const SizedBox(width: 8),
-            _Avatar(),
-          ],
+        child: LayoutBuilder(
+          builder: (context, bar) {
+            // Very narrow widths (transient rotation layouts, split screen)
+            // keep just the mark and the actions instead of overflowing.
+            final compact = bar.maxWidth < 220;
+            return Row(
+              children: [
+                if (compact) const VelaLogo(size: 28) else const Flexible(child: VelaWordmark(logoSize: 30, fontSize: 19)),
+                const Spacer(),
+                if (showSearch)
+                  GlassIconButton(
+                    icon: Icons.search_rounded,
+                    tooltip: AppL10n.of(context).commonSearch,
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SearchScreen())),
+                  ),
+                const SizedBox(width: 8),
+                _Avatar(),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -399,6 +411,7 @@ class _Avatar extends StatelessWidget {
     // Initial comes from the active viewer profile (falling back to the
     // account name/email); the gradient follows the profile's accent color.
     final state = context.watch<AppState>();
+    final l = AppL10n.of(context);
     final profileName = state.activeProfile.name.trim();
     final account = state.account;
     final source = profileName.isNotEmpty
@@ -407,7 +420,7 @@ class _Avatar extends StatelessWidget {
     final initial = source.isEmpty ? 'V' : source.characters.first.toUpperCase();
     return Semantics(
       button: true,
-      label: state.hasMultipleProfiles ? 'Switch profile' : 'Profiles',
+      label: state.hasMultipleProfiles ? l.homeSwitchProfile : l.profilesTitle,
       child: GestureDetector(
         key: const Key('home-avatar'),
         behavior: HitTestBehavior.opaque,
@@ -453,11 +466,11 @@ class _HeroSection extends StatelessWidget {
   final VoidCallback onLibrary;
   final VoidCallback onSearch;
 
-  String _metaLine(AppState state) {
+  String _metaLine(AppState state, AppL10n l) {
     final parts = <String>[
       if (item.releaseInfo != null && item.releaseInfo!.isNotEmpty) item.releaseInfo!,
-      item.type == 'series' ? 'Series' : 'Film',
-      if (progress != null) '${(progress! * 100).round()}% watched',
+      item.type == 'series' ? l.commonSeries : l.commonFilm,
+      if (progress != null) l.commonWatchedPercent((progress! * 100).round()),
     ];
     return parts.join('  ·  ');
   }
@@ -465,6 +478,7 @@ class _HeroSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
+    final l = AppL10n.of(context);
     final art = (item.background != null && item.background!.isNotEmpty) ? item.background : item.poster;
     final inLibrary = state.isInLibrary(item.key);
     return SizedBox(
@@ -516,7 +530,7 @@ class _HeroSection extends StatelessWidget {
                       children: [
                         if (compact) const VelaLogo(size: 28) else const VelaWordmark(logoSize: 30, fontSize: 19),
                         const Spacer(),
-                        GlassIconButton(icon: Icons.search_rounded, tooltip: 'Search', onTap: onSearch),
+                        GlassIconButton(icon: Icons.search_rounded, tooltip: l.commonSearch, onTap: onSearch),
                         const SizedBox(width: 8),
                         _Avatar(),
                       ],
@@ -578,7 +592,7 @@ class _HeroSection extends StatelessWidget {
                 ),
                 const SizedBox(height: 9),
                 Text(
-                  _metaLine(state),
+                  _metaLine(state, l),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: VelaColors.textDim),
@@ -603,14 +617,14 @@ class _HeroSection extends StatelessWidget {
                   runSpacing: 8,
                   children: [
                     GhostButton(
-                      label: progress != null ? 'Continue' : 'More info',
+                      label: progress != null ? l.commonContinue : l.homeMoreInfo,
                       icon: progress != null ? Icons.play_arrow_rounded : Icons.info_outline_rounded,
                       filled: true,
                       height: 46,
                       onTap: onPrimary,
                     ),
                     GhostButton(
-                      label: inLibrary ? 'In Library' : 'Library',
+                      label: inLibrary ? l.commonInLibrary : l.commonLibrary,
                       icon: inLibrary ? Icons.bookmark_rounded : Icons.bookmark_add_outlined,
                       height: 46,
                       onTap: onLibrary,

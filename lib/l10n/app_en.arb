@@ -179,5 +179,323 @@
   "pinManageBusy": "Working…",
   "pinManageRequired": "Enter a new 4-digit PIN.",
   "pinManageMismatch": "PINs do not match.",
-  "pinManageOwnerOnly": "Only the Main profile can manage PINs."
+  "pinManageOwnerOnly": "Only the Main profile can manage PINs.",
+  "commonRemove": "Remove",
+  "commonTurnOff": "Turn off",
+  "commonClear": "Clear",
+  "commonSeries": "Series",
+  "commonFilm": "Film",
+  "commonPlay": "Play",
+  "commonInLibrary": "In Library",
+  "commonLibrary": "Library",
+  "commonContinue": "Continue",
+  "commonWatchedPercent": "{percent}% watched",
+  "@commonWatchedPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "commonEpisode": "Episode",
+  "commonSearch": "Search",
+  "settingsAddedName": "Added {name}",
+  "@settingsAddedName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsAddedChannels": "Added {name} · {count} channels",
+  "@settingsAddedChannels": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsSavedChannels": "Saved {name} · {count} channels",
+  "@settingsSavedChannels": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsSyncOnStatus": "Encrypted sync is on",
+  "settingsSynced": "Synced",
+  "settingsSyncFailed": "Could not sync right now.",
+  "settingsTurnOffSyncTitle": "Turn off sync on this device?",
+  "settingsTurnOffSyncBody": "The encrypted cloud copy stays on the server so you can reconnect later with the same passphrase. This device stops syncing and removes its local sync key.",
+  "settingsSyncTurnedOff": "Sync turned off on this device",
+  "settingsSyncing": "Syncing…",
+  "settingsSyncNeedsAttention": "Sync needs attention",
+  "settingsTodayAt": "today {time}",
+  "@settingsTodayAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsAutoSyncOn": "Auto-sync on",
+  "settingsLastSynced": "Last synced {when}",
+  "@settingsLastSynced": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsRemoveTitle": "Remove {name}?",
+  "@settingsRemoveTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsRemoveWebdavBody": "This removes the WebDAV server from Vela. The saved username and password are deleted from this device and cloud sync.",
+  "settingsRemoveXtreamBody": "This removes the Xtream account and its channels from Live TV. The saved username and password are deleted from this device.",
+  "settingsRemovePlaylistBody": "This removes the playlist and its channels from Live TV. Channel favourites are ignored while it is gone.",
+  "settingsRemoveAddonBody": "This removes the addon and its catalogs from Vela. Titles already in your library stay.",
+  "settingsRemoved": "Removed {name}",
+  "@settingsRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsDisplayNameTitle": "Display name",
+  "settingsYourNameHint": "Your name",
+  "settingsNameEmpty": "Name cannot be empty.",
+  "settingsNameUpdated": "Name updated",
+  "settingsNameUpdateFailed": "Could not update your name.",
+  "settingsSignOutTitle": "Sign out?",
+  "settingsSignOutBody": "Your local sources, library and progress stay on this device. Sign back in any time to open them again.",
+  "settingsSignOut": "Sign out",
+  "settingsDeleteAccountTitle": "Delete account?",
+  "settingsDeleteAccountBody": "This deletes your account and every piece of Vela data on this device: sources, library, watch history, progress, settings and onboarding. This cannot be undone.",
+  "settingsDeleteAccountAction": "Delete account",
+  "settingsVelaUser": "Vela user",
+  "settingsEditName": "Edit display name",
+  "settingsDeleteRow": "Delete account & local data",
+  "settingsEncryptedSync": "Encrypted cloud sync",
+  "settingsSyncBody": "Keep sources, library, progress and settings in sync across devices. End-to-end encrypted — the server can't read them.",
+  "settingsSyncNow": "Sync now",
+  "settingsSyncTurnOn": "Turn on encrypted sync",
+  "settingsNoSources": "No sources yet. Paste an addon manifest link to add catalogs, metadata, and streams.",
+  "settingsThisAddon": "this addon",
+  "settingsAddSource": "Add source",
+  "settingsAddM3u": "Add M3U playlist",
+  "settingsAddXtream": "Add Xtream account",
+  "settingsAddWebdav": "Add WebDAV server",
+  "settingsAddJellyfin": "Add Jellyfin / Emby server",
+  "settingsLocalFiles": "Local files",
+  "settingsLocalFilesCount": "Local files ({count})",
+  "@settingsLocalFilesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsAutoPickTitle": "Auto-play best source",
+  "settingsAutoPickSubtitle": "When you press Play, check your addons, rank the sources, and start the best one without asking.",
+  "settingsFastStartTitle": "Fast start",
+  "settingsFastStartSubtitle": "Try the top two sources at once and keep whichever starts first. Only runs when you press Play.",
+  "settingsAutoplayNextTitle": "Autoplay next episode",
+  "settingsAutoplayNextSubtitle": "When an episode ends, show an Up next card and start the next episode automatically after an 8-second countdown.",
+  "settingsAutoSkipIntroTitle": "Auto-skip intro",
+  "settingsAutoSkipIntroSubtitle": "Jump past a saved intro range automatically for episodes of that series. Off by default — otherwise a “Skip Intro” button appears while inside the intro. Set markers per series from the player’s Intro markers button.",
+  "settingsRelockTitle": "Re-lock in background",
+  "settingsRelockSubtitle": "When you leave Vela and come back, ask for the PIN again if the active profile has one. Only affects PIN-locked profiles; off lets the session stay unlocked.",
+  "settingsBiometricTitle": "Unlock with biometrics",
+  "settingsBiometricSubtitle": "Use fingerprint or Face ID on this profile’s PIN lock gate and when switching to a locked profile. Off by default — your PIN always keeps working. Needs an enrolled biometric on the device.",
+  "settingsCamTitle": "Allow CAM/TS rips",
+  "settingsCamSubtitle": "Off by default. When off, camera recordings and telesyncs appear greyed out as unsupported in Sources.",
+  "settingsSubtitleAppearance": "Subtitle appearance",
+  "settingsTerms": "Terms of Use",
+  "settingsAcceptableUse": "Acceptable Use",
+  "settingsPrivacy": "Privacy Policy",
+  "settingsCopyright": "Copyright & Takedowns",
+  "settingsVersion": "Version {version}",
+  "@settingsVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsAboutBody": "A neutral media hub for your own sources. Nothing is preloaded and no content is hosted or provided.",
+  "settingsLicenses": "Open-source licenses",
+  "settingsLegalese": "Vela is a neutral media player. It ships with no content or addons.",
+  "settingsDisclaimer": "Vela does not host, sell, or provide any films, channels, addons, or credentials.\nOnly add sources you are allowed to access.",
+  "settingsDisabledHost": "Disabled · {host}",
+  "@settingsDisabledHost": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsLoadingHost": "Loading channels… · {host}",
+  "@settingsLoadingHost": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsLoadFailedHost": "Could not load · {host}",
+  "@settingsLoadFailedHost": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsChannelsHost": "{count} channels · {host}",
+  "@settingsChannelsHost": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsRemovePlaylist": "Remove playlist",
+  "settingsConnectFailedHost": "Could not connect · {host}",
+  "@settingsConnectFailedHost": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsEditXtream": "Edit Xtream account",
+  "settingsRemoveXtream": "Remove Xtream account",
+  "settingsDisabled": "Disabled",
+  "settingsLoadFailed": "Could not load",
+  "settingsRemoveAddon": "Remove addon",
+  "settingsRemoveMediaServer": "Remove media server",
+  "settingsDisabledServer": "Disabled · {label} · {host}",
+  "@settingsDisabledServer": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsQualityBest": "Best available",
+  "settingsQuality1080": "Up to 1080p",
+  "settingsQuality720": "Up to 720p",
+  "settingsPreferredQuality": "Preferred quality",
+  "settingsPreferredQualityBody": "Auto-pick prefers sources at or below this. Higher-quality sources stay available to pick manually in Sources.",
+  "homeEmptyTitle": "Your shelf is empty",
+  "homeEmptyBody": "Vela ships with nothing inside. Add your own addon link or playlist to start building your library.",
+  "homeAddSource": "Add a source",
+  "homeLoading": "Loading your sources…",
+  "homeLoadFailedTitle": "Couldn't load your sources",
+  "homeLoadFailedBody": "Your addons did not respond, or they did not offer any catalogs.",
+  "homeTryAgain": "Try again",
+  "homeFeatured": "FEATURED",
+  "homeContinueWatchingBadge": "CONTINUE WATCHING",
+  "homeFromYourLibrary": "FROM YOUR LIBRARY",
+  "homeContinueWatching": "Continue Watching",
+  "homeYourLibrary": "Your Library",
+  "homeTitlesCount": "{count} titles",
+  "@homeTitlesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeOnThisDevice": "{count} on this device",
+  "@homeOnThisDevice": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeAllSectionsHidden": "All Home sections are hidden",
+  "homeAllSectionsHiddenBody": "Turn sections back on or reorder them in Customize home.",
+  "homeCustomize": "Customize home",
+  "homeRemoveFromCwQuestion": "Remove from Continue Watching?",
+  "homeRemoveFromCw": "Remove from Continue Watching",
+  "homeSwitchProfile": "Switch profile",
+  "homeMoreInfo": "More info",
+  "libraryClearHistoryTitle": "Clear history?",
+  "libraryClearHistoryBody": "This removes your watch history and Continue Watching from this device. Your library stays.",
+  "librarySavedCount": "{count} saved",
+  "@librarySavedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryWatchlist": "Watchlist",
+  "libraryEmptyWatchlist": "Nothing saved yet. Open any title and tap Library to keep it here.",
+  "libraryHistory": "History",
+  "libraryEmptyHistory": "Movies and episodes you play will show up here with where you stopped.",
+  "libraryFinished": "Finished",
+  "libraryRemoveFromLibrary": "Remove from library",
+  "libraryRemoveFromHistory": "Remove from history",
+  "searchHint": "Search movies, series…",
+  "searchEmptyTitle": "Search your sources",
+  "searchEmptyBody": "Look through the catalogs your addons provide, plus titles already in your library.",
+  "searchSearching": "Searching your addons…",
+  "searchNoMatches": "No matches",
+  "searchNoMatchSources": "Nothing matched \"{query}\" in your sources.",
+  "@searchNoMatchSources": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "searchNoMatchLocal": "Nothing in your loaded catalogs or library matched \"{query}\". Add an addon with search support for online search.",
+  "@searchNoMatchLocal": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "detailChooseSourceTooltip": "Choose a source",
+  "detailChooseSource": "Choose source",
+  "detailChooseSourceEpisode": "Choose source for this episode",
+  "detailCast": "Cast: {names}",
+  "@detailCast": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "detailEpisodes": "Episodes",
+  "detailSeason": "Season {season}",
+  "@detailSeason": {
+    "placeholders": {
+      "season": {
+        "type": "int"
+      }
+    }
+  }
 }

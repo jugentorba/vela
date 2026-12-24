@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/app_localizations.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
@@ -183,6 +184,7 @@ class _DetailScreenState extends State<DetailScreen> {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
+    final l = AppL10n.of(context);
     return Scaffold(
       body: FutureBuilder<MediaMeta>(
         future: _metaFuture,
@@ -218,14 +220,14 @@ class _DetailScreenState extends State<DetailScreen> {
                               children: [
                                 GlassIconButton(
                                   icon: Icons.arrow_back_rounded,
-                                  tooltip: 'Back',
+                                  tooltip: l.commonBack,
                                   onTap: () => Navigator.of(context).pop(),
                                 ),
                                 const Spacer(),
                                 if (state.settings.autoPickBestSource)
                                   GlassIconButton(
                                     icon: Icons.format_list_bulleted_rounded,
-                                    tooltip: 'Choose a source',
+                                    tooltip: l.detailChooseSourceTooltip,
                                     onTap: () => _chooseSource(meta),
                                   ),
                               ],
@@ -248,7 +250,7 @@ class _DetailScreenState extends State<DetailScreen> {
                                 border: Border.all(color: VelaColors.accent.withValues(alpha: 0.35)),
                               ),
                               child: Text(
-                                meta.isSeries ? 'SERIES' : 'FILM',
+                                meta.isSeries ? l.commonSeries.toUpperCase() : l.commonFilm.toUpperCase(),
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w800,
@@ -288,26 +290,29 @@ class _DetailScreenState extends State<DetailScreen> {
                         ),
                         const SizedBox(height: 18),
                       ],
-                      Row(
+                      // Wrap so the buttons flow onto a second line at large
+                      // accessibility text sizes or with longer translations.
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           GhostButton(
-                            label: 'Play',
+                            label: l.commonPlay,
                             icon: Icons.play_arrow_rounded,
                             filled: true,
                             height: 50,
                             onTap: metaLoading ? null : () => _play(meta),
                           ),
-                          const SizedBox(width: 10),
                           GhostButton(
-                            label: inLibrary ? 'In Library' : 'Library',
+                            label: inLibrary ? l.commonInLibrary : l.commonLibrary,
                             icon: inLibrary ? Icons.bookmark_rounded : Icons.bookmark_add_outlined,
                             height: 50,
                             onTap: () => state.toggleLibrary(_asItem(meta)),
                           ),
-                          const SizedBox(width: 10),
                           GlassIconButton(
                             icon: Icons.tune_rounded,
-                            tooltip: 'Choose source',
+                            tooltip: l.detailChooseSource,
                             onDark: false,
                             onTap: () => _chooseSource(meta),
                           ),
@@ -335,7 +340,7 @@ class _DetailScreenState extends State<DetailScreen> {
                       if (meta.cast.isNotEmpty) ...[
                         const SizedBox(height: 14),
                         Text(
-                          'Cast: ${meta.cast.take(6).join(', ')}',
+                          l.detailCast(meta.cast.take(6).join(', ')),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(fontSize: 12.5, height: 1.45, color: VelaColors.faint),
@@ -346,8 +351,8 @@ class _DetailScreenState extends State<DetailScreen> {
                 ),
                 if (meta.isSeries && videos.isNotEmpty) ...[
                   const SizedBox(height: 26),
-                  const SectionHeader(title: 'Episodes'),
-                  ..._buildEpisodeGroups(meta, videos, state),
+                  SectionHeader(title: l.detailEpisodes),
+                  ..._buildEpisodeGroups(meta, videos, state, l),
                   if (snapshot.connectionState != ConnectionState.done)
                     const Padding(
                       padding: EdgeInsets.only(top: 14),
@@ -369,7 +374,7 @@ class _DetailScreenState extends State<DetailScreen> {
     );
   }
 
-  List<Widget> _buildEpisodeGroups(MediaMeta meta, List<MediaVideo> videos, AppState state) {
+  List<Widget> _buildEpisodeGroups(MediaMeta meta, List<MediaVideo> videos, AppState state, AppL10n l) {
     final widgets = <Widget>[];
     final bySeason = <int, List<MediaVideo>>{};
     for (final v in videos) {
@@ -381,7 +386,7 @@ class _DetailScreenState extends State<DetailScreen> {
       if (multiSeason) {
         widgets.add(Padding(
           padding: const EdgeInsets.fromLTRB(22, 8, 22, 8),
-          child: Text('Season $season', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: VelaColors.textDim)),
+          child: Text(l.detailSeason(season), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: VelaColors.textDim)),
         ));
       }
       for (final v in bySeason[season]!) {
@@ -512,16 +517,17 @@ class _EpisodeTile extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onChooseSource;
 
-  String _label() {
+  String _label(AppL10n l) {
     if (video.season != null && video.episode != null) {
       return 'S${video.season!.toString().padLeft(2, '0')}E${video.episode!.toString().padLeft(2, '0')}';
     }
-    return 'Episode';
+    return l.commonEpisode;
   }
 
   @override
   Widget build(BuildContext context) {
-    final subtitle = [if (video.released != null && video.released!.isNotEmpty) video.released!, _label()].join(' · ');
+    final l = AppL10n.of(context);
+    final subtitle = [if (video.released != null && video.released!.isNotEmpty) video.released!, _label(l)].join(' · ');
     return Material(
       color: VelaColors.tint(0.035),
       borderRadius: BorderRadius.circular(16),
@@ -595,7 +601,7 @@ class _EpisodeTile extends StatelessWidget {
               const SizedBox(width: 4),
               IconButton(
                 onPressed: onChooseSource,
-                tooltip: 'Choose source for this episode',
+                tooltip: l.detailChooseSourceEpisode,
                 icon: Icon(Icons.format_list_bulleted_rounded, size: 19, color: VelaColors.muted),
               ),
             ],

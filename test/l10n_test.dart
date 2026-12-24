@@ -11,8 +11,13 @@ import 'package:vela/data/storage.dart';
 import 'package:vela/l10n/l10n.dart';
 import 'package:vela/models/models.dart';
 import 'package:vela/screens/auth_screen.dart';
+import 'package:vela/screens/detail_screen.dart';
+import 'package:vela/screens/home_screen.dart';
+import 'package:vela/screens/library_screen.dart';
 import 'package:vela/screens/onboarding_screen.dart';
 import 'package:vela/screens/profiles_screen.dart';
+import 'package:vela/screens/search_screen.dart';
+import 'package:vela/screens/settings_screen.dart';
 import 'package:vela/state/app_state.dart';
 import 'package:vela/theme.dart';
 
@@ -32,6 +37,13 @@ Widget _localizedApp(AppState state, Widget home, {Locale locale = const Locale(
 void _usePhoneSurface(WidgetTester tester) {
   // Logical 390 x 844 phone so full-height screens (auth / onboarding) fit.
   tester.view.physicalSize = const Size(1170, 2532);
+  tester.view.devicePixelRatio = 3.0;
+  addTearDown(tester.view.reset);
+}
+
+void _useTallSurface(WidgetTester tester) {
+  // Logical 390 x 4200 so a lazy ListView (Settings) builds every section.
+  tester.view.physicalSize = const Size(1170, 12600);
   tester.view.devicePixelRatio = 3.0;
   addTearDown(tester.view.reset);
 }
@@ -412,6 +424,170 @@ void main() {
     expect(find.text('Cancelar'), findsOneWidget);
     await tester.tap(find.text('Cancelar'));
     await tester.pumpAndSettle();
+    state.dispose();
+  });
+
+  test('generated AppL10n exposes Spanish Settings, Home, Library, Search and Detail strings', () {
+    final es = lookupAppL10n(const Locale('es'));
+    final en = lookupAppL10n(const Locale('en'));
+    expect(es.settingsSignOut, 'Cerrar sesión');
+    expect(es.settingsDeleteAccountTitle, '¿Eliminar la cuenta?');
+    expect(es.settingsEncryptedSync, 'Sincronización cifrada en la nube');
+    expect(es.settingsSyncTurnOn, 'Activar sincronización cifrada');
+    expect(es.settingsAddedChannels('Casa', 12), 'Se añadió Casa · 12 canales');
+    expect(es.settingsRemoved('Casa'), 'Se quitó Casa');
+    expect(es.settingsRemoveTitle('Casa'), '¿Quitar Casa?');
+    expect(es.settingsChannelsHost(5, 'host'), '5 canales · host');
+    expect(es.settingsDisabledServer('WebDAV', 'host'), 'Desactivado · WebDAV · host');
+    expect(es.settingsLocalFilesCount(3), 'Archivos locales (3)');
+    expect(es.settingsVersion('1.32.0 (M33)'), 'Versión 1.32.0 (M33)');
+    expect(es.settingsPreferredQuality, 'Calidad preferida');
+    expect(es.settingsQualityBest, 'Mejor disponible');
+    expect(es.commonRemove, 'Quitar');
+    expect(es.commonTurnOff, 'Desactivar');
+    expect(es.commonWatchedPercent(42), '42% visto');
+    expect(es.homeEmptyTitle, 'Tu estantería está vacía');
+    expect(es.homeTitlesCount(7), '7 títulos');
+    expect(es.homeMoreInfo, 'Más información');
+    expect(es.libraryWatchlist, 'Lista de guardados');
+    expect(es.librarySavedCount(2), '2 guardados');
+    expect(es.searchHint, 'Busca películas, series…');
+    expect(es.searchNoMatchSources('orbit'), 'Nada coincide con «orbit» en tus fuentes.');
+    expect(es.detailCast('Ana, Luis'), 'Reparto: Ana, Luis');
+    expect(es.detailSeason(2), 'Temporada 2');
+    expect(es.commonEpisode, 'Episodio');
+    // English stays identical.
+    expect(en.settingsSignOut, 'Sign out');
+    expect(en.settingsAddedChannels('Home', 4), 'Added Home · 4 channels');
+    expect(en.homeEmptyTitle, 'Your shelf is empty');
+    expect(en.libraryWatchlist, 'Watchlist');
+    expect(en.searchNoMatchSources('orbit'), 'Nothing matched "orbit" in your sources.');
+    expect(en.detailCast('Ana, Luis'), 'Cast: Ana, Luis');
+    expect(en.commonWatchedPercent(42), '42% watched');
+  });
+
+  testWidgets('Spanish settings screen translates rows, playback switches, legal/about and dialogs', (tester) async {
+    _useTallSurface(tester);
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final accounts = AccountStore(prefs, iterations: 25);
+    final state = AppState(Storage(prefs), accounts);
+    await state.init();
+    await state.createAccount(email: 'settings-lang@example.com', name: 'Avery', password: 'password123');
+    await tester.pumpWidget(_localizedApp(state, const SettingsScreen()));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(tester.takeException(), isNull);
+
+    for (final text in [
+      'Ajustes',
+      'CUENTA',
+      'SINCRONIZACIÓN',
+      'FUENTES',
+      'PERSONALIZACIÓN',
+      'REPRODUCCIÓN',
+      'LEGAL',
+      'ACERCA DE',
+      'Editar nombre visible',
+      'Cerrar sesión',
+      'Eliminar cuenta y datos locales',
+      'Sincronización cifrada en la nube',
+      'Activar sincronización cifrada',
+      'Añadir fuente',
+      'Añadir lista M3U',
+      'Añadir cuenta Xtream',
+      'Añadir servidor WebDAV',
+      'Añadir servidor Jellyfin / Emby',
+      'Archivos locales',
+      'Reproducir la mejor fuente automáticamente',
+      'Inicio rápido',
+      'Reproducir el siguiente episodio automáticamente',
+      'Saltar la intro automáticamente',
+      'Volver a bloquear en segundo plano',
+      'Desbloquear con biometría',
+      'Permitir grabaciones CAM/TS',
+      'Calidad preferida',
+      'Mejor disponible',
+      'Hasta 1080p',
+      'Hasta 720p',
+      'Apariencia de subtítulos',
+      'Términos de uso',
+      'Uso aceptable',
+      'Política de privacidad',
+      'Derechos de autor y retiradas',
+      'Versión 1.32.0 (M33)',
+      'Licencias de código abierto',
+    ]) {
+      expect(find.text(text), findsWidgets, reason: 'missing Spanish Settings text: $text');
+    }
+    expect(find.textContaining('Mantén tus fuentes, biblioteca, progreso y ajustes sincronizados'), findsOneWidget);
+
+    // Sign-out dialog is Spanish (title, body, Cancelar).
+    await tester.tap(find.text('Cerrar sesión'));
+    await tester.pumpAndSettle();
+    expect(find.text('¿Cerrar sesión?'), findsOneWidget);
+    expect(find.textContaining('Tus fuentes locales, tu biblioteca y tu progreso se quedan'), findsOneWidget);
+    expect(find.text('Cancelar'), findsOneWidget);
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+    expect(find.text('¿Cerrar sesión?'), findsNothing);
+
+    // Delete-account dialog is Spanish too.
+    await tester.tap(find.text('Eliminar cuenta y datos locales'));
+    await tester.pumpAndSettle();
+    expect(find.text('¿Eliminar la cuenta?'), findsOneWidget);
+    expect(find.text('Eliminar cuenta'), findsOneWidget);
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+    state.dispose();
+  });
+
+  testWidgets('Spanish home, library, search and detail screens translate their main copy', (tester) async {
+    _usePhoneSurface(tester);
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final accounts = AccountStore(prefs, iterations: 25);
+    final state = AppState(Storage(prefs), accounts);
+    await state.init();
+    await state.createAccount(email: 'screens-lang@example.com', name: 'Avery', password: 'password123');
+
+    // Home — empty shelf.
+    await tester.pumpWidget(_localizedApp(state, const HomeScreen()));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(tester.takeException(), isNull);
+    expect(find.text('Tu estantería está vacía'), findsOneWidget);
+    expect(find.textContaining('Vela no trae nada dentro'), findsOneWidget);
+    expect(find.text('Añadir una fuente'), findsOneWidget);
+
+    // Library — empty watchlist + history hints.
+    await tester.pumpWidget(_localizedApp(state, const LibraryScreen()));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(tester.takeException(), isNull);
+    expect(find.text('Biblioteca'), findsOneWidget);
+    expect(find.text('0 guardados'), findsOneWidget);
+    expect(find.text('Lista de guardados'), findsOneWidget);
+    expect(find.text('Aún no hay nada guardado. Abre cualquier título y toca Biblioteca para guardarlo aquí.'), findsOneWidget);
+    expect(find.text('Historial'), findsOneWidget);
+    expect(find.text('Las películas y episodios que reproduzcas aparecerán aquí con el punto donde lo dejaste.'), findsOneWidget);
+
+    // Search — hint + empty state.
+    await tester.pumpWidget(_localizedApp(state, const SearchScreen()));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(tester.takeException(), isNull);
+    expect(find.text('Busca películas, series…'), findsOneWidget);
+    expect(find.text('Busca en tus fuentes'), findsOneWidget);
+    expect(find.textContaining('Explora los catálogos de tus addons'), findsOneWidget);
+    expect(find.byTooltip('Atrás'), findsOneWidget);
+
+    // Detail — fallback metadata (no addons): PELÍCULA badge, Reproducir, Biblioteca, tooltips.
+    await tester.pumpWidget(_localizedApp(state, const DetailScreen(item: MediaItem(id: 'demo-movie', type: 'movie', name: 'Demo'))));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(tester.takeException(), isNull);
+    expect(find.text('PELÍCULA'), findsOneWidget);
+    expect(find.text('Reproducir'), findsOneWidget);
+    expect(find.text('Biblioteca'), findsOneWidget);
+    expect(find.byTooltip('Atrás'), findsOneWidget);
+    expect(find.byTooltip('Elegir fuente'), findsOneWidget);
     state.dispose();
   });
 }

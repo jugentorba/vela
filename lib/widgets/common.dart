@@ -51,13 +51,17 @@ class VelaWordmark extends StatelessWidget {
       children: [
         VelaLogo(size: logoSize),
         const SizedBox(width: 9),
-        Text(
-          'Vela',
-          style: TextStyle(
-            fontSize: fontSize,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.3,
-            color: VelaColors.text,
+        Flexible(
+          child: Text(
+            'Vela',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: fontSize,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.3,
+              color: VelaColors.text,
+            ),
           ),
         ),
       ],

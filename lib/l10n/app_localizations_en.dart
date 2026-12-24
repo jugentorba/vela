@@ -457,4 +457,512 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get pinManageOwnerOnly => 'Only the Main profile can manage PINs.';
+
+  @override
+  String get commonRemove => 'Remove';
+
+  @override
+  String get commonTurnOff => 'Turn off';
+
+  @override
+  String get commonClear => 'Clear';
+
+  @override
+  String get commonSeries => 'Series';
+
+  @override
+  String get commonFilm => 'Film';
+
+  @override
+  String get commonPlay => 'Play';
+
+  @override
+  String get commonInLibrary => 'In Library';
+
+  @override
+  String get commonLibrary => 'Library';
+
+  @override
+  String get commonContinue => 'Continue';
+
+  @override
+  String commonWatchedPercent(int percent) {
+    return '$percent% watched';
+  }
+
+  @override
+  String get commonEpisode => 'Episode';
+
+  @override
+  String get commonSearch => 'Search';
+
+  @override
+  String settingsAddedName(String name) {
+    return 'Added $name';
+  }
+
+  @override
+  String settingsAddedChannels(String name, int count) {
+    return 'Added $name · $count channels';
+  }
+
+  @override
+  String settingsSavedChannels(String name, int count) {
+    return 'Saved $name · $count channels';
+  }
+
+  @override
+  String get settingsSyncOnStatus => 'Encrypted sync is on';
+
+  @override
+  String get settingsSynced => 'Synced';
+
+  @override
+  String get settingsSyncFailed => 'Could not sync right now.';
+
+  @override
+  String get settingsTurnOffSyncTitle => 'Turn off sync on this device?';
+
+  @override
+  String get settingsTurnOffSyncBody =>
+      'The encrypted cloud copy stays on the server so you can reconnect later with the same passphrase. This device stops syncing and removes its local sync key.';
+
+  @override
+  String get settingsSyncTurnedOff => 'Sync turned off on this device';
+
+  @override
+  String get settingsSyncing => 'Syncing…';
+
+  @override
+  String get settingsSyncNeedsAttention => 'Sync needs attention';
+
+  @override
+  String settingsTodayAt(String time) {
+    return 'today $time';
+  }
+
+  @override
+  String get settingsAutoSyncOn => 'Auto-sync on';
+
+  @override
+  String settingsLastSynced(String when) {
+    return 'Last synced $when';
+  }
+
+  @override
+  String settingsRemoveTitle(String name) {
+    return 'Remove $name?';
+  }
+
+  @override
+  String get settingsRemoveWebdavBody =>
+      'This removes the WebDAV server from Vela. The saved username and password are deleted from this device and cloud sync.';
+
+  @override
+  String get settingsRemoveXtreamBody =>
+      'This removes the Xtream account and its channels from Live TV. The saved username and password are deleted from this device.';
+
+  @override
+  String get settingsRemovePlaylistBody =>
+      'This removes the playlist and its channels from Live TV. Channel favourites are ignored while it is gone.';
+
+  @override
+  String get settingsRemoveAddonBody =>
+      'This removes the addon and its catalogs from Vela. Titles already in your library stay.';
+
+  @override
+  String settingsRemoved(String name) {
+    return 'Removed $name';
+  }
+
+  @override
+  String get settingsDisplayNameTitle => 'Display name';
+
+  @override
+  String get settingsYourNameHint => 'Your name';
+
+  @override
+  String get settingsNameEmpty => 'Name cannot be empty.';
+
+  @override
+  String get settingsNameUpdated => 'Name updated';
+
+  @override
+  String get settingsNameUpdateFailed => 'Could not update your name.';
+
+  @override
+  String get settingsSignOutTitle => 'Sign out?';
+
+  @override
+  String get settingsSignOutBody =>
+      'Your local sources, library and progress stay on this device. Sign back in any time to open them again.';
+
+  @override
+  String get settingsSignOut => 'Sign out';
+
+  @override
+  String get settingsDeleteAccountTitle => 'Delete account?';
+
+  @override
+  String get settingsDeleteAccountBody =>
+      'This deletes your account and every piece of Vela data on this device: sources, library, watch history, progress, settings and onboarding. This cannot be undone.';
+
+  @override
+  String get settingsDeleteAccountAction => 'Delete account';
+
+  @override
+  String get settingsVelaUser => 'Vela user';
+
+  @override
+  String get settingsEditName => 'Edit display name';
+
+  @override
+  String get settingsDeleteRow => 'Delete account & local data';
+
+  @override
+  String get settingsEncryptedSync => 'Encrypted cloud sync';
+
+  @override
+  String get settingsSyncBody =>
+      'Keep sources, library, progress and settings in sync across devices. End-to-end encrypted — the server can\'t read them.';
+
+  @override
+  String get settingsSyncNow => 'Sync now';
+
+  @override
+  String get settingsSyncTurnOn => 'Turn on encrypted sync';
+
+  @override
+  String get settingsNoSources =>
+      'No sources yet. Paste an addon manifest link to add catalogs, metadata, and streams.';
+
+  @override
+  String get settingsThisAddon => 'this addon';
+
+  @override
+  String get settingsAddSource => 'Add source';
+
+  @override
+  String get settingsAddM3u => 'Add M3U playlist';
+
+  @override
+  String get settingsAddXtream => 'Add Xtream account';
+
+  @override
+  String get settingsAddWebdav => 'Add WebDAV server';
+
+  @override
+  String get settingsAddJellyfin => 'Add Jellyfin / Emby server';
+
+  @override
+  String get settingsLocalFiles => 'Local files';
+
+  @override
+  String settingsLocalFilesCount(int count) {
+    return 'Local files ($count)';
+  }
+
+  @override
+  String get settingsAutoPickTitle => 'Auto-play best source';
+
+  @override
+  String get settingsAutoPickSubtitle =>
+      'When you press Play, check your addons, rank the sources, and start the best one without asking.';
+
+  @override
+  String get settingsFastStartTitle => 'Fast start';
+
+  @override
+  String get settingsFastStartSubtitle =>
+      'Try the top two sources at once and keep whichever starts first. Only runs when you press Play.';
+
+  @override
+  String get settingsAutoplayNextTitle => 'Autoplay next episode';
+
+  @override
+  String get settingsAutoplayNextSubtitle =>
+      'When an episode ends, show an Up next card and start the next episode automatically after an 8-second countdown.';
+
+  @override
+  String get settingsAutoSkipIntroTitle => 'Auto-skip intro';
+
+  @override
+  String get settingsAutoSkipIntroSubtitle =>
+      'Jump past a saved intro range automatically for episodes of that series. Off by default — otherwise a “Skip Intro” button appears while inside the intro. Set markers per series from the player’s Intro markers button.';
+
+  @override
+  String get settingsRelockTitle => 'Re-lock in background';
+
+  @override
+  String get settingsRelockSubtitle =>
+      'When you leave Vela and come back, ask for the PIN again if the active profile has one. Only affects PIN-locked profiles; off lets the session stay unlocked.';
+
+  @override
+  String get settingsBiometricTitle => 'Unlock with biometrics';
+
+  @override
+  String get settingsBiometricSubtitle =>
+      'Use fingerprint or Face ID on this profile’s PIN lock gate and when switching to a locked profile. Off by default — your PIN always keeps working. Needs an enrolled biometric on the device.';
+
+  @override
+  String get settingsCamTitle => 'Allow CAM/TS rips';
+
+  @override
+  String get settingsCamSubtitle =>
+      'Off by default. When off, camera recordings and telesyncs appear greyed out as unsupported in Sources.';
+
+  @override
+  String get settingsSubtitleAppearance => 'Subtitle appearance';
+
+  @override
+  String get settingsTerms => 'Terms of Use';
+
+  @override
+  String get settingsAcceptableUse => 'Acceptable Use';
+
+  @override
+  String get settingsPrivacy => 'Privacy Policy';
+
+  @override
+  String get settingsCopyright => 'Copyright & Takedowns';
+
+  @override
+  String settingsVersion(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get settingsAboutBody =>
+      'A neutral media hub for your own sources. Nothing is preloaded and no content is hosted or provided.';
+
+  @override
+  String get settingsLicenses => 'Open-source licenses';
+
+  @override
+  String get settingsLegalese =>
+      'Vela is a neutral media player. It ships with no content or addons.';
+
+  @override
+  String get settingsDisclaimer =>
+      'Vela does not host, sell, or provide any films, channels, addons, or credentials.\nOnly add sources you are allowed to access.';
+
+  @override
+  String settingsDisabledHost(String host) {
+    return 'Disabled · $host';
+  }
+
+  @override
+  String settingsLoadingHost(String host) {
+    return 'Loading channels… · $host';
+  }
+
+  @override
+  String settingsLoadFailedHost(String host) {
+    return 'Could not load · $host';
+  }
+
+  @override
+  String settingsChannelsHost(int count, String host) {
+    return '$count channels · $host';
+  }
+
+  @override
+  String get settingsRemovePlaylist => 'Remove playlist';
+
+  @override
+  String settingsConnectFailedHost(String host) {
+    return 'Could not connect · $host';
+  }
+
+  @override
+  String get settingsEditXtream => 'Edit Xtream account';
+
+  @override
+  String get settingsRemoveXtream => 'Remove Xtream account';
+
+  @override
+  String get settingsDisabled => 'Disabled';
+
+  @override
+  String get settingsLoadFailed => 'Could not load';
+
+  @override
+  String get settingsRemoveAddon => 'Remove addon';
+
+  @override
+  String get settingsRemoveMediaServer => 'Remove media server';
+
+  @override
+  String settingsDisabledServer(String label, String host) {
+    return 'Disabled · $label · $host';
+  }
+
+  @override
+  String get settingsQualityBest => 'Best available';
+
+  @override
+  String get settingsQuality1080 => 'Up to 1080p';
+
+  @override
+  String get settingsQuality720 => 'Up to 720p';
+
+  @override
+  String get settingsPreferredQuality => 'Preferred quality';
+
+  @override
+  String get settingsPreferredQualityBody =>
+      'Auto-pick prefers sources at or below this. Higher-quality sources stay available to pick manually in Sources.';
+
+  @override
+  String get homeEmptyTitle => 'Your shelf is empty';
+
+  @override
+  String get homeEmptyBody =>
+      'Vela ships with nothing inside. Add your own addon link or playlist to start building your library.';
+
+  @override
+  String get homeAddSource => 'Add a source';
+
+  @override
+  String get homeLoading => 'Loading your sources…';
+
+  @override
+  String get homeLoadFailedTitle => 'Couldn\'t load your sources';
+
+  @override
+  String get homeLoadFailedBody =>
+      'Your addons did not respond, or they did not offer any catalogs.';
+
+  @override
+  String get homeTryAgain => 'Try again';
+
+  @override
+  String get homeFeatured => 'FEATURED';
+
+  @override
+  String get homeContinueWatchingBadge => 'CONTINUE WATCHING';
+
+  @override
+  String get homeFromYourLibrary => 'FROM YOUR LIBRARY';
+
+  @override
+  String get homeContinueWatching => 'Continue Watching';
+
+  @override
+  String get homeYourLibrary => 'Your Library';
+
+  @override
+  String homeTitlesCount(int count) {
+    return '$count titles';
+  }
+
+  @override
+  String homeOnThisDevice(int count) {
+    return '$count on this device';
+  }
+
+  @override
+  String get homeAllSectionsHidden => 'All Home sections are hidden';
+
+  @override
+  String get homeAllSectionsHiddenBody =>
+      'Turn sections back on or reorder them in Customize home.';
+
+  @override
+  String get homeCustomize => 'Customize home';
+
+  @override
+  String get homeRemoveFromCwQuestion => 'Remove from Continue Watching?';
+
+  @override
+  String get homeRemoveFromCw => 'Remove from Continue Watching';
+
+  @override
+  String get homeSwitchProfile => 'Switch profile';
+
+  @override
+  String get homeMoreInfo => 'More info';
+
+  @override
+  String get libraryClearHistoryTitle => 'Clear history?';
+
+  @override
+  String get libraryClearHistoryBody =>
+      'This removes your watch history and Continue Watching from this device. Your library stays.';
+
+  @override
+  String librarySavedCount(int count) {
+    return '$count saved';
+  }
+
+  @override
+  String get libraryWatchlist => 'Watchlist';
+
+  @override
+  String get libraryEmptyWatchlist =>
+      'Nothing saved yet. Open any title and tap Library to keep it here.';
+
+  @override
+  String get libraryHistory => 'History';
+
+  @override
+  String get libraryEmptyHistory =>
+      'Movies and episodes you play will show up here with where you stopped.';
+
+  @override
+  String get libraryFinished => 'Finished';
+
+  @override
+  String get libraryRemoveFromLibrary => 'Remove from library';
+
+  @override
+  String get libraryRemoveFromHistory => 'Remove from history';
+
+  @override
+  String get searchHint => 'Search movies, series…';
+
+  @override
+  String get searchEmptyTitle => 'Search your sources';
+
+  @override
+  String get searchEmptyBody =>
+      'Look through the catalogs your addons provide, plus titles already in your library.';
+
+  @override
+  String get searchSearching => 'Searching your addons…';
+
+  @override
+  String get searchNoMatches => 'No matches';
+
+  @override
+  String searchNoMatchSources(String query) {
+    return 'Nothing matched \"$query\" in your sources.';
+  }
+
+  @override
+  String searchNoMatchLocal(String query) {
+    return 'Nothing in your loaded catalogs or library matched \"$query\". Add an addon with search support for online search.';
+  }
+
+  @override
+  String get detailChooseSourceTooltip => 'Choose a source';
+
+  @override
+  String get detailChooseSource => 'Choose source';
+
+  @override
+  String get detailChooseSourceEpisode => 'Choose source for this episode';
+
+  @override
+  String detailCast(String names) {
+    return 'Cast: $names';
+  }
+
+  @override
+  String get detailEpisodes => 'Episodes';
+
+  @override
+  String detailSeason(int season) {
+    return 'Season $season';
+  }
 }

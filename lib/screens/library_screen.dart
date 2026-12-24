@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/app_localizations.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
@@ -36,17 +37,18 @@ class LibraryScreen extends StatelessWidget {
   }
 
   Future<void> _confirmClearHistory(BuildContext context, AppState state) async {
+    final l = AppL10n.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: VelaColors.surface2,
-        title: Text('Clear history?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-        content: Text('This removes your watch history and Continue Watching from this device. Your library stays.', style: velaMutedStyle),
+        title: Text(l.libraryClearHistoryTitle, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+        content: Text(l.libraryClearHistoryBody, style: velaMutedStyle),
         actions: [
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(l.commonCancel)),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text('Clear', style: TextStyle(color: VelaColors.accent2, fontWeight: FontWeight.w700)),
+            child: Text(l.commonClear, style: TextStyle(color: VelaColors.accent2, fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -57,6 +59,7 @@ class LibraryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
+    final l = AppL10n.of(context);
     final watch = state.continueWatching;
     final library = state.library;
     final history = state.history;
@@ -74,20 +77,33 @@ class LibraryScreen extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                const Text('Library', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -1.0)),
-                const SizedBox(width: 10),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 5),
+                // Flexible so the title + count ellipsize instead of overflowing
+                // at large accessibility text sizes / longer translations.
+                Flexible(
                   child: Text(
-                    '${library.length} saved',
-                    style: TextStyle(fontSize: 12.5, color: VelaColors.faint, fontWeight: FontWeight.w600),
+                    l.commonLibrary,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -1.0),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Flexible(
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 5),
+                    child: Text(
+                      l.librarySavedCount(library.length),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12.5, color: VelaColors.faint, fontWeight: FontWeight.w600),
+                    ),
                   ),
                 ),
               ],
             ),
           ),
           if (watch.isNotEmpty) ...[
-            const SectionHeader(title: 'Continue Watching'),
+            SectionHeader(title: l.homeContinueWatching),
             SizedBox(
               height: 158,
               child: ListView.separated(
@@ -107,13 +123,13 @@ class LibraryScreen extends StatelessWidget {
             ),
             const SizedBox(height: 24),
           ],
-          const SectionHeader(title: 'Watchlist'),
+          SectionHeader(title: l.libraryWatchlist),
           if (library.isEmpty)
-            const Padding(
-              padding: EdgeInsets.fromLTRB(22, 4, 22, 8),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(22, 4, 22, 8),
               child: _HintBox(
                 icon: Icons.bookmark_add_outlined,
-                text: 'Nothing saved yet. Open any title and tap Library to keep it here.',
+                text: l.libraryEmptyWatchlist,
               ),
             )
           else
@@ -127,16 +143,16 @@ class LibraryScreen extends StatelessWidget {
             ],
           const SizedBox(height: 22),
           SectionHeader(
-            title: 'History',
-            trailing: history.isEmpty ? null : 'Clear',
+            title: l.libraryHistory,
+            trailing: history.isEmpty ? null : l.commonClear,
             onTrailing: history.isEmpty ? null : () => _confirmClearHistory(context, state),
           ),
           if (history.isEmpty)
-            const Padding(
-              padding: EdgeInsets.fromLTRB(22, 4, 22, 8),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(22, 4, 22, 8),
               child: _HintBox(
                 icon: Icons.history_rounded,
-                text: 'Movies and episodes you play will show up here with where you stopped.',
+                text: l.libraryEmptyHistory,
               ),
             )
           else
@@ -219,9 +235,10 @@ class _LibraryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppL10n.of(context);
     final meta = [
       if (item.releaseInfo != null && item.releaseInfo!.isNotEmpty) item.releaseInfo!,
-      item.type == 'series' ? 'Series' : 'Film',
+      item.type == 'series' ? l.commonSeries : l.commonFilm,
     ].join(' · ');
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 22),
@@ -254,7 +271,7 @@ class _LibraryTile extends StatelessWidget {
                 ),
                 IconButton(
                   onPressed: onRemove,
-                  tooltip: 'Remove from library',
+                  tooltip: l.libraryRemoveFromLibrary,
                   icon: Icon(Icons.bookmark_remove_outlined, size: 20, color: VelaColors.muted),
                 ),
               ],
@@ -275,9 +292,10 @@ class _HistoryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppL10n.of(context);
     final ratio = entry.durationMs > 0 ? (entry.positionMs / entry.durationMs).clamp(0.0, 1.0) : 0.0;
     final finished = ratio >= 0.92;
-    final label = finished ? 'Finished' : '${(ratio * 100).round()}% watched';
+    final label = finished ? l.libraryFinished : l.commonWatchedPercent((ratio * 100).round());
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 22),
       child: Material(
@@ -325,7 +343,7 @@ class _HistoryTile extends StatelessWidget {
                 ),
                 IconButton(
                   onPressed: onRemove,
-                  tooltip: 'Remove from history',
+                  tooltip: l.libraryRemoveFromHistory,
                   icon: Icon(Icons.close_rounded, size: 19, color: VelaColors.faint),
                 ),
               ],
