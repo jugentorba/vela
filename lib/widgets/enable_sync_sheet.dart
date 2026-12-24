@@ -83,7 +83,7 @@ class _EnableSyncSheetState extends State<_EnableSyncSheet> {
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: VelaColors.surface,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         border: Border(top: BorderSide(color: VelaColors.border)),
@@ -98,29 +98,29 @@ class _EnableSyncSheetState extends State<_EnableSyncSheet> {
               child: Container(
                 width: 42,
                 height: 4,
-                decoration: BoxDecoration(color: const Color(0xFF3A3B46), borderRadius: BorderRadius.circular(4)),
+                decoration: BoxDecoration(color: VelaColors.tint(0.2), borderRadius: BorderRadius.circular(4)),
               ),
             ),
-            const SizedBox(height: 18),
+            SizedBox(height: 18),
             Row(
               children: [
                 Container(
                   width: 42,
                   height: 42,
                   decoration: BoxDecoration(
-                    color: const Color(0x222FBF8F),
+                    color: Color(0x222FBF8F),
                     borderRadius: BorderRadius.circular(13),
                   ),
-                  child: const Icon(Icons.cloud_sync_rounded, color: Color(0xFF8FE3C0), size: 22),
+                  child: Icon(Icons.cloud_sync_rounded, color: VelaColors.positive, size: 22),
                 ),
-                const SizedBox(width: 12),
+                SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('Turn on encrypted sync', style: velaH2(context)),
-                      const SizedBox(height: 2),
-                      const Text('One passphrase locks your data on every device.', style: velaMutedStyle),
+                      SizedBox(height: 2),
+                      Text('One passphrase locks your data on every device.', style: velaMutedStyle),
                     ],
                   ),
                 ),
@@ -135,8 +135,8 @@ class _EnableSyncSheetState extends State<_EnableSyncSheet> {
               autocorrect: false,
               enableSuggestions: false,
               textInputAction: TextInputAction.next,
-              style: const TextStyle(fontSize: 14, color: VelaColors.text),
-              decoration: const InputDecoration(
+              style: TextStyle(fontSize: 14, color: VelaColors.text),
+              decoration: InputDecoration(
                 hintText: 'Sync server URL — https://…',
                 prefixIcon: Icon(Icons.dns_outlined, size: 20, color: VelaColors.faint),
               ),
@@ -151,13 +151,13 @@ class _EnableSyncSheetState extends State<_EnableSyncSheet> {
               enableSuggestions: false,
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => _submit(),
-              style: const TextStyle(fontSize: 14, color: VelaColors.text),
+              style: TextStyle(fontSize: 14, color: VelaColors.text),
               decoration: InputDecoration(
                 hintText: 'Sync passphrase (at least 8 characters)',
                 helperText: 'Use the same passphrase on your other devices. It is never sent to the server and cannot be recovered.',
-                helperStyle: const TextStyle(fontSize: 11, color: VelaColors.faint, height: 1.3),
+                helperStyle: TextStyle(fontSize: 11, color: VelaColors.faint, height: 1.3),
                 helperMaxLines: 2,
-                prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20, color: VelaColors.faint),
+                prefixIcon: Icon(Icons.lock_outline_rounded, size: 20, color: VelaColors.faint),
                 suffixIcon: IconButton(
                   onPressed: () => setState(() => _obscure = !_obscure),
                   tooltip: _obscure ? 'Show passphrase' : 'Hide passphrase',
@@ -173,9 +173,9 @@ class _EnableSyncSheetState extends State<_EnableSyncSheet> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.035),
+                color: VelaColors.tint(0.035),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
+                border: Border.all(color: VelaColors.tint(0.07)),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -201,7 +201,7 @@ class _EnableSyncSheetState extends State<_EnableSyncSheet> {
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: const Color(0x33FF5A5A)),
                 ),
-                child: Text(_error!, style: const TextStyle(fontSize: 12.5, color: Color(0xFFFF9B9B), height: 1.35)),
+                child: Text(_error!, style: TextStyle(fontSize: 12.5, color: VelaColors.dangerText, height: 1.35)),
               ),
             ],
             const SizedBox(height: 18),

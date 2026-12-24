@@ -62,7 +62,7 @@ class _SourcePickerSheetState extends State<_SourcePickerSheet> {
     final height = MediaQuery.sizeOf(context).height * 0.78;
     return Container(
       height: height,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: VelaColors.surface,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         border: Border(top: BorderSide(color: VelaColors.border)),
@@ -73,7 +73,7 @@ class _SourcePickerSheetState extends State<_SourcePickerSheet> {
           Container(
             width: 42,
             height: 4,
-            decoration: BoxDecoration(color: const Color(0xFF3A3B46), borderRadius: BorderRadius.circular(4)),
+            decoration: BoxDecoration(color: VelaColors.tint(0.2), borderRadius: BorderRadius.circular(4)),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(22, 18, 14, 12),
@@ -90,7 +90,7 @@ class _SourcePickerSheetState extends State<_SourcePickerSheet> {
                         widget.title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12.5, color: VelaColors.muted, height: 1.35),
+                        style: TextStyle(fontSize: 12.5, color: VelaColors.muted, height: 1.35),
                       ),
                     ],
                   ),
@@ -111,7 +111,7 @@ class _SourcePickerSheetState extends State<_SourcePickerSheet> {
               ],
             ),
           ),
-          const Divider(height: 1, color: VelaColors.divider),
+          Divider(height: 1, color: VelaColors.divider),
           Expanded(child: _buildBody()),
         ],
       ),
@@ -133,7 +133,7 @@ class _SourcePickerSheetState extends State<_SourcePickerSheet> {
     }
     final list = _candidates;
     if (list == null) {
-      return const Center(
+      return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -160,7 +160,7 @@ class _SourcePickerSheetState extends State<_SourcePickerSheet> {
       padding: const EdgeInsets.fromLTRB(18, 14, 18, 26),
       children: [
         if (playable.isEmpty)
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(bottom: 10),
             child: Text('Nothing here can be played directly. Details below.', style: velaMutedStyle),
           ),
@@ -169,7 +169,7 @@ class _SourcePickerSheetState extends State<_SourcePickerSheet> {
           const SizedBox(height: 8),
         ],
         if (unsupported.isNotEmpty) ...[
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: 12, bottom: 8),
             child: Text('Not supported', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: VelaColors.faint, letterSpacing: 0.4)),
           ),
@@ -214,7 +214,7 @@ class _StreamTile extends StatelessWidget {
     return Opacity(
       opacity: playable ? 1 : 0.55,
       child: Material(
-        color: playable ? const Color(0x0AFFFFFF) : const Color(0x05FFFFFF),
+        color: VelaColors.tint(playable ? 0.04 : 0.02),
         borderRadius: BorderRadius.circular(16),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -223,7 +223,7 @@ class _StreamTile extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.white.withValues(alpha: playable ? 0.07 : 0.04)),
+              border: Border.all(color: VelaColors.tint(playable ? 0.07 : 0.04)),
             ),
             child: Row(
               children: [
@@ -241,7 +241,7 @@ class _StreamTile extends StatelessWidget {
                       ),
                       if (!playable && candidate.unsupportedReason != null) ...[
                         const SizedBox(height: 4),
-                        Text(candidate.unsupportedReason!, style: const TextStyle(fontSize: 11.5, color: VelaColors.muted, height: 1.3)),
+                        Text(candidate.unsupportedReason!, style: TextStyle(fontSize: 11.5, color: VelaColors.muted, height: 1.3)),
                       ] else ...[
                         const SizedBox(height: 6),
                         Wrap(
@@ -252,7 +252,7 @@ class _StreamTile extends StatelessWidget {
                             ...tags,
                             Text(
                               candidate.addonName,
-                              style: const TextStyle(fontSize: 11, color: VelaColors.faint, fontWeight: FontWeight.w500),
+                              style: TextStyle(fontSize: 11, color: VelaColors.faint, fontWeight: FontWeight.w500),
                             ),
                           ],
                         ),
@@ -260,9 +260,9 @@ class _StreamTile extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (playable) const Padding(
+                if (playable) Padding(
                   padding: EdgeInsets.only(left: 6),
-                  child: Icon(Icons.chevron_right_rounded, color: Color(0xFF5E5B67), size: 20),
+                  child: Icon(Icons.chevron_right_rounded, color: VelaColors.faint, size: 20),
                 ),
               ],
             ),
@@ -284,7 +284,7 @@ class _Tag extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        color: highlight ? VelaColors.accent.withValues(alpha: 0.18) : Colors.white.withValues(alpha: 0.08),
+        color: highlight ? VelaColors.accent.withValues(alpha: 0.18) : VelaColors.tint(0.08),
         borderRadius: BorderRadius.circular(5),
       ),
       child: Text(

@@ -831,7 +831,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
               const SizedBox(height: 16),
               Text(
                 'Finding the best source…',
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: VelaColors.text),
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: VelaColors.text),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 6),
@@ -840,7 +840,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 12.5, color: VelaColors.muted),
+                style: TextStyle(fontSize: 12.5, color: VelaColors.muted),
               ),
             ],
           ),
@@ -892,7 +892,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   padding: const EdgeInsets.only(top: 14),
                   child: Text(
                     'Tried ${_allCandidates.where((c) => c.playable).length} source(s).',
-                    style: const TextStyle(fontSize: 11.5, color: VelaColors.faint),
+                    style: TextStyle(fontSize: 11.5, color: VelaColors.faint),
                   ),
                 ),
             ],
@@ -952,7 +952,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                           hint,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 11.5, color: VelaColors.muted),
+                          style: TextStyle(fontSize: 11.5, color: VelaColors.muted),
                         ),
                       ],
                     ),
@@ -1063,7 +1063,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   ),
                   child: Text(
                     'Resumed from ${_formatTime(_resumeHintMs)}',
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: VelaColors.text),
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: VelaColors.text),
                   ),
                 ),
               ),
@@ -1112,7 +1112,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                           'Next: ${_nextTarget!.displayTitle}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: VelaColors.text),
+                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: VelaColors.text),
                         ),
                       ),
                     ],
@@ -1142,7 +1142,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                     children: [
                       Icon(Icons.bedtime_rounded, size: 14, color: VelaColors.accentText),
                       const SizedBox(width: 6),
-                      const Text('Sleep timer ended · playback paused', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: VelaColors.text)),
+                      Text('Sleep timer ended · playback paused', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: VelaColors.text)),
                     ],
                   ),
                 ),
@@ -1246,7 +1246,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                     ].where((e) => e.isNotEmpty).join(' · '),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontSize: 11.5, color: VelaColors.muted),
+                                    style: TextStyle(fontSize: 11.5, color: VelaColors.muted),
                                   ),
                                 ],
                               ),
@@ -1321,7 +1321,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                                 : (_winner?.addonName ?? 'Live TV'),
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: VelaColors.textDim),
+                                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: VelaColors.textDim),
                                           ),
                                           if (liveGuide.now != null)
                                             Padding(
@@ -1331,7 +1331,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                                 key: const Key('live-player-now-next'),
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
-                                                style: const TextStyle(fontSize: 11, color: VelaColors.muted),
+                                                style: TextStyle(fontSize: 11, color: VelaColors.muted),
                                               ),
                                             ),
                                         ],
@@ -1389,7 +1389,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                   child: Container(
                                     width: 56,
                                     height: 56,
-                                    decoration: const BoxDecoration(
+                                    decoration: BoxDecoration(
                                       shape: BoxShape.circle,
                                       color: VelaColors.text,
                                     ),
@@ -1433,7 +1433,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     );
   }
 
-  static const _timeStyle = TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: VelaColors.textDim);
+  static final _timeStyle = TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: VelaColors.textDim);
 
   String _formatTime(int ms) {
     final totalSeconds = (ms / 1000).floor().clamp(0, 359999);
@@ -1471,7 +1471,7 @@ class _SubtitleSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: VelaColors.surface,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         border: Border(top: BorderSide(color: VelaColors.border)),
@@ -1495,7 +1495,7 @@ class _SubtitleSheet extends StatelessWidget {
                   children: [
                     Text('Subtitles', style: velaH2(context)),
                     const Spacer(),
-                    Text('from your addons', style: const TextStyle(fontSize: 12, color: VelaColors.faint)),
+                    Text('from your addons', style: TextStyle(fontSize: 12, color: VelaColors.faint)),
                   ],
                 ),
               ),
@@ -1523,7 +1523,7 @@ class _SubtitleSheet extends StatelessWidget {
                           onTap: () => onSelect(null),
                         ),
                         if (tracks.isEmpty)
-                          const Padding(
+                          Padding(
                             padding: EdgeInsets.fromLTRB(10, 16, 10, 10),
                             child: Text(
                               'No subtitle addons returned tracks for this title. Add a subtitle addon to see languages here.',
@@ -1578,7 +1578,7 @@ class _SubtitleSheet extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-                      if (subtitle != null) Text(subtitle, style: const TextStyle(fontSize: 11.5, color: VelaColors.faint)),
+                      if (subtitle != null) Text(subtitle, style: TextStyle(fontSize: 11.5, color: VelaColors.faint)),
                     ],
                   ),
                 ),
@@ -1613,7 +1613,7 @@ class _PlayerOptionsSheet<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: VelaColors.surface,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         border: Border(top: BorderSide(color: VelaColors.border)),
@@ -1638,7 +1638,7 @@ class _PlayerOptionsSheet<T> extends StatelessWidget {
                   children: [
                     Text(title, style: velaH2(context)),
                     const SizedBox(height: 4),
-                    Text(subtitle, style: const TextStyle(fontSize: 12, height: 1.4, color: VelaColors.muted)),
+                    Text(subtitle, style: TextStyle(fontSize: 12, height: 1.4, color: VelaColors.muted)),
                   ],
                 ),
               ),
@@ -1668,7 +1668,7 @@ class _PlayerOptionsSheet<T> extends StatelessWidget {
                                         children: [
                                           Text(o.label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                                           if (o.subtitle != null)
-                                            Text(o.subtitle!, style: const TextStyle(fontSize: 11.5, color: VelaColors.faint)),
+                                            Text(o.subtitle!, style: TextStyle(fontSize: 11.5, color: VelaColors.faint)),
                                         ],
                                       ),
                                     ),
@@ -1713,7 +1713,7 @@ class _PlayerPill extends StatelessWidget {
             Icon(icon, size: 13, color: VelaColors.accentText),
             const SizedBox(width: 4),
           ],
-          Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: VelaColors.text)),
+          Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: VelaColors.text)),
         ],
       ),
     );
@@ -1745,7 +1745,7 @@ class _PlayerActionPill extends StatelessWidget {
             children: [
               Icon(icon, size: 18, color: VelaColors.accent2),
               const SizedBox(width: 7),
-              Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: VelaColors.text)),
+              Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: VelaColors.text)),
             ],
           ),
         ),
@@ -1777,7 +1777,7 @@ class _IntroSheet extends StatelessWidget {
     final pending = pendingStartMs;
     final canSetEnd = pending != null && positionMs > pending + 250;
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: VelaColors.surface,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         border: Border(top: BorderSide(color: VelaColors.border)),
@@ -1808,7 +1808,7 @@ class _IntroSheet extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
                   child: Text(
                     'Save one intro range per series; every episode uses it to offer Skip Intro (or skip automatically if enabled in Settings → Playback).',
-                    style: const TextStyle(fontSize: 12, height: 1.4, color: VelaColors.muted),
+                    style: TextStyle(fontSize: 12, height: 1.4, color: VelaColors.muted),
                   ),
                 ),
                 Container(
@@ -1828,11 +1828,11 @@ class _IntroSheet extends StatelessWidget {
                       if (pending != null)
                         Padding(
                           padding: const EdgeInsets.only(top: 3),
-                          child: Text('Pending start: ${_fmt(pending)} · play to the end of the intro, then set the end.', style: const TextStyle(fontSize: 11.5, color: VelaColors.muted)),
+                          child: Text('Pending start: ${_fmt(pending)} · play to the end of the intro, then set the end.', style: TextStyle(fontSize: 11.5, color: VelaColors.muted)),
                         ),
                       Padding(
                         padding: const EdgeInsets.only(top: 3),
-                        child: Text('Current position: ${_fmt(positionMs)}', style: const TextStyle(fontSize: 11.5, color: VelaColors.faint)),
+                        child: Text('Current position: ${_fmt(positionMs)}', style: TextStyle(fontSize: 11.5, color: VelaColors.faint)),
                       ),
                     ],
                   ),
@@ -1912,7 +1912,7 @@ class _IntroAction extends StatelessWidget {
                     children: [
                       Text(title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: color)),
                       const SizedBox(height: 1),
-                      Text(subtitle, style: const TextStyle(fontSize: 11.5, color: VelaColors.faint)),
+                      Text(subtitle, style: TextStyle(fontSize: 11.5, color: VelaColors.faint)),
                     ],
                   ),
                 ),
@@ -1990,7 +1990,7 @@ class _LiveGuideSheetState extends State<_LiveGuideSheet> {
   Widget build(BuildContext context) {
     final filtered = _filtered;
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: VelaColors.surface,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         border: Border(top: BorderSide(color: VelaColors.border)),
@@ -2011,7 +2011,7 @@ class _LiveGuideSheetState extends State<_LiveGuideSheet> {
                     const Expanded(
                       child: Text('Channel guide', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: -0.4)),
                     ),
-                    Text('${widget.entries.length} channels', style: const TextStyle(fontSize: 11.5, color: VelaColors.faint)),
+                    Text('${widget.entries.length} channels', style: TextStyle(fontSize: 11.5, color: VelaColors.faint)),
                   ],
                 ),
               ),
@@ -2023,10 +2023,10 @@ class _LiveGuideSheetState extends State<_LiveGuideSheet> {
                   textInputAction: TextInputAction.go,
                   onChanged: (v) => setState(() => _query = v),
                   onSubmitted: (_) => _submitQuery(),
-                  style: const TextStyle(fontSize: 14, color: VelaColors.text),
+                  style: TextStyle(fontSize: 14, color: VelaColors.text),
                   decoration: InputDecoration(
                     hintText: 'Type a channel number or name',
-                    prefixIcon: const Icon(Icons.dialpad_rounded, size: 19, color: VelaColors.faint),
+                    prefixIcon: Icon(Icons.dialpad_rounded, size: 19, color: VelaColors.faint),
                     suffixIcon: _query.isEmpty
                         ? null
                         : IconButton(
@@ -2035,14 +2035,14 @@ class _LiveGuideSheetState extends State<_LiveGuideSheet> {
                               _search.clear();
                               setState(() => _query = '');
                             },
-                            icon: const Icon(Icons.close_rounded, size: 18, color: VelaColors.muted),
+                            icon: Icon(Icons.close_rounded, size: 18, color: VelaColors.muted),
                           ),
                   ),
                 ),
               ),
               Flexible(
                 child: filtered.isEmpty
-                    ? const Padding(
+                    ? Padding(
                         padding: EdgeInsets.all(24),
                         child: Text('No channels match that number or name.', style: TextStyle(fontSize: 13, color: VelaColors.muted)),
                       )
@@ -2092,7 +2092,7 @@ class _LiveGuideSheetState extends State<_LiveGuideSheet> {
                                         children: [
                                           Text(e.channel.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                                           const SizedBox(height: 2),
-                                          Text(_nowNext(e.channel), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: VelaColors.faint)),
+                                          Text(_nowNext(e.channel), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: VelaColors.faint)),
                                         ],
                                       ),
                                     ),

@@ -112,7 +112,7 @@ class _AddXtreamSheetState extends State<_AddXtreamSheet> {
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: VelaColors.surface,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         border: Border(top: BorderSide(color: VelaColors.border)),
@@ -127,7 +127,7 @@ class _AddXtreamSheetState extends State<_AddXtreamSheet> {
               child: Container(
                 width: 42,
                 height: 4,
-                decoration: BoxDecoration(color: const Color(0xFF3A3B46), borderRadius: BorderRadius.circular(4)),
+                decoration: BoxDecoration(color: VelaColors.tint(0.2), borderRadius: BorderRadius.circular(4)),
               ),
             ),
             const SizedBox(height: 18),
@@ -140,7 +140,7 @@ class _AddXtreamSheetState extends State<_AddXtreamSheet> {
                     color: const Color(0x226AA9FF),
                     borderRadius: BorderRadius.circular(13),
                   ),
-                  child: const Icon(Icons.cast_connected_rounded, color: Color(0xFF9CC4FF), size: 22),
+                  child: Icon(Icons.cast_connected_rounded, color: VelaColors.info, size: 22),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -165,8 +165,8 @@ class _AddXtreamSheetState extends State<_AddXtreamSheet> {
               enabled: !_busy,
               textCapitalization: TextCapitalization.words,
               textInputAction: TextInputAction.next,
-              style: const TextStyle(fontSize: 14, color: VelaColors.text),
-              decoration: const InputDecoration(
+              style: TextStyle(fontSize: 14, color: VelaColors.text),
+              decoration: InputDecoration(
                 hintText: 'Name (optional)',
                 prefixIcon: Icon(Icons.label_outline_rounded, size: 20, color: VelaColors.faint),
               ),
@@ -180,8 +180,8 @@ class _AddXtreamSheetState extends State<_AddXtreamSheet> {
               autocorrect: false,
               enableSuggestions: false,
               textInputAction: TextInputAction.next,
-              style: const TextStyle(fontSize: 14, color: VelaColors.text),
-              decoration: const InputDecoration(
+              style: TextStyle(fontSize: 14, color: VelaColors.text),
+              decoration: InputDecoration(
                 hintText: 'Server URL — e.g. http://host:port',
                 prefixIcon: Icon(Icons.dns_outlined, size: 20, color: VelaColors.faint),
               ),
@@ -194,8 +194,8 @@ class _AddXtreamSheetState extends State<_AddXtreamSheet> {
               autocorrect: false,
               enableSuggestions: false,
               textInputAction: TextInputAction.next,
-              style: const TextStyle(fontSize: 14, color: VelaColors.text),
-              decoration: const InputDecoration(
+              style: TextStyle(fontSize: 14, color: VelaColors.text),
+              decoration: InputDecoration(
                 hintText: 'Username',
                 prefixIcon: Icon(Icons.person_outline_rounded, size: 20, color: VelaColors.faint),
               ),
@@ -210,10 +210,10 @@ class _AddXtreamSheetState extends State<_AddXtreamSheet> {
               enableSuggestions: false,
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => _submit(),
-              style: const TextStyle(fontSize: 14, color: VelaColors.text),
+              style: TextStyle(fontSize: 14, color: VelaColors.text),
               decoration: InputDecoration(
                 hintText: 'Password',
-                prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20, color: VelaColors.faint),
+                prefixIcon: Icon(Icons.lock_outline_rounded, size: 20, color: VelaColors.faint),
                 suffixIcon: IconButton(
                   onPressed: () => setState(() => _obscure = !_obscure),
                   tooltip: _obscure ? 'Show password' : 'Hide password',
@@ -246,7 +246,7 @@ class _AddXtreamSheetState extends State<_AddXtreamSheet> {
                     child: _accepted ? const Icon(Icons.check_rounded, size: 16, color: Color(0xFF1B0A04)) : null,
                   ),
                   const SizedBox(width: 11),
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'I own, or am authorized to access, the account and channels I add.',
                       style: TextStyle(fontSize: 12.5, height: 1.45, color: VelaColors.muted),
@@ -265,7 +265,7 @@ class _AddXtreamSheetState extends State<_AddXtreamSheet> {
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: const Color(0x33FF5A5A)),
                 ),
-                child: Text(_error!, style: const TextStyle(fontSize: 12.5, color: Color(0xFFFF9B9B), height: 1.35)),
+                child: Text(_error!, style: TextStyle(fontSize: 12.5, color: VelaColors.dangerText, height: 1.35)),
               ),
             ],
             const SizedBox(height: 18),
@@ -278,7 +278,7 @@ class _AddXtreamSheetState extends State<_AddXtreamSheet> {
               height: 54,
             ),
             const SizedBox(height: 12),
-            const Center(
+            Center(
               child: Text(
                 'Vela ships with no providers. Credentials are stored on this device only and are sent only to your provider.',
                 textAlign: TextAlign.center,

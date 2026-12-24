@@ -121,7 +121,7 @@ class _AddPlaylistSheetState extends State<_AddPlaylistSheet> {
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: VelaColors.surface,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         border: Border(top: BorderSide(color: VelaColors.border)),
@@ -136,7 +136,7 @@ class _AddPlaylistSheetState extends State<_AddPlaylistSheet> {
               child: Container(
                 width: 42,
                 height: 4,
-                decoration: BoxDecoration(color: const Color(0xFF3A3B46), borderRadius: BorderRadius.circular(4)),
+                decoration: BoxDecoration(color: VelaColors.tint(0.2), borderRadius: BorderRadius.circular(4)),
               ),
             ),
             const SizedBox(height: 18),
@@ -210,8 +210,8 @@ class _AddPlaylistSheetState extends State<_AddPlaylistSheet> {
               enabled: !_busy,
               textCapitalization: TextCapitalization.words,
               textInputAction: TextInputAction.next,
-              style: const TextStyle(fontSize: 14, color: VelaColors.text),
-              decoration: const InputDecoration(
+              style: TextStyle(fontSize: 14, color: VelaColors.text),
+              decoration: InputDecoration(
                 hintText: 'Name (optional)',
                 prefixIcon: Icon(Icons.label_outline_rounded, size: 20, color: VelaColors.faint),
               ),
@@ -237,7 +237,7 @@ class _AddPlaylistSheetState extends State<_AddPlaylistSheet> {
                 maxLines: 7,
                 autocorrect: false,
                 enableSuggestions: false,
-                style: const TextStyle(fontSize: 12.5, color: VelaColors.text, height: 1.35),
+                style: TextStyle(fontSize: 12.5, color: VelaColors.text, height: 1.35),
                 decoration: const InputDecoration(
                   hintText: '#EXTM3U\n#EXTINF:-1 tvg-id="news" group-title="News",News\nhttps://example.com/live.m3u8',
                   hintMaxLines: 3,
@@ -253,8 +253,8 @@ class _AddPlaylistSheetState extends State<_AddPlaylistSheet> {
                 autocorrect: false,
                 enableSuggestions: false,
                 onSubmitted: (_) => _submit(),
-                style: const TextStyle(fontSize: 14, color: VelaColors.text),
-                decoration: const InputDecoration(
+                style: TextStyle(fontSize: 14, color: VelaColors.text),
+                decoration: InputDecoration(
                   hintText: 'https://example.com/playlist.m3u',
                   prefixIcon: Icon(Icons.link_rounded, size: 20, color: VelaColors.faint),
                 ),
@@ -269,8 +269,8 @@ class _AddPlaylistSheetState extends State<_AddPlaylistSheet> {
               autocorrect: false,
               enableSuggestions: false,
               onSubmitted: (_) => _submit(),
-              style: const TextStyle(fontSize: 14, color: VelaColors.text),
-              decoration: const InputDecoration(
+              style: TextStyle(fontSize: 14, color: VelaColors.text),
+              decoration: InputDecoration(
                 hintText: 'EPG / XMLTV link (optional)',
                 helperText: 'Adds Now & Next and the TV guide. Taken from the playlist header if left empty.',
                 helperStyle: TextStyle(fontSize: 11, color: VelaColors.faint, height: 1.3),
@@ -299,7 +299,7 @@ class _AddPlaylistSheetState extends State<_AddPlaylistSheet> {
                     child: _accepted ? const Icon(Icons.check_rounded, size: 16, color: Color(0xFF1B0A04)) : null,
                   ),
                   const SizedBox(width: 11),
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'I own, or am authorized to access, the channels in this playlist.',
                       style: TextStyle(fontSize: 12.5, height: 1.45, color: VelaColors.muted),
@@ -318,7 +318,7 @@ class _AddPlaylistSheetState extends State<_AddPlaylistSheet> {
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: const Color(0x33FF5A5A)),
                 ),
-                child: Text(_error!, style: const TextStyle(fontSize: 12.5, color: Color(0xFFFF9B9B), height: 1.35)),
+                child: Text(_error!, style: TextStyle(fontSize: 12.5, color: VelaColors.dangerText, height: 1.35)),
               ),
             ],
             const SizedBox(height: 20),
@@ -330,7 +330,7 @@ class _AddPlaylistSheetState extends State<_AddPlaylistSheet> {
               height: 54,
             ),
             const SizedBox(height: 12),
-            const Center(
+            Center(
               child: Text(
                 'Vela ships with no channels or playlists. Only add playlists you are allowed to use.',
                 textAlign: TextAlign.center,
@@ -362,7 +362,7 @@ class _PlaylistModeButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? VelaColors.accent.withValues(alpha: 0.16) : Colors.white.withValues(alpha: 0.04),
+      color: selected ? VelaColors.accent.withValues(alpha: 0.16) : VelaColors.tint(0.04),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
         side: BorderSide(color: selected ? VelaColors.accent.withValues(alpha: 0.6) : VelaColors.border),

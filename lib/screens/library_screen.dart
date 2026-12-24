@@ -39,8 +39,8 @@ class LibraryScreen extends StatelessWidget {
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: VelaColors.surface2,
-        title: const Text('Clear history?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-        content: const Text('This removes your watch history and Continue Watching from this device. Your library stays.', style: velaMutedStyle),
+        title: Text('Clear history?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+        content: Text('This removes your watch history and Continue Watching from this device. Your library stays.', style: velaMutedStyle),
         actions: [
           TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Cancel')),
           TextButton(
@@ -76,7 +76,7 @@ class LibraryScreen extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: 5),
                   child: Text(
                     '${library.length} saved',
-                    style: const TextStyle(fontSize: 12.5, color: VelaColors.faint, fontWeight: FontWeight.w600),
+                    style: TextStyle(fontSize: 12.5, color: VelaColors.faint, fontWeight: FontWeight.w600),
                   ),
                 ),
               ],
@@ -161,9 +161,9 @@ class _HintBox extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.03),
+        color: VelaColors.tint(0.03),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+        border: Border.all(color: VelaColors.tint(0.06)),
       ),
       child: Row(
         children: [
@@ -221,7 +221,7 @@ class _LibraryTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 22),
       child: Material(
-        color: Colors.white.withValues(alpha: 0.035),
+        color: VelaColors.tint(0.035),
         borderRadius: BorderRadius.circular(16),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -243,14 +243,14 @@ class _LibraryTile extends StatelessWidget {
                         style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, height: 1.25),
                       ),
                       const SizedBox(height: 4),
-                      Text(meta, style: const TextStyle(fontSize: 11.5, color: VelaColors.faint)),
+                      Text(meta, style: TextStyle(fontSize: 11.5, color: VelaColors.faint)),
                     ],
                   ),
                 ),
                 IconButton(
                   onPressed: onRemove,
                   tooltip: 'Remove from library',
-                  icon: const Icon(Icons.bookmark_remove_outlined, size: 20, color: VelaColors.muted),
+                  icon: Icon(Icons.bookmark_remove_outlined, size: 20, color: VelaColors.muted),
                 ),
               ],
             ),
@@ -276,7 +276,7 @@ class _HistoryTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 22),
       child: Material(
-        color: Colors.white.withValues(alpha: 0.035),
+        color: VelaColors.tint(0.035),
         borderRadius: BorderRadius.circular(16),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -300,7 +300,7 @@ class _HistoryTile extends StatelessWidget {
                       const SizedBox(height: 5),
                       Row(
                         children: [
-                          Text(label, style: const TextStyle(fontSize: 11.5, color: VelaColors.muted)),
+                          Text(label, style: TextStyle(fontSize: 11.5, color: VelaColors.muted)),
                           const SizedBox(width: 8),
                           Expanded(
                             child: ClipRRect(
@@ -308,7 +308,7 @@ class _HistoryTile extends StatelessWidget {
                               child: LinearProgressIndicator(
                                 value: ratio,
                                 minHeight: 3,
-                                backgroundColor: Colors.white.withValues(alpha: 0.1),
+                                backgroundColor: VelaColors.tint(0.1),
                                 valueColor: AlwaysStoppedAnimation(finished ? VelaColors.green : VelaColors.accent),
                               ),
                             ),
@@ -321,7 +321,7 @@ class _HistoryTile extends StatelessWidget {
                 IconButton(
                   onPressed: onRemove,
                   tooltip: 'Remove from history',
-                  icon: const Icon(Icons.close_rounded, size: 19, color: VelaColors.faint),
+                  icon: Icon(Icons.close_rounded, size: 19, color: VelaColors.faint),
                 ),
               ],
             ),

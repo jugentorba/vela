@@ -145,12 +145,12 @@ class LegalScreen extends StatelessWidget {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(22, 6, 22, 40),
                 children: [
-                  Text(content.updated, style: const TextStyle(fontSize: 11.5, color: VelaColors.faint, fontWeight: FontWeight.w600)),
+                  Text(content.updated, style: TextStyle(fontSize: 11.5, color: VelaColors.faint, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 16),
                   for (final s in content.sections) ...[
-                    Text(s.heading, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: VelaColors.text)),
+                    Text(s.heading, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: VelaColors.text)),
                     const SizedBox(height: 6),
-                    Text(s.body, style: const TextStyle(fontSize: 13.5, height: 1.6, color: VelaColors.muted)),
+                    Text(s.body, style: TextStyle(fontSize: 13.5, height: 1.6, color: VelaColors.muted)),
                     const SizedBox(height: 20),
                   ],
                   Container(
@@ -160,9 +160,9 @@ class LegalScreen extends StatelessWidget {
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(color: VelaColors.accent.withValues(alpha: 0.22)),
                     ),
-                    child: const Text(
+                    child: Text(
                       'Vela ships empty. It does not provide, host, or endorse any content or third-party sources.',
-                      style: TextStyle(fontSize: 12.5, height: 1.45, color: Color(0xFFFFC9B2)),
+                      style: TextStyle(fontSize: 12.5, height: 1.45, color: VelaColors.accentText),
                     ),
                   ),
                 ],

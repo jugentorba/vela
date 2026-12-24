@@ -79,9 +79,9 @@ class _BottomNav extends StatelessWidget {
         child: Container(
           height: 66,
           decoration: BoxDecoration(
-            color: const Color(0xE613141C),
+            color: VelaColors.isLight ? const Color(0xF2FFFFFF) : const Color(0xE613141C),
             borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+            border: Border.all(color: VelaColors.tint(0.08)),
             boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.5), blurRadius: 40, offset: const Offset(0, 14))],
           ),
           clipBehavior: Clip.antiAlias,
@@ -97,7 +97,7 @@ class _BottomNav extends StatelessWidget {
                         Icon(
                           i == index ? _items[i].activeIcon : _items[i].icon,
                           size: 22,
-                          color: i == index ? VelaColors.accent : const Color(0xFF7E7A86),
+                          color: i == index ? VelaColors.accent : VelaColors.faint,
                         ),
                         const SizedBox(height: 3),
                         Text(
@@ -105,7 +105,7 @@ class _BottomNav extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w600,
-                            color: i == index ? VelaColors.accent : const Color(0xFF7E7A86),
+                            color: i == index ? VelaColors.accent : VelaColors.faint,
                           ),
                         ),
                         const SizedBox(height: 2),

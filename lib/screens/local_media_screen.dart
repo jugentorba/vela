@@ -57,14 +57,14 @@ class _LocalMediaScreenState extends State<LocalMediaScreen> {
         title: const Text('Remove local file?', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
         content: Text(
           'This deletes Vela’s copied version of “${file.name}” from this device. The original file where you picked it is not touched.',
-          style: const TextStyle(fontSize: 13, height: 1.45, color: VelaColors.muted),
+          style: TextStyle(fontSize: 13, height: 1.45, color: VelaColors.muted),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Cancel')),
           TextButton(
             key: const Key('confirm-delete-local'),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Remove', style: TextStyle(color: Color(0xFFFF6B6B))),
+            child: Text('Remove', style: TextStyle(color: VelaColors.danger)),
           ),
         ],
       ),
@@ -134,7 +134,7 @@ class _LocalMediaScreenState extends State<LocalMediaScreen> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(22, 10, 22, 40),
                 children: [
-                  const Text(
+                  Text(
                     'Play videos stored on this device. Picked files are copied into Vela’s private storage on this device only — they are never uploaded or cloud-synced.',
                     style: TextStyle(fontSize: 13, height: 1.5, color: VelaColors.muted),
                   ),
@@ -148,7 +148,7 @@ class _LocalMediaScreenState extends State<LocalMediaScreen> {
                     onTap: _importing ? null : _pick,
                   ),
                   const SizedBox(height: 8),
-                  const Text(
+                  Text(
                     'Uses the system picker. Max 4 GB per file. Playback uses the device video player (MP4/HLS and whatever the platform supports).',
                     style: TextStyle(fontSize: 11.5, height: 1.45, color: VelaColors.faint),
                   ),
@@ -162,7 +162,7 @@ class _LocalMediaScreenState extends State<LocalMediaScreen> {
                         borderRadius: BorderRadius.circular(18),
                         border: Border.all(color: VelaColors.border),
                       ),
-                      child: const Row(
+                      child: Row(
                         children: [
                           Icon(Icons.folder_open_outlined, size: 22, color: VelaColors.faint),
                           SizedBox(width: 12),
@@ -181,7 +181,7 @@ class _LocalMediaScreenState extends State<LocalMediaScreen> {
                         color: VelaColors.surface,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(18),
-                          side: const BorderSide(color: VelaColors.border),
+                          side: BorderSide(color: VelaColors.border),
                         ),
                         clipBehavior: Clip.antiAlias,
                         child: InkWell(
@@ -214,7 +214,7 @@ class _LocalMediaScreenState extends State<LocalMediaScreen> {
                                       const SizedBox(height: 2),
                                       Text(
                                         '${_formatSize(f.sizeBytes)} · on this device',
-                                        style: const TextStyle(fontSize: 11.5, color: VelaColors.faint),
+                                        style: TextStyle(fontSize: 11.5, color: VelaColors.faint),
                                       ),
                                     ],
                                   ),
@@ -228,7 +228,7 @@ class _LocalMediaScreenState extends State<LocalMediaScreen> {
                                   key: ValueKey('local-delete-${f.id}'),
                                   tooltip: 'Remove local file',
                                   onPressed: () => _delete(f),
-                                  icon: const Icon(Icons.delete_outline_rounded, size: 20, color: VelaColors.muted),
+                                  icon: Icon(Icons.delete_outline_rounded, size: 20, color: VelaColors.muted),
                                 ),
                               ],
                             ),

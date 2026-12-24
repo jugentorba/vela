@@ -577,6 +577,9 @@ class AppSettings {
   /// offering the Skip Intro button.
   final bool autoSkipIntro;
   final String accent;
+
+  /// App appearance: 'dark' (default), 'amoled' (true black) or 'light'.
+  final String theme;
   final bool showHeroSpotlight;
   final double posterScale;
   final List<HomeSectionPref> homeSections;
@@ -590,6 +593,7 @@ class AppSettings {
     this.relockOnBackground = true,
     this.autoSkipIntro = false,
     this.accent = 'ember',
+    this.theme = 'dark',
     this.showHeroSpotlight = true,
     this.posterScale = 1.0,
     this.homeSections = const [],
@@ -604,6 +608,7 @@ class AppSettings {
     bool? relockOnBackground,
     bool? autoSkipIntro,
     String? accent,
+    String? theme,
     bool? showHeroSpotlight,
     double? posterScale,
     List<HomeSectionPref>? homeSections,
@@ -617,6 +622,7 @@ class AppSettings {
         relockOnBackground: relockOnBackground ?? this.relockOnBackground,
         autoSkipIntro: autoSkipIntro ?? this.autoSkipIntro,
         accent: accent ?? this.accent,
+        theme: theme ?? this.theme,
         showHeroSpotlight: showHeroSpotlight ?? this.showHeroSpotlight,
         posterScale: posterScale ?? this.posterScale,
         homeSections: homeSections ?? this.homeSections,
@@ -631,6 +637,7 @@ class AppSettings {
         'relockOnBackground': relockOnBackground,
         'autoSkipIntro': autoSkipIntro,
         'accent': accent,
+        'theme': theme,
         'showHeroSpotlight': showHeroSpotlight,
         'posterScale': posterScale,
         'homeSections': homeSections.map((s) => s.toJson()).toList(),
@@ -658,6 +665,7 @@ class AppSettings {
       relockOnBackground: json['relockOnBackground'] != false,
       autoSkipIntro: json['autoSkipIntro'] == true,
       accent: const ['ember', 'ocean', 'violet', 'emerald', 'rose', 'amber'].contains(json['accent']?.toString()) ? json['accent'].toString() : 'ember',
+      theme: const ['dark', 'amoled', 'light'].contains(json['theme']?.toString()) ? json['theme'].toString() : 'dark',
       showHeroSpotlight: json['showHeroSpotlight'] != false,
       posterScale: scale < 0.7 ? 0.7 : (scale > 1.4 ? 1.4 : scale),
       homeSections: sections,

@@ -8,6 +8,7 @@ import '../theme.dart';
 import '../widgets/add_playlist_sheet.dart';
 import '../widgets/add_source_sheet.dart';
 import '../widgets/accent_sheet.dart';
+import '../widgets/theme_sheet.dart';
 import '../widgets/add_xtream_sheet.dart';
 import '../widgets/add_jellyfin_sheet.dart';
 import '../widgets/add_webdav_sheet.dart';
@@ -61,7 +62,7 @@ class SettingsScreen extends StatelessWidget {
       builder: (dialogContext) => AlertDialog(
         backgroundColor: VelaColors.surface2,
         title: const Text('Turn off sync on this device?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-        content: const Text(
+        content: Text(
           'The encrypted cloud copy stays on the server so you can reconnect later with the same passphrase. This device stops syncing and removes its local sync key.',
           style: velaMutedStyle,
         ),
@@ -151,7 +152,7 @@ class SettingsScreen extends StatelessWidget {
       builder: (dialogContext) => AlertDialog(
         backgroundColor: VelaColors.surface,
         title: Text('Remove ${server.displayName}?', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-        content: const Text(
+        content: Text(
           'This removes the WebDAV server from Vela. The saved username and password are deleted from this device and cloud sync.',
           style: velaMutedStyle,
         ),
@@ -160,7 +161,7 @@ class SettingsScreen extends StatelessWidget {
           TextButton(
             key: const Key('confirm-remove-media-server'),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Remove', style: TextStyle(color: Color(0xFFFF8A8A), fontWeight: FontWeight.w700)),
+            child: Text('Remove', style: TextStyle(color: VelaColors.dangerSoft, fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -177,7 +178,7 @@ class SettingsScreen extends StatelessWidget {
       builder: (dialogContext) => AlertDialog(
         backgroundColor: VelaColors.surface2,
         title: Text('Remove ${account.displayName}?', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-        content: const Text(
+        content: Text(
           'This removes the Xtream account and its channels from Live TV. The saved username and password are deleted from this device.',
           style: velaMutedStyle,
         ),
@@ -202,7 +203,7 @@ class SettingsScreen extends StatelessWidget {
       builder: (dialogContext) => AlertDialog(
         backgroundColor: VelaColors.surface2,
         title: Text('Remove ${cfg.name}?', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-        content: const Text(
+        content: Text(
           'This removes the playlist and its channels from Live TV. Channel favourites are ignored while it is gone.',
           style: velaMutedStyle,
         ),
@@ -227,7 +228,7 @@ class SettingsScreen extends StatelessWidget {
       builder: (dialogContext) => AlertDialog(
         backgroundColor: VelaColors.surface2,
         title: Text('Remove $name?', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-        content: const Text(
+        content: Text(
           'This removes the addon and its catalogs from Vela. Titles already in your library stay.',
           style: velaMutedStyle,
         ),
@@ -292,7 +293,7 @@ class SettingsScreen extends StatelessWidget {
       builder: (dialogContext) => AlertDialog(
         backgroundColor: VelaColors.surface2,
         title: const Text('Sign out?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-        content: const Text(
+        content: Text(
           'Your local sources, library and progress stay on this device. Sign back in any time to open them again.',
           style: velaMutedStyle,
         ),
@@ -314,7 +315,7 @@ class SettingsScreen extends StatelessWidget {
       builder: (dialogContext) => AlertDialog(
         backgroundColor: VelaColors.surface2,
         title: const Text('Delete account?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-        content: const Text(
+        content: Text(
           'This deletes your account and every piece of Vela data on this device: sources, library, watch history, progress, settings and onboarding. This cannot be undone.',
           style: velaMutedStyle,
         ),
@@ -322,7 +323,7 @@ class SettingsScreen extends StatelessWidget {
           TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Cancel')),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Delete account', style: TextStyle(color: Color(0xFFFF8A8A), fontWeight: FontWeight.w700)),
+            child: Text('Delete account', style: TextStyle(color: VelaColors.dangerSoft, fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -371,7 +372,7 @@ class SettingsScreen extends StatelessWidget {
                               state.account?.email ?? '',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 12, color: VelaColors.muted),
+                              style: TextStyle(fontSize: 12, color: VelaColors.muted),
                             ),
                           ],
                         ),
@@ -405,13 +406,13 @@ class SettingsScreen extends StatelessWidget {
                         width: 40,
                         height: 40,
                         decoration: BoxDecoration(
-                          color: state.syncEnabled ? const Color(0x222FBF8F) : Colors.white.withValues(alpha: 0.05),
+                          color: state.syncEnabled ? const Color(0x222FBF8F) : VelaColors.tint(0.05),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Icon(
                           state.syncEnabled ? Icons.cloud_done_rounded : Icons.cloud_off_outlined,
                           size: 21,
-                          color: state.syncEnabled ? const Color(0xFF8FE3C0) : VelaColors.muted,
+                          color: state.syncEnabled ? VelaColors.positive : VelaColors.muted,
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -428,14 +429,14 @@ class SettingsScreen extends StatelessWidget {
                               state.syncEnabled
                                   ? _syncSubtitle(state)
                                   : 'Keep sources, library, progress and settings in sync across devices. End-to-end encrypted — the server can\'t read them.',
-                              style: const TextStyle(fontSize: 12, height: 1.4, color: VelaColors.muted),
+                              style: TextStyle(fontSize: 12, height: 1.4, color: VelaColors.muted),
                             ),
                             if (state.syncEnabled && state.syncError != null) ...[
                               const SizedBox(height: 6),
-                              Text(state.syncError!, style: const TextStyle(fontSize: 11.5, height: 1.35, color: Color(0xFFFFA0A0))),
+                              Text(state.syncError!, style: TextStyle(fontSize: 11.5, height: 1.35, color: VelaColors.dangerText)),
                             ] else if (state.syncEnabled && state.syncMessage != null) ...[
                               const SizedBox(height: 4),
-                              Text(state.syncMessage!, style: const TextStyle(fontSize: 11.5, color: Color(0xFF8FE3C0), fontWeight: FontWeight.w600)),
+                              Text(state.syncMessage!, style: TextStyle(fontSize: 11.5, color: VelaColors.positive, fontWeight: FontWeight.w600)),
                             ],
                           ],
                         ),
@@ -443,7 +444,7 @@ class SettingsScreen extends StatelessWidget {
                     ],
                   ),
                 ),
-                const Divider(height: 1, indent: 14, endIndent: 14, color: VelaColors.divider),
+                Divider(height: 1, indent: 14, endIndent: 14, color: VelaColors.divider),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
                   child: state.syncEnabled
@@ -619,6 +620,11 @@ class SettingsScreen extends StatelessWidget {
                   title: 'Accent color',
                   onTap: () => showAccentColorSheet(context),
                 ),
+                _NavRow(
+                  icon: Icons.contrast_rounded,
+                  title: 'Theme',
+                  onTap: () => showThemeSheet(context),
+                ),
               ]),
             ),
           ),
@@ -719,7 +725,7 @@ class SettingsScreen extends StatelessWidget {
                           children: [
                             const Text('Vela', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                             const SizedBox(height: 2),
-                            const Text('Version 1.23.0 (M24)', style: TextStyle(fontSize: 12, color: VelaColors.muted)),
+                            Text('Version 1.24.0 (M25)', style: TextStyle(fontSize: 12, color: VelaColors.muted)),
                             const SizedBox(height: 8),
                             Text(
                               'A neutral media hub for your own sources. Nothing is preloaded and no content is hosted or provided.',
@@ -737,7 +743,7 @@ class SettingsScreen extends StatelessWidget {
                   onTap: () => showLicensePage(
                     context: context,
                     applicationName: 'Vela',
-                    applicationVersion: '1.23.0',
+                    applicationVersion: '1.24.0',
                     applicationLegalese: 'Vela is a neutral media player. It ships with no content or addons.',
                   ),
                 ),
@@ -745,7 +751,7 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 24),
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(horizontal: 36),
             child: Text(
               'Vela does not host, sell, or provide any films, channels, addons, or credentials.\nOnly add sources you are allowed to access.',
@@ -763,7 +769,7 @@ class SettingsScreen extends StatelessWidget {
     for (var i = 0; i < children.length; i++) {
       out.add(children[i]);
       if (i < children.length - 1) {
-        out.add(const Divider(height: 1, indent: 14, endIndent: 14, color: VelaColors.divider));
+        out.add(Divider(height: 1, indent: 14, endIndent: 14, color: VelaColors.divider));
       }
     }
     return out;
@@ -808,9 +814,9 @@ class _PlaylistTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 12, 6, 12),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.035),
+        color: VelaColors.tint(0.035),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
+        border: Border.all(color: VelaColors.tint(0.07)),
       ),
       child: Row(
         children: [
@@ -850,11 +856,11 @@ class _PlaylistTile extends StatelessWidget {
                   subtitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 11.5, color: VelaColors.faint),
+                  style: TextStyle(fontSize: 11.5, color: VelaColors.faint),
                 ),
                 if (cfg.enabled && error != null && channelCount == 0) ...[
                   const SizedBox(height: 5),
-                  Text(error!, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: Color(0xFFFFA0A0))),
+                  Text(error!, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: VelaColors.dangerText)),
                 ],
               ],
             ),
@@ -863,7 +869,7 @@ class _PlaylistTile extends StatelessWidget {
           IconButton(
             onPressed: onRemove,
             tooltip: 'Remove playlist',
-            icon: const Icon(Icons.delete_outline_rounded, size: 21, color: VelaColors.muted),
+            icon: Icon(Icons.delete_outline_rounded, size: 21, color: VelaColors.muted),
           ),
         ],
       ),
@@ -912,9 +918,9 @@ class _XtreamTile extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.fromLTRB(12, 12, 6, 12),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.035),
+          color: VelaColors.tint(0.035),
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
+          border: Border.all(color: VelaColors.tint(0.07)),
         ),
         child: Row(
         children: [
@@ -954,11 +960,11 @@ class _XtreamTile extends StatelessWidget {
                   subtitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 11.5, color: VelaColors.faint),
+                  style: TextStyle(fontSize: 11.5, color: VelaColors.faint),
                 ),
                 if (account.enabled && error != null && channelCount == 0) ...[
                   const SizedBox(height: 5),
-                  Text(error!, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: Color(0xFFFFA0A0))),
+                  Text(error!, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: VelaColors.dangerText)),
                 ],
               ],
             ),
@@ -968,12 +974,12 @@ class _XtreamTile extends StatelessWidget {
             key: ValueKey('edit-xtream-${account.key}'),
             onPressed: onEdit,
             tooltip: 'Edit Xtream account',
-            icon: const Icon(Icons.edit_outlined, size: 20, color: VelaColors.muted),
+            icon: Icon(Icons.edit_outlined, size: 20, color: VelaColors.muted),
           ),
           IconButton(
             onPressed: onRemove,
             tooltip: 'Remove Xtream account',
-            icon: const Icon(Icons.delete_outline_rounded, size: 21, color: VelaColors.muted),
+            icon: Icon(Icons.delete_outline_rounded, size: 21, color: VelaColors.muted),
           ),
         ],
       ),
@@ -1003,7 +1009,7 @@ class _MediaServerTile extends StatelessWidget {
       color: VelaColors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(color: VelaColors.border),
+        side: BorderSide(color: VelaColors.border),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -1045,7 +1051,7 @@ class _MediaServerTile extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 2),
-                    Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: VelaColors.faint)),
+                    Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: VelaColors.faint)),
                   ],
                 ),
               ),
@@ -1054,7 +1060,7 @@ class _MediaServerTile extends StatelessWidget {
                 key: ValueKey('webdav-remove-${server.id}'),
                 onPressed: onRemove,
                 tooltip: 'Remove media server',
-                icon: const Icon(Icons.delete_outline_rounded, size: 21, color: VelaColors.muted),
+                icon: Icon(Icons.delete_outline_rounded, size: 21, color: VelaColors.muted),
               ),
             ],
           ),
@@ -1075,7 +1081,7 @@ class _SectionLabel extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(22, 18, 22, 10),
       child: Text(
         label.toUpperCase(),
-        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.6, color: VelaColors.faint),
+        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.6, color: VelaColors.faint),
       ),
     );
   }
@@ -1089,10 +1095,10 @@ class _Panel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white.withValues(alpha: 0.035),
+      color: VelaColors.tint(0.035),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        side: BorderSide(color: Colors.white.withValues(alpha: 0.07)),
+        side: BorderSide(color: VelaColors.tint(0.07)),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(children: children),
@@ -1111,9 +1117,9 @@ class _HintBox extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.03),
+        color: VelaColors.tint(0.03),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+        border: Border.all(color: VelaColors.tint(0.06)),
       ),
       child: Row(
         children: [
@@ -1154,9 +1160,9 @@ class _AddonTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 12, 6, 12),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.035),
+        color: VelaColors.tint(0.035),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
+        border: Border.all(color: VelaColors.tint(0.07)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -1182,11 +1188,11 @@ class _AddonTile extends StatelessWidget {
                   '$subtitle · $host',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 11.5, color: VelaColors.faint),
+                  style: TextStyle(fontSize: 11.5, color: VelaColors.faint),
                 ),
                 if (cfg.enabled && error != null && manifest == null) ...[
                   const SizedBox(height: 5),
-                  Text(error!, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: Color(0xFFFFA0A0))),
+                  Text(error!, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: VelaColors.dangerText)),
                 ],
               ],
             ),
@@ -1195,7 +1201,7 @@ class _AddonTile extends StatelessWidget {
           IconButton(
             onPressed: onRemove,
             tooltip: 'Remove addon',
-            icon: const Icon(Icons.delete_outline_rounded, size: 21, color: VelaColors.muted),
+            icon: Icon(Icons.delete_outline_rounded, size: 21, color: VelaColors.muted),
           ),
         ],
       ),
@@ -1225,7 +1231,7 @@ class _SwitchRow extends StatelessWidget {
                 children: [
                   Text(title, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 3),
-                  Text(subtitle, style: const TextStyle(fontSize: 12, height: 1.4, color: VelaColors.muted)),
+                  Text(subtitle, style: TextStyle(fontSize: 12, height: 1.4, color: VelaColors.muted)),
                 ],
               ),
             ),
@@ -1253,14 +1259,14 @@ class _ActionRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = destructive ? const Color(0xFFFF8A8A) : VelaColors.text;
+    final color = destructive ? VelaColors.dangerSoft : VelaColors.text;
     return InkWell(
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
         child: Row(
           children: [
-            Icon(icon, size: 20, color: destructive ? const Color(0xFFFF8A8A) : VelaColors.muted),
+            Icon(icon, size: 20, color: destructive ? VelaColors.dangerSoft : VelaColors.muted),
             const SizedBox(width: 13),
             Expanded(
               child: Text(
@@ -1292,7 +1298,7 @@ class _QualityBlock extends StatelessWidget {
         children: [
           const Text('Preferred quality', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
           const SizedBox(height: 3),
-          const Text(
+          Text(
             'Auto-pick prefers sources at or below this. Higher-quality sources stay available to pick manually in Sources.',
             style: TextStyle(fontSize: 12, height: 1.4, color: VelaColors.muted),
           ),
@@ -1327,10 +1333,10 @@ class _PillChoice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? VelaColors.accent : Colors.white.withValues(alpha: 0.05),
+      color: selected ? VelaColors.accent : VelaColors.tint(0.05),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(100),
-        side: BorderSide(color: selected ? VelaColors.accent : Colors.white.withValues(alpha: 0.08)),
+        side: BorderSide(color: selected ? VelaColors.accent : VelaColors.tint(0.08)),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -1373,7 +1379,7 @@ class _NavRow extends StatelessWidget {
             Icon(icon, size: 20, color: VelaColors.muted),
             const SizedBox(width: 13),
             Expanded(child: Text(title, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600))),
-            const Icon(Icons.chevron_right_rounded, size: 20, color: Color(0xFF5E5B67)),
+            Icon(Icons.chevron_right_rounded, size: 20, color: VelaColors.faint),
           ],
         ),
       ),

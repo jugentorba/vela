@@ -117,14 +117,14 @@ class _AuthScreenState extends State<AuthScreen> {
                           const SizedBox(height: 12),
                           Text(headline, style: velaH1(context)),
                           const SizedBox(height: 14),
-                          Text(lead, style: const TextStyle(fontSize: 15, height: 1.5, color: VelaColors.muted)),
+                          Text(lead, style: TextStyle(fontSize: 15, height: 1.5, color: VelaColors.muted)),
                           const SizedBox(height: 26),
                           Container(
                             padding: const EdgeInsets.all(18),
                             decoration: BoxDecoration(
                               color: VelaColors.surface.withValues(alpha: 0.9),
                               borderRadius: BorderRadius.circular(24),
-                              border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+                              border: Border.all(color: VelaColors.tint(0.08)),
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -137,7 +137,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                     textCapitalization: TextCapitalization.words,
                                     textInputAction: TextInputAction.next,
                                     style: const TextStyle(fontSize: 14.5),
-                                    decoration: const InputDecoration(
+                                    decoration: InputDecoration(
                                       labelText: 'Name (optional)',
                                       prefixIcon: Icon(Icons.person_outline_rounded, size: 20, color: VelaColors.faint),
                                     ),
@@ -154,7 +154,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                   textInputAction: TextInputAction.next,
                                   onSubmitted: (_) => _passwordFocus.requestFocus(),
                                   style: const TextStyle(fontSize: 14.5),
-                                  decoration: const InputDecoration(
+                                  decoration: InputDecoration(
                                     labelText: 'Email',
                                     prefixIcon: Icon(Icons.alternate_email_rounded, size: 20, color: VelaColors.faint),
                                   ),
@@ -172,8 +172,8 @@ class _AuthScreenState extends State<AuthScreen> {
                                   decoration: InputDecoration(
                                     labelText: 'Password',
                                     helperText: _isCreate ? 'At least 8 characters' : null,
-                                    helperStyle: const TextStyle(fontSize: 11.5, color: VelaColors.faint),
-                                    prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20, color: VelaColors.faint),
+                                    helperStyle: TextStyle(fontSize: 11.5, color: VelaColors.faint),
+                                    prefixIcon: Icon(Icons.lock_outline_rounded, size: 20, color: VelaColors.faint),
                                     suffixIcon: IconButton(
                                       onPressed: () => setState(() => _obscure = !_obscure),
                                       tooltip: _obscure ? 'Show password' : 'Hide password',
@@ -196,7 +196,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                     ),
                                     child: Text(
                                       _error!,
-                                      style: const TextStyle(fontSize: 12.5, color: Color(0xFFFF9B9B), height: 1.35),
+                                      style: TextStyle(fontSize: 12.5, color: VelaColors.dangerText, height: 1.35),
                                     ),
                                   ),
                                 ],
@@ -229,12 +229,12 @@ class _AuthScreenState extends State<AuthScreen> {
                           const SizedBox(height: 14),
                           Row(
                             children: [
-                              const Icon(Icons.lock_outline_rounded, size: 14, color: VelaColors.faint),
+                              Icon(Icons.lock_outline_rounded, size: 14, color: VelaColors.faint),
                               const SizedBox(width: 7),
                               Expanded(
                                 child: Text(
                                   'Local-first: this account is stored on this device only. Encrypted cloud sync is coming in a later update.',
-                                  style: const TextStyle(fontSize: 11.5, height: 1.45, color: VelaColors.faint),
+                                  style: TextStyle(fontSize: 11.5, height: 1.45, color: VelaColors.faint),
                                 ),
                               ),
                             ],
@@ -246,9 +246,9 @@ class _AuthScreenState extends State<AuthScreen> {
                               spacing: 4,
                               crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
-                                const Text('By continuing you agree to our', style: TextStyle(fontSize: 11.5, color: VelaColors.faint)),
+                                Text('By continuing you agree to our', style: TextStyle(fontSize: 11.5, color: VelaColors.faint)),
                                 _inlineLink('Terms', () => _openLegal(LegalDoc.terms)),
-                                const Text('&', style: TextStyle(fontSize: 11.5, color: VelaColors.faint)),
+                                Text('&', style: TextStyle(fontSize: 11.5, color: VelaColors.faint)),
                                 _inlineLink('Privacy Policy', () => _openLegal(LegalDoc.privacy)),
                               ],
                             ),
@@ -355,11 +355,11 @@ class _ResetPasswordDialogState extends State<_ResetPasswordDialog> {
         fillColor: VelaColors.surface2,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: VelaColors.border),
+          borderSide: BorderSide(color: VelaColors.border),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: VelaColors.border),
+          borderSide: BorderSide(color: VelaColors.border),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
@@ -377,7 +377,7 @@ class _ResetPasswordDialogState extends State<_ResetPasswordDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
+            Text(
               'Enter the email for the account on this device and choose a new password. Recovery is device-local: no email is sent in this version.',
               style: TextStyle(fontSize: 13, height: 1.45, color: VelaColors.muted),
             ),
@@ -429,7 +429,7 @@ class _ResetPasswordDialogState extends State<_ResetPasswordDialog> {
                 child: Text(
                   _error!,
                   key: const Key('reset-password-error'),
-                  style: const TextStyle(fontSize: 12.5, color: Color(0xFFFF9B9B), height: 1.35),
+                  style: TextStyle(fontSize: 12.5, color: VelaColors.dangerText, height: 1.35),
                 ),
               ),
             ],

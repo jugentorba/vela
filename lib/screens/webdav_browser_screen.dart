@@ -138,7 +138,7 @@ class _WebDavBrowserScreenState extends State<WebDavBrowserScreen> {
                           _trail.length > 1 ? 'WebDAV · ${widget.server.displayName}' : 'WebDAV · ${widget.server.username}@${widget.server.host}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 11.5, color: VelaColors.faint),
+                          style: TextStyle(fontSize: 11.5, color: VelaColors.faint),
                         ),
                       ],
                     ),
@@ -163,9 +163,9 @@ class _WebDavBrowserScreenState extends State<WebDavBrowserScreen> {
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(Icons.cloud_off_rounded, size: 34, color: VelaColors.faint),
+                                Icon(Icons.cloud_off_rounded, size: 34, color: VelaColors.faint),
                                 const SizedBox(height: 12),
-                                Text(_error!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, height: 1.45, color: VelaColors.muted)),
+                                Text(_error!, textAlign: TextAlign.center, style: TextStyle(fontSize: 13, height: 1.45, color: VelaColors.muted)),
                                 const SizedBox(height: 14),
                                 GhostButton(label: 'Try again', icon: Icons.refresh_rounded, height: 44, onTap: () => _load(_trail.last.url)),
                               ],
@@ -173,7 +173,7 @@ class _WebDavBrowserScreenState extends State<WebDavBrowserScreen> {
                           ),
                         )
                       : visible.isEmpty
-                          ? const Center(
+                          ? Center(
                               child: Padding(
                                 padding: EdgeInsets.all(28),
                                 child: Text(
@@ -190,7 +190,7 @@ class _WebDavBrowserScreenState extends State<WebDavBrowserScreen> {
                                     color: VelaColors.surface,
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(16),
-                                      side: const BorderSide(color: VelaColors.border),
+                                      side: BorderSide(color: VelaColors.border),
                                     ),
                                     clipBehavior: Clip.antiAlias,
                                     child: InkWell(
@@ -220,14 +220,14 @@ class _WebDavBrowserScreenState extends State<WebDavBrowserScreen> {
                                                 children: [
                                                   Text(e.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                                                   if (!e.isDirectory && _formatSize(e.sizeBytes).isNotEmpty)
-                                                    Text(_formatSize(e.sizeBytes), style: const TextStyle(fontSize: 11.5, color: VelaColors.faint)),
+                                                    Text(_formatSize(e.sizeBytes), style: TextStyle(fontSize: 11.5, color: VelaColors.faint)),
                                                 ],
                                               ),
                                             ),
                                             Icon(
                                               e.isDirectory ? Icons.chevron_right_rounded : Icons.play_arrow_rounded,
                                               size: e.isDirectory ? 22 : 26,
-                                              color: e.isDirectory ? const Color(0xFF5E5B67) : VelaColors.accent,
+                                              color: e.isDirectory ? VelaColors.faint : VelaColors.accent,
                                             ),
                                           ],
                                         ),

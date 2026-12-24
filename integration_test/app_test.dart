@@ -1225,6 +1225,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('Local files (1)'));
     await _pumpUntil(tester, find.text('Local Sample.mp4'), timeout: const Duration(seconds: 10));
+    // Let the page slide-in transition finish before tapping the delete icon
+    // at the right edge of the row.
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.tap(find.byKey(ValueKey('local-delete-${saved!.id}')));
     await _pumpUntil(tester, find.byKey(const Key('confirm-delete-local')), timeout: const Duration(seconds: 10));
     await tester.tap(find.byKey(const Key('confirm-delete-local')));
@@ -1533,5 +1536,71 @@ void main() {
       }
     }
     expect(ready, isTrue);
+  });
+
+  testWidgets('theme: switch Dark / AMOLED / Light in Settings -> applies app-wide & persists', (tester) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    await const FlutterSecureStorage().deleteAll();
+    final accounts = AccountStore(prefs, iterations: 25);
+    await accounts.createAccount(email: 'theme-tester@example.com', name: 'Avery', password: 'password123');
+    await prefs.setBool('vela.onboarded.v1', true);
+
+    app.main();
+    await tester.pump();
+    await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 25));
+    expect(VelaColors.mode, VelaThemeMode.dark);
+
+    // Settings -> Customization -> Theme.
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await _pumpUntil(tester, find.byIcon(Icons.settings_rounded), timeout: const Duration(seconds: 10));
+    await tester.pump(const Duration(milliseconds: 400));
+    final scrollable = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(find.text('Theme'), 220, scrollable: scrollable);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Theme'));
+    await _pumpUntil(tester, find.byKey(const Key('theme-sheet')), timeout: const Duration(seconds: 10));
+    expect(find.text('Dark'), findsOneWidget);
+    expect(find.text('AMOLED'), findsOneWidget);
+    expect(find.text('Light'), findsOneWidget);
+
+    // AMOLED -> true black surfaces, persisted in settings JSON.
+    await tester.tap(find.byKey(const ValueKey('theme-option-amoled')));
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(find.byKey(const Key('theme-sheet')), findsNothing);
+    expect(VelaColors.mode, VelaThemeMode.amoled);
+    final state = tester.element(find.byType(Scaffold).first).read<AppState>();
+    expect(state.settings.theme, 'amoled');
+    var persisted = jsonDecode(prefs.getString('vela.settings.v1')!) as Map<String, dynamic>;
+    expect(persisted['theme'], 'amoled');
+    expect(Theme.of(tester.element(find.byType(Scaffold).first)).scaffoldBackgroundColor, const Color(0xFF000000));
+
+    // Light -> paper palette + light color scheme.
+    await tester.scrollUntilVisible(find.text('Theme'), 220, scrollable: scrollable);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Theme'));
+    await _pumpUntil(tester, find.byKey(const ValueKey('theme-option-light')), timeout: const Duration(seconds: 10));
+    await tester.tap(find.byKey(const ValueKey('theme-option-light')));
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(VelaColors.mode, VelaThemeMode.light);
+    final state2 = tester.element(find.byType(Scaffold).first).read<AppState>();
+    expect(state2.settings.theme, 'light');
+    persisted = jsonDecode(prefs.getString('vela.settings.v1')!) as Map<String, dynamic>;
+    expect(persisted['theme'], 'light');
+    final lightTheme = Theme.of(tester.element(find.byType(Scaffold).first));
+    expect(lightTheme.brightness, Brightness.light);
+    expect(lightTheme.scaffoldBackgroundColor, const Color(0xFFF5F2ED));
+
+    // Back to Dark (the default).
+    await tester.scrollUntilVisible(find.text('Theme'), 220, scrollable: scrollable);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Theme'));
+    await _pumpUntil(tester, find.byKey(const ValueKey('theme-option-dark')), timeout: const Duration(seconds: 10));
+    await tester.tap(find.byKey(const ValueKey('theme-option-dark')));
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(VelaColors.mode, VelaThemeMode.dark);
+    final state3 = tester.element(find.byType(Scaffold).first).read<AppState>();
+    expect(state3.settings.theme, 'dark');
+    expect(Theme.of(tester.element(find.byType(Scaffold).first)).scaffoldBackgroundColor, const Color(0xFF0A0B10));
   });
 }

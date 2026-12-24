@@ -22,7 +22,7 @@ class _AccentColorSheet extends StatelessWidget {
     final state = context.watch<AppState>();
     final current = state.settings.accent;
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: VelaColors.surface,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         border: Border(top: BorderSide(color: VelaColors.border)),
@@ -39,7 +39,7 @@ class _AccentColorSheet extends StatelessWidget {
               child: Container(
                 width: 42,
                 height: 4,
-                decoration: BoxDecoration(color: const Color(0xFF3A3B46), borderRadius: BorderRadius.circular(4)),
+                decoration: BoxDecoration(color: VelaColors.tint(0.2), borderRadius: BorderRadius.circular(4)),
               ),
             ),
             const SizedBox(height: 18),
@@ -48,7 +48,7 @@ class _AccentColorSheet extends StatelessWidget {
               child: Text('Accent color', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700, letterSpacing: -0.4)),
             ),
             const SizedBox(height: 4),
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(horizontal: 2),
               child: Text(
                 'Used for buttons, highlights, focus states and the TV guide now line across the app.',
@@ -86,10 +86,10 @@ class _AccentOption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? VelaColors.accent.withValues(alpha: 0.12) : Colors.white.withValues(alpha: 0.035),
+      color: selected ? VelaColors.accent.withValues(alpha: 0.12) : VelaColors.tint(0.035),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: selected ? VelaColors.accent.withValues(alpha: 0.55) : Colors.white.withValues(alpha: 0.06)),
+        side: BorderSide(color: selected ? VelaColors.accent.withValues(alpha: 0.55) : VelaColors.tint(0.06)),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -128,7 +128,7 @@ class _AccentOption extends StatelessWidget {
               if (selected)
                 Icon(Icons.check_circle_rounded, size: 22, color: preset.primary)
               else
-                const Icon(Icons.circle_outlined, size: 22, color: VelaColors.faint),
+                Icon(Icons.circle_outlined, size: 22, color: VelaColors.faint),
             ],
           ),
         ),

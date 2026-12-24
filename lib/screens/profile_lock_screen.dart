@@ -146,7 +146,7 @@ class _ProfileLockScreenState extends State<ProfileLockScreen> {
                   Text(
                     'Enter the 4-digit PIN to watch as $name.',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 13, height: 1.45, color: VelaColors.muted),
+                    style: TextStyle(fontSize: 13, height: 1.45, color: VelaColors.muted),
                   ),
                   const SizedBox(height: 22),
                   TextField(
@@ -170,11 +170,11 @@ class _ProfileLockScreenState extends State<ProfileLockScreen> {
                       fillColor: VelaColors.surface,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(18),
-                        borderSide: const BorderSide(color: VelaColors.border),
+                        borderSide: BorderSide(color: VelaColors.border),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(18),
-                        borderSide: const BorderSide(color: VelaColors.border),
+                        borderSide: BorderSide(color: VelaColors.border),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(18),
@@ -188,11 +188,11 @@ class _ProfileLockScreenState extends State<ProfileLockScreen> {
                       'Too many attempts. Try again in ${cooldown}s.',
                       key: const Key('lock-cooldown'),
                       textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFFFF6B6B)),
+                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: VelaColors.danger),
                     ),
                   ] else if (_error != null) ...[
                     const SizedBox(height: 8),
-                    Text(_error!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFFFF6B6B))),
+                    Text(_error!, textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: VelaColors.danger)),
                   ],
                   const SizedBox(height: 18),
                   SizedBox(
@@ -238,7 +238,7 @@ class _ProfileLockScreenState extends State<ProfileLockScreen> {
                   TextButton(
                     key: const Key('lock-sign-out'),
                     onPressed: _checking ? null : () => context.read<AppState>().signOut(),
-                    child: const Text('Not you? Sign out', style: TextStyle(fontSize: 12.5, color: VelaColors.muted)),
+                    child: Text('Not you? Sign out', style: TextStyle(fontSize: 12.5, color: VelaColors.muted)),
                   ),
                 ],
               ),
@@ -314,17 +314,17 @@ class _ResetMainPinDialogState extends State<_ResetMainPinDialog> {
 
   InputDecoration _decoration(String hint) => InputDecoration(
         hintText: hint,
-        hintStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: VelaColors.muted),
+        hintStyle: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: VelaColors.muted),
         counterText: '',
         filled: true,
         fillColor: VelaColors.surface2,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: VelaColors.border),
+          borderSide: BorderSide(color: VelaColors.border),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: VelaColors.border),
+          borderSide: BorderSide(color: VelaColors.border),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
@@ -358,7 +358,7 @@ class _ResetMainPinDialogState extends State<_ResetMainPinDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
+            Text(
               'Confirm it’s you with the Vela account password used to sign in on this device, then choose a new 4-digit PIN for Main. Only Main can be recovered here.',
               style: TextStyle(fontSize: 13, height: 1.45, color: VelaColors.muted),
             ),
@@ -381,7 +381,7 @@ class _ResetMainPinDialogState extends State<_ResetMainPinDialog> {
               Text(
                 _error!,
                 key: const Key('reset-pin-error'),
-                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFFFF6B6B)),
+                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: VelaColors.danger),
               ),
             ],
           ],
@@ -481,18 +481,18 @@ class _EmailRecoverMainDialogState extends State<_EmailRecoverMainDialog> {
 
   InputDecoration _decoration(String hint, {IconData? icon}) => InputDecoration(
         hintText: hint,
-        hintStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: VelaColors.muted),
+        hintStyle: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: VelaColors.muted),
         prefixIcon: icon == null ? null : Icon(icon, size: 18, color: VelaColors.faint),
         counterText: '',
         filled: true,
         fillColor: VelaColors.surface2,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: VelaColors.border),
+          borderSide: BorderSide(color: VelaColors.border),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: VelaColors.border),
+          borderSide: BorderSide(color: VelaColors.border),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
@@ -527,7 +527,7 @@ class _EmailRecoverMainDialogState extends State<_EmailRecoverMainDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
+            Text(
               'Forgot both? Confirm the account email stored on this device, then choose a new Vela account password and a new 4-digit PIN for Main. Recovery is device-local — no email is sent in this version.',
               style: TextStyle(fontSize: 13, height: 1.45, color: VelaColors.muted),
             ),
@@ -564,7 +564,7 @@ class _EmailRecoverMainDialogState extends State<_EmailRecoverMainDialog> {
               Text(
                 _error!,
                 key: const Key('recover-error'),
-                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFFFF6B6B)),
+                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: VelaColors.danger),
               ),
             ],
           ],

@@ -260,7 +260,7 @@ class _DetailScreenState extends State<DetailScreen> {
                             const SizedBox(height: 10),
                             Text(
                               meta.name,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 36,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: -1.2,
@@ -284,7 +284,7 @@ class _DetailScreenState extends State<DetailScreen> {
                       if (meta.description != null && meta.description!.isNotEmpty) ...[
                         Text(
                           meta.description!,
-                          style: const TextStyle(fontSize: 13.5, height: 1.55, color: VelaColors.muted),
+                          style: TextStyle(fontSize: 13.5, height: 1.55, color: VelaColors.muted),
                         ),
                         const SizedBox(height: 18),
                       ],
@@ -323,11 +323,11 @@ class _DetailScreenState extends State<DetailScreen> {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
                                 decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.055),
+                                  color: VelaColors.tint(0.055),
                                   borderRadius: BorderRadius.circular(100),
-                                  border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
+                                  border: Border.all(color: VelaColors.tint(0.07)),
                                 ),
-                                child: Text(g, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: VelaColors.textDim)),
+                                child: Text(g, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: VelaColors.textDim)),
                               ),
                           ],
                         ),
@@ -338,7 +338,7 @@ class _DetailScreenState extends State<DetailScreen> {
                           'Cast: ${meta.cast.take(6).join(', ')}',
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 12.5, height: 1.45, color: VelaColors.faint),
+                          style: TextStyle(fontSize: 12.5, height: 1.45, color: VelaColors.faint),
                         ),
                       ],
                     ],
@@ -381,7 +381,7 @@ class _DetailScreenState extends State<DetailScreen> {
       if (multiSeason) {
         widgets.add(Padding(
           padding: const EdgeInsets.fromLTRB(22, 8, 22, 8),
-          child: Text('Season $season', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: VelaColors.textDim)),
+          child: Text('Season $season', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: VelaColors.textDim)),
         ));
       }
       for (final v in bySeason[season]!) {
@@ -420,7 +420,7 @@ class _MetaRow extends StatelessWidget {
       items.add(Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.star_rounded, size: 15, color: VelaColors.gold),
+          Icon(Icons.star_rounded, size: 15, color: VelaColors.gold),
           const SizedBox(width: 2),
           Text(meta.imdbRating!.toStringAsFixed(1), style: _style.copyWith(color: VelaColors.gold, fontWeight: FontWeight.w700)),
         ],
@@ -442,7 +442,7 @@ class _MetaRow extends StatelessWidget {
     );
   }
 
-  static const _style = TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: VelaColors.textDim);
+  static final _style = TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: VelaColors.textDim);
 }
 
 class _Dot extends StatelessWidget {
@@ -450,7 +450,7 @@ class _Dot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(width: 3, height: 3, decoration: const BoxDecoration(color: VelaColors.faint, shape: BoxShape.circle));
+    return Container(width: 3, height: 3, decoration: BoxDecoration(color: VelaColors.faint, shape: BoxShape.circle));
   }
 }
 
@@ -523,7 +523,7 @@ class _EpisodeTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final subtitle = [if (video.released != null && video.released!.isNotEmpty) video.released!, _label()].join(' · ');
     return Material(
-      color: Colors.white.withValues(alpha: 0.035),
+      color: VelaColors.tint(0.035),
       borderRadius: BorderRadius.circular(16),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -576,7 +576,7 @@ class _EpisodeTile extends StatelessWidget {
                       style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, height: 1.25, letterSpacing: -0.1),
                     ),
                     const SizedBox(height: 3),
-                    Text(subtitle, style: const TextStyle(fontSize: 11.5, color: VelaColors.faint)),
+                    Text(subtitle, style: TextStyle(fontSize: 11.5, color: VelaColors.faint)),
                     if (progress != null && progress! > 0) ...[
                       const SizedBox(height: 6),
                       ClipRRect(
@@ -584,7 +584,7 @@ class _EpisodeTile extends StatelessWidget {
                         child: LinearProgressIndicator(
                           value: progress,
                           minHeight: 3,
-                          backgroundColor: Colors.white.withValues(alpha: 0.12),
+                          backgroundColor: VelaColors.tint(0.12),
                           valueColor: AlwaysStoppedAnimation(VelaColors.accent),
                         ),
                       ),
@@ -596,7 +596,7 @@ class _EpisodeTile extends StatelessWidget {
               IconButton(
                 onPressed: onChooseSource,
                 tooltip: 'Choose source for this episode',
-                icon: const Icon(Icons.format_list_bulleted_rounded, size: 19, color: VelaColors.muted),
+                icon: Icon(Icons.format_list_bulleted_rounded, size: 19, color: VelaColors.muted),
               ),
             ],
           ),

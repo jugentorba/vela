@@ -81,7 +81,7 @@ class OnboardingScreen extends StatelessWidget {
                             style: velaH1(context),
                           ),
                           const SizedBox(height: 16),
-                          const Text(
+                          Text(
                             'Nothing is preloaded. Add what you want to watch — your addons, playlists, and files.',
                             style: TextStyle(fontSize: 15.5, height: 1.5, color: VelaColors.muted),
                           ),
@@ -130,13 +130,13 @@ class OnboardingScreen extends StatelessWidget {
                           Center(
                             child: TextButton(
                               onPressed: () => _skip(context),
-                              child: const Text(
+                              child: Text(
                                 'Skip for now',
                                 style: TextStyle(color: VelaColors.muted, fontSize: 13.5, fontWeight: FontWeight.w600),
                               ),
                             ),
                           ),
-                          const Center(
+                          Center(
                             child: Text(
                               'Only add sources you are allowed to access.',
                               textAlign: TextAlign.center,
@@ -173,7 +173,7 @@ class _SourceOption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white.withValues(alpha: 0.045),
+      color: VelaColors.tint(0.045),
       borderRadius: BorderRadius.circular(18),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -182,7 +182,7 @@ class _SourceOption extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
+            border: Border.all(color: VelaColors.tint(0.07)),
           ),
           child: Row(
             children: [
@@ -205,11 +205,11 @@ class _SourceOption extends StatelessWidget {
                       style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, letterSpacing: -0.2),
                     ),
                     const SizedBox(height: 2),
-                    Text(subtitle, style: const TextStyle(fontSize: 12.5, color: VelaColors.faint)),
+                    Text(subtitle, style: TextStyle(fontSize: 12.5, color: VelaColors.faint)),
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right_rounded, color: Color(0xFF5C5964), size: 22),
+              Icon(Icons.chevron_right_rounded, color: VelaColors.faint, size: 22),
             ],
           ),
         ),

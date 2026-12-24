@@ -86,14 +86,14 @@ class GlassIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final button = Material(
       color: onDark ? const Color(0x7313131D) : VelaColors.surface2,
-      shape: CircleBorder(side: BorderSide(color: Colors.white.withValues(alpha: 0.14))),
+      shape: CircleBorder(side: BorderSide(color: onDark ? Colors.white.withValues(alpha: 0.14) : VelaColors.tint(0.14))),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: SizedBox(
           width: size,
           height: size,
-          child: Icon(icon, size: iconSize, color: VelaColors.text),
+          child: Icon(icon, size: iconSize, color: onDark ? Colors.white : VelaColors.text),
         ),
       ),
     );
@@ -194,8 +194,8 @@ class GhostButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: filled ? VelaColors.text : const Color(0x8014141C),
-      shape: StadiumBorder(side: BorderSide(color: Colors.white.withValues(alpha: filled ? 0 : 0.16))),
+      color: filled ? VelaColors.text : (VelaColors.isLight ? VelaColors.surface2 : const Color(0x8014141C)),
+      shape: StadiumBorder(side: BorderSide(color: VelaColors.tint(filled ? 0 : 0.16))),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -207,7 +207,7 @@ class GhostButton extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (icon != null) ...[
-                Icon(icon, size: 19, color: filled ? const Color(0xFF14121A) : VelaColors.text),
+                Icon(icon, size: 19, color: filled ? VelaColors.bg : VelaColors.text),
                 const SizedBox(width: 8),
               ],
               Text(
@@ -215,7 +215,7 @@ class GhostButton extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 14.5,
                   fontWeight: FontWeight.w700,
-                  color: filled ? const Color(0xFF14121A) : VelaColors.text,
+                  color: filled ? VelaColors.bg : VelaColors.text,
                 ),
               ),
             ],
@@ -289,7 +289,7 @@ class SectionHeader extends StatelessWidget {
           Expanded(
             child: Text(
               title,
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, letterSpacing: -0.3, color: VelaColors.text),
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, letterSpacing: -0.3, color: VelaColors.text),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -508,7 +508,7 @@ class PosterCard extends StatelessWidget {
                           ),
                           child: Text(
                             badge!,
-                            style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: VelaColors.text, letterSpacing: 0.3),
+                            style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: VelaColors.text, letterSpacing: 0.3),
                           ),
                         ),
                       ),

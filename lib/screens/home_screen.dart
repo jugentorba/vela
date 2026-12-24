@@ -114,7 +114,7 @@ class HomeScreen extends StatelessWidget {
         context,
         children: [
           const _TopBar(showSearch: false),
-          const Expanded(
+          Expanded(
             child: Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -253,20 +253,20 @@ class HomeScreen extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.03),
+                  color: VelaColors.tint(0.03),
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+                  border: Border.all(color: VelaColors.tint(0.06)),
                 ),
                 child: Column(
                   children: [
-                    const Icon(Icons.visibility_off_outlined, size: 24, color: VelaColors.faint),
+                    Icon(Icons.visibility_off_outlined, size: 24, color: VelaColors.faint),
                     const SizedBox(height: 10),
                     const Text(
                       'All Home sections are hidden',
                       style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
+                    Text(
                       'Turn sections back on or reorder them in Customize home.',
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 12.5, height: 1.4, color: VelaColors.muted),
@@ -336,9 +336,9 @@ class HomeScreen extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               ListTile(
-                leading: const Icon(Icons.bookmark_add_outlined, color: VelaColors.textDim),
+                leading: Icon(Icons.bookmark_add_outlined, color: VelaColors.textDim),
                 title: Text(entry.item.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
-                subtitle: Text('Remove from Continue Watching?', style: const TextStyle(color: VelaColors.muted, fontSize: 12)),
+                subtitle: Text('Remove from Continue Watching?', style: TextStyle(color: VelaColors.muted, fontSize: 12)),
               ),
               ListTile(
                 leading: Icon(Icons.remove_circle_outline_rounded, color: VelaColors.accent2),
@@ -528,7 +528,7 @@ class _HeroSection extends StatelessWidget {
                     color: progress != null ? VelaColors.accent.withValues(alpha: 0.18) : Colors.black.withValues(alpha: 0.32),
                     borderRadius: BorderRadius.circular(100),
                     border: Border.all(
-                      color: progress != null ? VelaColors.accent.withValues(alpha: 0.42) : Colors.white.withValues(alpha: 0.16),
+                      color: progress != null ? VelaColors.accent.withValues(alpha: 0.42) : VelaColors.tint(0.16),
                     ),
                   ),
                   child: Row(
@@ -555,7 +555,7 @@ class _HeroSection extends StatelessWidget {
                   item.name,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 36,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -1.3,
@@ -569,7 +569,7 @@ class _HeroSection extends StatelessWidget {
                   _metaLine(state),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: VelaColors.textDim),
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: VelaColors.textDim),
                 ),
                 if (progress != null) ...[
                   const SizedBox(height: 12),
@@ -578,7 +578,7 @@ class _HeroSection extends StatelessWidget {
                     child: LinearProgressIndicator(
                       value: progress!.clamp(0.0, 1.0),
                       minHeight: 4,
-                      backgroundColor: Colors.white.withValues(alpha: 0.22),
+                      backgroundColor: VelaColors.tint(0.22),
                       valueColor: AlwaysStoppedAnimation(VelaColors.accent),
                     ),
                   ),

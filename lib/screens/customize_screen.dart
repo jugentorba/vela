@@ -86,7 +86,7 @@ class _Header extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 12, 10, 12),
               child: Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -104,7 +104,7 @@ class _Header extends StatelessWidget {
                 ],
               ),
             ),
-            const Divider(height: 1, indent: 14, endIndent: 14, color: VelaColors.divider),
+            Divider(height: 1, indent: 14, endIndent: 14, color: VelaColors.divider),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 13, 16, 15),
               child: Column(
@@ -112,7 +112,7 @@ class _Header extends StatelessWidget {
                 children: [
                   const Text('Poster size', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 3),
-                  const Text(
+                  Text(
                     'How large posters appear in Home rows.',
                     style: TextStyle(fontSize: 12, height: 1.4, color: VelaColors.muted),
                   ),
@@ -138,7 +138,7 @@ class _Header extends StatelessWidget {
         ),
         const SizedBox(height: 22),
         const _SectionLabel('Sections on Home'),
-        const Padding(
+        Padding(
           padding: EdgeInsets.only(bottom: 10),
           child: Text(
             'Hold the handle to drag sections into the order you want. Use the switch to show or hide a section.',
@@ -167,10 +167,10 @@ class _SectionTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
-        color: Colors.white.withValues(alpha: section.visible ? 0.045 : 0.02),
+        color: VelaColors.tint(section.visible ? 0.045 : 0.02),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: Colors.white.withValues(alpha: 0.07)),
+          side: BorderSide(color: VelaColors.tint(0.07)),
         ),
         clipBehavior: Clip.antiAlias,
         child: Padding(
@@ -179,7 +179,7 @@ class _SectionTile extends StatelessWidget {
             children: [
               ReorderableDragStartListener(
                 index: index,
-                child: const Padding(
+                child: Padding(
                   padding: EdgeInsets.all(8),
                   child: Icon(Icons.drag_indicator_rounded, size: 22, color: VelaColors.faint),
                 ),
@@ -198,7 +198,7 @@ class _SectionTile extends StatelessWidget {
                         style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
                       ),
                       const SizedBox(height: 2),
-                      Text(section.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: VelaColors.faint)),
+                      Text(section.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: VelaColors.faint)),
                     ],
                   ),
                 ),
@@ -230,7 +230,7 @@ class _Footer extends StatelessWidget {
             onTap: onReset,
           ),
           const SizedBox(height: 12),
-          const Text(
+          Text(
             'Catalog rows come only from addons you added. Hidden sections can be shown again at any time.',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 11.5, height: 1.45, color: VelaColors.faint),
@@ -251,10 +251,10 @@ class _PillChoice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? VelaColors.accent : Colors.white.withValues(alpha: 0.05),
+      color: selected ? VelaColors.accent : VelaColors.tint(0.05),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(100),
-        side: BorderSide(color: selected ? VelaColors.accent : Colors.white.withValues(alpha: 0.08)),
+        side: BorderSide(color: selected ? VelaColors.accent : VelaColors.tint(0.08)),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -285,10 +285,10 @@ class _Panel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white.withValues(alpha: 0.035),
+      color: VelaColors.tint(0.035),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        side: BorderSide(color: Colors.white.withValues(alpha: 0.07)),
+        side: BorderSide(color: VelaColors.tint(0.07)),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(children: children),
@@ -307,7 +307,7 @@ class _SectionLabel extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 10),
       child: Text(
         label.toUpperCase(),
-        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.6, color: VelaColors.faint),
+        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.6, color: VelaColors.faint),
       ),
     );
   }

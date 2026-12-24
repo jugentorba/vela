@@ -165,6 +165,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     introMarkers = _storage.loadIntroMarkers();
     settings = _storage.loadSettings(profileId: activeProfileId);
     VelaColors.applyAccent(settings.accent);
+    VelaColors.applyTheme(settings.theme);
     playlists = _storage.loadPlaylists();
     _favoriteChannelIds = [..._storage.loadChannelFavorites(profileId: activeProfileId)];
     _playlistChannels.clear();
@@ -216,6 +217,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     introMarkers = {};
     settings = const AppSettings();
     VelaColors.applyAccent('ember');
+    VelaColors.applyTheme('dark');
     playlists = [];
     _playlistChannels.clear();
     playlistErrors.clear();
@@ -322,6 +324,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     _progress = _storage.loadProgress(profileId: activeProfileId);
     settings = _storage.loadSettings(profileId: activeProfileId);
     VelaColors.applyAccent(settings.accent);
+    VelaColors.applyTheme(settings.theme);
     _favoriteChannelIds = [..._storage.loadChannelFavorites(profileId: activeProfileId)];
   }
 
@@ -1643,6 +1646,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     await _storage.saveMediaServers(mediaServers);
     onboarded = true;
     VelaColors.applyAccent(settings.accent);
+    VelaColors.applyTheme(settings.theme);
     _clearLiveCaches();
 
     await _storage.saveLibrary(_library, profileId: activeProfileId);
@@ -2164,6 +2168,16 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     final valid = kAccentPresets.any((a) => a.id == id) ? id : 'ember';
     settings = settings.copyWith(accent: valid);
     VelaColors.applyAccent(valid);
+    await _storage.saveSettings(settings, profileId: activeProfileId);
+    notifyListeners();
+    _markSyncDirty();
+  }
+
+  /// Switches the app appearance between dark, AMOLED (true black) and light.
+  Future<void> setTheme(String id) async {
+    final valid = VelaThemeMode.ids.contains(id) ? id : 'dark';
+    settings = settings.copyWith(theme: valid);
+    VelaColors.applyTheme(valid);
     await _storage.saveSettings(settings, profileId: activeProfileId);
     notifyListeners();
     _markSyncDirty();

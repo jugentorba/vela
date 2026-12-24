@@ -102,7 +102,7 @@ class _JellyfinBrowserScreenState extends State<JellyfinBrowserScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(server.displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700, letterSpacing: -0.4)),
-                        Text('$label · ${server.username}@${server.host}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: VelaColors.faint)),
+                        Text('$label · ${server.username}@${server.host}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: VelaColors.faint)),
                       ],
                     ),
                   ),
@@ -126,9 +126,9 @@ class _JellyfinBrowserScreenState extends State<JellyfinBrowserScreen> {
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(Icons.cloud_off_rounded, size: 34, color: VelaColors.faint),
+                                Icon(Icons.cloud_off_rounded, size: 34, color: VelaColors.faint),
                                 const SizedBox(height: 12),
-                                Text(_error!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, height: 1.45, color: VelaColors.muted)),
+                                Text(_error!, textAlign: TextAlign.center, style: TextStyle(fontSize: 13, height: 1.45, color: VelaColors.muted)),
                                 const SizedBox(height: 14),
                                 GhostButton(label: 'Try again', icon: Icons.refresh_rounded, height: 44, onTap: _load),
                               ],
@@ -156,7 +156,7 @@ class _JellyfinBrowserScreenState extends State<JellyfinBrowserScreen> {
                                   color: VelaColors.surface,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(18),
-                                    side: const BorderSide(color: VelaColors.border),
+                                    side: BorderSide(color: VelaColors.border),
                                   ),
                                   clipBehavior: Clip.antiAlias,
                                   child: InkWell(
@@ -187,7 +187,7 @@ class _JellyfinBrowserScreenState extends State<JellyfinBrowserScreen> {
                                               children: [
                                                 Text(item.displayName, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
                                                 const SizedBox(height: 4),
-                                                Text(item.subtitle, style: const TextStyle(fontSize: 11.5, color: VelaColors.faint)),
+                                                Text(item.subtitle, style: TextStyle(fontSize: 11.5, color: VelaColors.faint)),
                                               ],
                                             ),
                                           ),
@@ -210,7 +210,7 @@ class _JellyfinBrowserScreenState extends State<JellyfinBrowserScreen> {
     return Container(
       color: VelaColors.surface2,
       alignment: Alignment.center,
-      child: const Icon(Icons.movie_outlined, color: VelaColors.faint, size: 26),
+      child: Icon(Icons.movie_outlined, color: VelaColors.faint, size: 26),
     );
   }
 }

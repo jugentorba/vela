@@ -103,7 +103,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
       useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) => Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: VelaColors.surface,
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
           border: Border(top: BorderSide(color: VelaColors.border)),
@@ -117,7 +117,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
               child: Container(
                 width: 42,
                 height: 4,
-                decoration: BoxDecoration(color: const Color(0xFF3A3B46), borderRadius: BorderRadius.circular(4)),
+                decoration: BoxDecoration(color: VelaColors.tint(0.2), borderRadius: BorderRadius.circular(4)),
               ),
             ),
             const SizedBox(height: 18),
@@ -125,22 +125,22 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
             const SizedBox(height: 6),
             Text(
               '${channel.name} · ${_formatRange(programme)}',
-              style: const TextStyle(fontSize: 12.5, color: VelaColors.muted, fontWeight: FontWeight.w500),
+              style: TextStyle(fontSize: 12.5, color: VelaColors.muted, fontWeight: FontWeight.w500),
             ),
             if (programme.category != null) ...[
               const SizedBox(height: 10),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.06),
+                  color: VelaColors.tint(0.06),
                   borderRadius: BorderRadius.circular(100),
                 ),
-                child: Text(programme.category!, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: VelaColors.textDim)),
+                child: Text(programme.category!, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: VelaColors.textDim)),
               ),
             ],
             if (programme.description != null) ...[
               const SizedBox(height: 14),
-              Text(programme.description!, style: const TextStyle(fontSize: 13.5, height: 1.55, color: VelaColors.muted)),
+              Text(programme.description!, style: TextStyle(fontSize: 13.5, height: 1.55, color: VelaColors.muted)),
             ],
             const SizedBox(height: 20),
             PrimaryButton(
@@ -199,7 +199,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                                     ? '${all.length} channels · no active sources'
                                     : '${all.length} channels · ${sourceParts.join(' · ')}')
                                 : 'Your own M3U or Xtream channels',
-                            style: const TextStyle(fontSize: 12, color: VelaColors.muted, fontWeight: FontWeight.w500),
+                            style: TextStyle(fontSize: 12, color: VelaColors.muted, fontWeight: FontWeight.w500),
                           ),
                         ],
                       ),
@@ -227,7 +227,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                       color: VelaColors.surface2,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
-                        side: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
+                        side: BorderSide(color: VelaColors.tint(0.08)),
                       ),
                       onSelected: (value) {
                         if (value == 'm3u') _addPlaylist();
@@ -248,7 +248,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                           value: 'xtream',
                           child: Row(
                             children: [
-                              Icon(Icons.cast_connected_rounded, size: 20, color: Color(0xFF9CC4FF)),
+                              Icon(Icons.cast_connected_rounded, size: 20, color: VelaColors.info),
                               SizedBox(width: 10),
                               Text('Add Xtream account', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                             ],
@@ -261,9 +261,9 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           color: VelaColors.surface2,
-                          border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+                          border: Border.all(color: VelaColors.tint(0.14)),
                         ),
-                        child: const Icon(Icons.add_rounded, size: 22, color: VelaColors.text),
+                        child: Icon(Icons.add_rounded, size: 22, color: VelaColors.text),
                       ),
                     ),
                   ],
@@ -277,14 +277,14 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                     controller: _search,
                     autofocus: true,
                     onChanged: (_) => setState(() {}),
-                    style: const TextStyle(fontSize: 14, color: VelaColors.text),
+                    style: TextStyle(fontSize: 14, color: VelaColors.text),
                     decoration: InputDecoration(
                       hintText: 'Search channels or groups…',
-                      prefixIcon: const Icon(Icons.search_rounded, size: 20, color: VelaColors.faint),
+                      prefixIcon: Icon(Icons.search_rounded, size: 20, color: VelaColors.faint),
                       suffixIcon: _search.text.isEmpty
                           ? null
                           : IconButton(
-                              icon: const Icon(Icons.close_rounded, size: 18, color: VelaColors.muted),
+                              icon: Icon(Icons.close_rounded, size: 18, color: VelaColors.muted),
                               onPressed: () => setState(_search.clear),
                               tooltip: 'Clear',
                             ),
@@ -338,7 +338,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
       );
     }
     if ((state.playlistsLoading || state.xtreamLoading) && all.isEmpty) {
-      return const Center(
+      return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -515,10 +515,10 @@ class _ChannelTile extends StatelessWidget {
       }
     }
     return Material(
-      color: Colors.white.withValues(alpha: 0.035),
+      color: VelaColors.tint(0.035),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: Colors.white.withValues(alpha: 0.06)),
+        side: BorderSide(color: VelaColors.tint(0.06)),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -560,7 +560,7 @@ class _ChannelTile extends StatelessWidget {
                       children: [
                         Text(
                           '#$number',
-                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: VelaColors.faint),
+                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: VelaColors.faint),
                         ),
                         const SizedBox(width: 6),
                         Expanded(
@@ -578,7 +578,7 @@ class _ChannelTile extends StatelessWidget {
                       '${channel.group} · ${channel.playlistName ?? 'Live TV'}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 11.5, color: VelaColors.faint),
+                      style: TextStyle(fontSize: 11.5, color: VelaColors.faint),
                     ),
                     if (now != null) ...[
                       const SizedBox(height: 5),
@@ -599,7 +599,7 @@ class _ChannelTile extends StatelessWidget {
                               'Next · ${next?.title ?? 'No more listings'}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 11, color: VelaColors.muted),
+                              style: TextStyle(fontSize: 11, color: VelaColors.muted),
                             ),
                             if (progress != null) ...[
                               const SizedBox(height: 4),
@@ -608,7 +608,7 @@ class _ChannelTile extends StatelessWidget {
                                 child: LinearProgressIndicator(
                                   value: progress,
                                   minHeight: 2.5,
-                                  backgroundColor: Colors.white.withValues(alpha: 0.08),
+                                  backgroundColor: VelaColors.tint(0.08),
                                   valueColor: AlwaysStoppedAnimation(VelaColors.accent),
                                 ),
                               ),
@@ -702,7 +702,7 @@ class _GuideView extends StatelessWidget {
 
     if (rows.every((r) => r.programmes.isEmpty)) {
       if (epgLoading) {
-        return const Center(
+        return Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -744,7 +744,7 @@ class _GuideView extends StatelessWidget {
                     height: _headerHeight,
                     alignment: Alignment.centerLeft,
                     padding: const EdgeInsets.only(left: 16),
-                    child: const Text(
+                    child: Text(
                       'Guide',
                       style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.6, color: VelaColors.faint),
                     ),
@@ -773,7 +773,7 @@ class _GuideView extends StatelessWidget {
                                     top: 9,
                                     child: Text(
                                       _clock(windowStart.add(Duration(hours: h))),
-                                      style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: VelaColors.faint),
+                                      style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: VelaColors.faint),
                                     ),
                                   ),
                               ],
@@ -831,7 +831,7 @@ class _GuideChannelCell extends StatelessWidget {
           onTap: onTap,
           child: Container(
             decoration: BoxDecoration(
-              border: Border(bottom: BorderSide(color: Colors.white.withValues(alpha: 0.05))),
+              border: Border(bottom: BorderSide(color: VelaColors.tint(0.05))),
             ),
             padding: const EdgeInsets.only(left: 10, right: 6),
             child: Row(
@@ -918,12 +918,12 @@ class _GuideProgrammeRow extends StatelessWidget {
           Positioned.fill(
             child: Container(
               decoration: BoxDecoration(
-                border: Border(bottom: BorderSide(color: Colors.white.withValues(alpha: 0.05))),
+                border: Border(bottom: BorderSide(color: VelaColors.tint(0.05))),
               ),
             ),
           ),
           if (visible.isEmpty)
-            const Positioned(
+            Positioned(
               left: 12,
               top: 24,
               child: Text('No listings', style: TextStyle(fontSize: 11.5, color: VelaColors.faint)),
@@ -974,7 +974,7 @@ class _GuideProgrammeRow extends StatelessWidget {
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                       height: 1.18,
-                      color: isNow ? const Color(0xFFFFE2D5) : Colors.white,
+                      color: isNow ? VelaColors.accentText : VelaColors.text,
                     ),
                   ),
                   const Spacer(),
@@ -983,7 +983,7 @@ class _GuideProgrammeRow extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.clip,
                     softWrap: false,
-                    style: const TextStyle(fontSize: 9, color: VelaColors.muted, fontWeight: FontWeight.w500),
+                    style: TextStyle(fontSize: 9, color: VelaColors.muted, fontWeight: FontWeight.w500),
                   ),
                 ],
               ),
@@ -1005,8 +1005,8 @@ class _GroupChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? VelaColors.accent : Colors.white.withValues(alpha: 0.05),
-      shape: StadiumBorder(side: BorderSide(color: selected ? VelaColors.accent : Colors.white.withValues(alpha: 0.08))),
+      color: selected ? VelaColors.accent : VelaColors.tint(0.05),
+      shape: StadiumBorder(side: BorderSide(color: selected ? VelaColors.accent : VelaColors.tint(0.08))),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,

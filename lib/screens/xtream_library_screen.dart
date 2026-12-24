@@ -192,7 +192,7 @@ class _XtreamLibraryScreenState extends State<XtreamLibraryScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(account.displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700, letterSpacing: -0.4)),
-                        Text('Xtream movies & series · ${account.username}@${account.host}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: VelaColors.faint)),
+                        Text('Xtream movies & series · ${account.username}@${account.host}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: VelaColors.faint)),
                       ],
                     ),
                   ),
@@ -266,9 +266,9 @@ class _XtreamLibraryScreenState extends State<XtreamLibraryScreen> {
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(Icons.cloud_off_rounded, size: 34, color: VelaColors.faint),
+                                Icon(Icons.cloud_off_rounded, size: 34, color: VelaColors.faint),
                                 const SizedBox(height: 12),
-                                Text(_error!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, height: 1.45, color: VelaColors.muted)),
+                                Text(_error!, textAlign: TextAlign.center, style: TextStyle(fontSize: 13, height: 1.45, color: VelaColors.muted)),
                                 const SizedBox(height: 14),
                                 GhostButton(label: 'Try again', icon: Icons.refresh_rounded, height: 44, onTap: () => _loadCurrent(force: true)),
                               ],
@@ -282,7 +282,7 @@ class _XtreamLibraryScreenState extends State<XtreamLibraryScreen> {
                                 child: Text(
                                   _mode == 'movies' ? 'No movies in this category yet.' : 'No series in this category yet.',
                                   textAlign: TextAlign.center,
-                                  style: const TextStyle(fontSize: 13, color: VelaColors.muted),
+                                  style: TextStyle(fontSize: 13, color: VelaColors.muted),
                                 ),
                               ),
                             )
@@ -332,7 +332,7 @@ class _ModeButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? VelaColors.accent.withValues(alpha: 0.16) : Colors.white.withValues(alpha: 0.04),
+      color: selected ? VelaColors.accent.withValues(alpha: 0.16) : VelaColors.tint(0.04),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
         side: BorderSide(color: selected ? VelaColors.accent.withValues(alpha: 0.6) : VelaColors.border),
@@ -368,8 +368,8 @@ class _CategoryChip extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(right: 8),
       child: Material(
-        color: selected ? VelaColors.accent : Colors.white.withValues(alpha: 0.05),
-        shape: StadiumBorder(side: BorderSide(color: selected ? VelaColors.accent : Colors.white.withValues(alpha: 0.1))),
+        color: selected ? VelaColors.accent : VelaColors.tint(0.05),
+        shape: StadiumBorder(side: BorderSide(color: selected ? VelaColors.accent : VelaColors.tint(0.1))),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
@@ -402,7 +402,7 @@ class _LibraryTile extends StatelessWidget {
       color: VelaColors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(color: VelaColors.border),
+        side: BorderSide(color: VelaColors.border),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -428,7 +428,7 @@ class _LibraryTile extends StatelessWidget {
                   children: [
                     Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
                     const SizedBox(height: 4),
-                    Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, height: 1.35, color: VelaColors.faint)),
+                    Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, height: 1.35, color: VelaColors.faint)),
                   ],
                 ),
               ),
@@ -444,7 +444,7 @@ class _LibraryTile extends StatelessWidget {
     return Container(
       color: VelaColors.surface2,
       alignment: Alignment.center,
-      child: const Icon(Icons.movie_outlined, color: VelaColors.faint, size: 24),
+      child: Icon(Icons.movie_outlined, color: VelaColors.faint, size: 24),
     );
   }
 }
@@ -500,7 +500,7 @@ class _EpisodesSheetState extends State<_EpisodesSheet> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: VelaColors.surface,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         border: Border(top: BorderSide(color: VelaColors.border)),
@@ -513,7 +513,7 @@ class _EpisodesSheetState extends State<_EpisodesSheet> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(width: 42, height: 4, decoration: BoxDecoration(color: const Color(0xFF3A3B46), borderRadius: BorderRadius.circular(4))),
+              Container(width: 42, height: 4, decoration: BoxDecoration(color: VelaColors.tint(0.2), borderRadius: BorderRadius.circular(4))),
               Padding(
                 padding: const EdgeInsets.fromLTRB(22, 14, 22, 8),
                 child: Row(
@@ -524,12 +524,12 @@ class _EpisodesSheetState extends State<_EpisodesSheet> {
                         children: [
                           Text(widget.series.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: velaH2(context)),
                           const SizedBox(height: 2),
-                          const Text('Episodes · tap one to play', style: TextStyle(fontSize: 12, color: VelaColors.muted)),
+                          Text('Episodes · tap one to play', style: TextStyle(fontSize: 12, color: VelaColors.muted)),
                         ],
                       ),
                     ),
                     if (!_loading && _error == null)
-                      Text('${_episodes.length} episode${_episodes.length == 1 ? '' : 's'}', style: const TextStyle(fontSize: 11.5, color: VelaColors.faint)),
+                      Text('${_episodes.length} episode${_episodes.length == 1 ? '' : 's'}', style: TextStyle(fontSize: 11.5, color: VelaColors.faint)),
                   ],
                 ),
               ),
@@ -545,14 +545,14 @@ class _EpisodesSheetState extends State<_EpisodesSheet> {
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Text(_error!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: VelaColors.muted, height: 1.4)),
+                                Text(_error!, textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: VelaColors.muted, height: 1.4)),
                                 const SizedBox(height: 12),
                                 GhostButton(label: 'Try again', icon: Icons.refresh_rounded, height: 42, onTap: _load),
                               ],
                             ),
                           )
                         : _episodes.isEmpty
-                            ? const Padding(
+                            ? Padding(
                                 padding: EdgeInsets.all(24),
                                 child: Text('No episodes were listed for this series.', style: TextStyle(fontSize: 13, color: VelaColors.muted)),
                               )
@@ -564,7 +564,7 @@ class _EpisodesSheetState extends State<_EpisodesSheet> {
                                 itemBuilder: (context, index) {
                                   final ep = _episodes[index];
                                   return Material(
-                                    color: Colors.white.withValues(alpha: 0.04),
+                                    color: VelaColors.tint(0.04),
                                     borderRadius: BorderRadius.circular(14),
                                     clipBehavior: Clip.antiAlias,
                                     child: InkWell(
@@ -582,11 +582,11 @@ class _EpisodesSheetState extends State<_EpisodesSheet> {
                                                 children: [
                                                   Text('${ep.code} · ${ep.title}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                                                   if (ep.rating.isNotEmpty)
-                                                    Text('★ ${ep.rating}', style: const TextStyle(fontSize: 11.5, color: VelaColors.faint)),
+                                                    Text('★ ${ep.rating}', style: TextStyle(fontSize: 11.5, color: VelaColors.faint)),
                                                 ],
                                               ),
                                             ),
-                                            const Icon(Icons.chevron_right_rounded, size: 20, color: Color(0xFF5E5B67)),
+                                            Icon(Icons.chevron_right_rounded, size: 20, color: VelaColors.faint),
                                           ],
                                         ),
                                       ),

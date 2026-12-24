@@ -115,14 +115,14 @@ class _SearchScreenState extends State<SearchScreen> {
                         }
                       },
                       textInputAction: TextInputAction.search,
-                      style: const TextStyle(fontSize: 14.5, color: VelaColors.text),
+                      style: TextStyle(fontSize: 14.5, color: VelaColors.text),
                       decoration: InputDecoration(
                         hintText: 'Search movies, series…',
-                        prefixIcon: const Icon(Icons.search_rounded, size: 20, color: VelaColors.faint),
+                        prefixIcon: Icon(Icons.search_rounded, size: 20, color: VelaColors.faint),
                         suffixIcon: _query.isEmpty
                             ? null
                             : IconButton(
-                                icon: const Icon(Icons.close_rounded, size: 18, color: VelaColors.muted),
+                                icon: Icon(Icons.close_rounded, size: 18, color: VelaColors.muted),
                                 onPressed: _clear,
                                 tooltip: 'Clear',
                               ),
@@ -156,7 +156,7 @@ class _SearchScreenState extends State<SearchScreen> {
     }
     final results = _results;
     if (results == null) {
-      return const Center(
+      return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

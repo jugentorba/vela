@@ -36,9 +36,18 @@ class VelaApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Watch AppState so accent-color changes rebuild the Material theme.
+    // Watch AppState so accent-color and theme changes rebuild the Material theme.
     context.watch<AppState>();
     final theme = buildVelaTheme();
+    final overlay = SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: VelaColors.isLight ? Brightness.dark : Brightness.light,
+      statusBarBrightness: VelaColors.isLight ? Brightness.light : Brightness.dark,
+      systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarIconBrightness: VelaColors.isLight ? Brightness.dark : Brightness.light,
+      systemNavigationBarContrastEnforced: VelaColors.isLight,
+    );
+    SystemChrome.setSystemUIOverlayStyle(overlay);
     return MaterialApp(
       title: 'Vela',
       debugShowCheckedModeBanner: false,

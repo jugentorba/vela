@@ -81,7 +81,7 @@ class _AddSourceSheetState extends State<_AddSourceSheet> {
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: VelaColors.surface,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         border: Border(top: BorderSide(color: VelaColors.border)),
@@ -96,21 +96,21 @@ class _AddSourceSheetState extends State<_AddSourceSheet> {
               child: Container(
                 width: 42,
                 height: 4,
-                decoration: BoxDecoration(color: const Color(0xFF3A3B46), borderRadius: BorderRadius.circular(4)),
+                decoration: BoxDecoration(color: VelaColors.tint(0.2), borderRadius: BorderRadius.circular(4)),
               ),
             ),
-            const SizedBox(height: 18),
+            SizedBox(height: 18),
             Row(
               children: [
-                const AddonLetterBadge(name: 'A', size: 40),
-                const SizedBox(width: 12),
+                AddonLetterBadge(name: 'A', size: 40),
+                SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('Add a source', style: velaH2(context)),
-                      const SizedBox(height: 2),
-                      const Text('Paste a Stremio-compatible addon manifest link.', style: velaMutedStyle),
+                      SizedBox(height: 2),
+                      Text('Paste a Stremio-compatible addon manifest link.', style: velaMutedStyle),
                     ],
                   ),
                 ),
@@ -127,8 +127,8 @@ class _AddSourceSheetState extends State<_AddSourceSheet> {
               autocorrect: false,
               enableSuggestions: false,
               onSubmitted: (_) => _submit(),
-              style: const TextStyle(fontSize: 14, color: VelaColors.text),
-              decoration: const InputDecoration(
+              style: TextStyle(fontSize: 14, color: VelaColors.text),
+              decoration: InputDecoration(
                 hintText: 'https://example.com/manifest.json',
                 prefixIcon: Icon(Icons.link_rounded, size: 20, color: VelaColors.faint),
               ),
@@ -157,7 +157,7 @@ class _AddSourceSheetState extends State<_AddSourceSheet> {
                     child: _accepted ? const Icon(Icons.check_rounded, size: 16, color: Color(0xFF1B0A04)) : null,
                   ),
                   const SizedBox(width: 11),
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'I own, or am authorized to access, the sources I add with this addon.',
                       style: TextStyle(fontSize: 12.5, height: 1.45, color: VelaColors.muted),
@@ -176,7 +176,7 @@ class _AddSourceSheetState extends State<_AddSourceSheet> {
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: const Color(0x33FF5A5A)),
                 ),
-                child: Text(_error!, style: const TextStyle(fontSize: 12.5, color: Color(0xFFFF9B9B), height: 1.35)),
+                child: Text(_error!, style: TextStyle(fontSize: 12.5, color: VelaColors.dangerText, height: 1.35)),
               ),
             ],
             const SizedBox(height: 20),
@@ -188,7 +188,7 @@ class _AddSourceSheetState extends State<_AddSourceSheet> {
               height: 54,
             ),
             const SizedBox(height: 12),
-            const Center(
+            Center(
               child: Text(
                 'Vela ships with no addons or content. Only add what you are allowed to use.',
                 textAlign: TextAlign.center,
