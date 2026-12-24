@@ -484,7 +484,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 
   void _saveProgress() {
-    if (widget.isLive || _item.type == 'local' || _item.type == 'webdav' || _item.type == 'server') return;
+    if (widget.isLive || _item.type == 'local' || _item.type == 'webdav' || _item.type == 'server' || _item.type == 'xtream') return;
     final controller = _controller;
     if (controller == null) return;
     final duration = controller.value.duration.inMilliseconds;

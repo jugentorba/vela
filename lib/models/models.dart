@@ -828,6 +828,71 @@ class MediaServerConfig {
       );
 }
 
+class XtreamCategory {
+  final String id;
+  final String name;
+  const XtreamCategory({required this.id, required this.name});
+}
+
+/// One Xtream VOD (movie) entry.
+class XtreamVodItem {
+  final String streamId;
+  final String name;
+  final String? icon;
+  final String categoryId;
+  final String rating;
+  final String containerExtension;
+
+  const XtreamVodItem({
+    required this.streamId,
+    required this.name,
+    this.icon,
+    this.categoryId = '',
+    this.rating = '',
+    this.containerExtension = 'mp4',
+  });
+}
+
+/// One Xtream series entry (episodes are fetched separately).
+class XtreamSeriesItem {
+  final String seriesId;
+  final String name;
+  final String? cover;
+  final String categoryId;
+  final String rating;
+  final String plot;
+
+  const XtreamSeriesItem({
+    required this.seriesId,
+    required this.name,
+    this.cover,
+    this.categoryId = '',
+    this.rating = '',
+    this.plot = '',
+  });
+}
+
+/// One Xtream series episode.
+class XtreamEpisode {
+  final String id;
+  final int season;
+  final int episodeNum;
+  final String title;
+  final String containerExtension;
+  final String rating;
+
+  const XtreamEpisode({
+    required this.id,
+    required this.season,
+    required this.episodeNum,
+    required this.title,
+    this.containerExtension = 'mp4',
+    this.rating = '',
+  });
+
+  String get code => 'S${season.toString().padLeft(2, '0')}E${episodeNum.toString().padLeft(2, '0')}';
+}
+
 class IptvChannel {
   final String id;
   final String name;

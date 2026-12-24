@@ -1297,6 +1297,33 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     await refreshXtream();
   }
 
+  // ------------------------------------------------------------ xtream library
+
+  Future<List<XtreamCategory>> xtreamVodCategories(XtreamAccount account) async {
+    if (!account.enabled) throw const XtreamException('This Xtream account is disabled.');
+    return _xtreamClient.fetchVodCategories(account);
+  }
+
+  Future<List<XtreamVodItem>> xtreamVodItems(XtreamAccount account) async {
+    if (!account.enabled) throw const XtreamException('This Xtream account is disabled.');
+    return _xtreamClient.fetchVodStreams(account);
+  }
+
+  Future<List<XtreamCategory>> xtreamSeriesCategories(XtreamAccount account) async {
+    if (!account.enabled) throw const XtreamException('This Xtream account is disabled.');
+    return _xtreamClient.fetchSeriesCategories(account);
+  }
+
+  Future<List<XtreamSeriesItem>> xtreamSeriesItems(XtreamAccount account) async {
+    if (!account.enabled) throw const XtreamException('This Xtream account is disabled.');
+    return _xtreamClient.fetchSeries(account);
+  }
+
+  Future<List<XtreamEpisode>> xtreamSeriesEpisodes(XtreamAccount account, String seriesId) async {
+    if (!account.enabled) throw const XtreamException('This Xtream account is disabled.');
+    return _xtreamClient.fetchSeriesEpisodes(account, seriesId);
+  }
+
   Future<void> refreshLiveSources() async {
     await Future.wait([refreshPlaylists(), refreshXtream()]);
   }

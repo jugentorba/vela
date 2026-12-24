@@ -349,7 +349,55 @@ function handleXtreamApi(req, res, url, base) {
       })),
     );
   }
+  if (action === 'get_vod_categories') {
+    return sendJson(res, [
+      { category_id: '1', category_name: 'Films', parent_id: 0 },
+      { category_id: '2', category_name: 'Sci-Fi', parent_id: 0 },
+    ]);
+  }
+  if (action === 'get_vod_streams') {
+    return sendJson(res, [
+      { num: 1, name: 'The Quiet Orbit', stream_type: 'movie', stream_id: 201, stream_icon: `${base}/posters/orbit.jpg`, rating: '8.1', added: '1700000000', category_id: '1', container_extension: 'mp4' },
+      { num: 2, name: 'Ember Coast', stream_type: 'movie', stream_id: 202, stream_icon: `${base}/posters/ember.jpg`, rating: '7.2', added: '1700000000', category_id: '2', container_extension: 'mp4' },
+    ]);
+  }
+  if (action === 'get_series_categories') {
+    return sendJson(res, [{ category_id: '10', category_name: 'Shows', parent_id: 0 }]);
+  }
+  if (action === 'get_series') {
+    return sendJson(res, [
+      { series_id: 301, name: 'Vela Test Show', cover: `${base}/posters/show.jpg`, category_id: '10', rating: '8.0', plot: 'A test series for Vela.' },
+    ]);
+  }
+  if (action === 'get_series_info') {
+    if (q.get('series_id') !== '301') return sendJson(res, { episodes: {} });
+    return sendJson(res, {
+      seasons: [{ season_number: 1 }],
+      info: { name: 'Vela Test Show', cover: `${base}/posters/show.jpg`, plot: 'A test series for Vela.' },
+      episodes: {
+        '1': [
+          { id: '401', episode_num: 1, title: 'Pilot', container_extension: 'mp4', season: 1, rating: '8.0' },
+          { id: '402', episode_num: 2, title: 'Second Signal', container_extension: 'mp4', season: 1, rating: '7.8' },
+        ],
+      },
+    });
+  }
   return sendJson(res, []);
+}
+
+function handleXtreamVodStream(req, res, pathname) {
+  const m = pathname.match(/^\/(movie|series)\/([^/]+)\/([^/]+)\/([^/]+)\.([a-z0-9]+)$/i);
+  if (!m) return sendJson(res, { error: 'Not found' }, 404);
+  let user; let pass; let kind; let id;
+  try {
+    kind = m[1]; user = decodeURIComponent(m[2]); pass = decodeURIComponent(m[3]); id = decodeURIComponent(m[4]);
+  } catch {
+    return sendJson(res, { error: 'Bad request' }, 400);
+  }
+  if (user !== XTREAM_USER || pass !== XTREAM_PASS) return sendJson(res, { error: 'Forbidden' }, 403);
+  if (kind === 'movie' && (id === '201' || id === '202')) return serveMedia(req, res, path.join(MEDIA_DIR, 'vela-orbit-720.mp4'));
+  if (kind === 'series' && (id === '401' || id === '402')) return serveMedia(req, res, path.join(MEDIA_DIR, 'vela-short.mp4'));
+  return sendJson(res, { error: 'Not found' }, 404);
 }
 
 function handleXtreamLive(res, pathname, base) {
@@ -693,6 +741,7 @@ const server = http.createServer((req, res) => {
     return res.end(body);
   }
   if (pathname.startsWith('/live/')) return handleXtreamLive(res, pathname, base);
+  if (pathname.startsWith('/movie/') || pathname.startsWith('/series/')) return handleXtreamVodStream(req, res, pathname);
 
   if (pathname === '/manifest.json') return sendJson(res, manifest(base));
   if (pathname === '/epg.xml') {

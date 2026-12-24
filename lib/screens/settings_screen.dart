@@ -18,6 +18,7 @@ import 'jellyfin_browser_screen.dart';
 import 'local_media_screen.dart';
 import 'profiles_screen.dart';
 import 'webdav_browser_screen.dart';
+import 'xtream_library_screen.dart';
 import 'legal_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -576,6 +577,7 @@ class SettingsScreen extends StatelessWidget {
                   error: state.xtreamErrors[account.key],
                   loading: state.xtreamLoading,
                   onToggle: (v) => state.setXtreamEnabled(account.key, v),
+                  onOpen: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => XtreamLibraryScreen(account: account))),
                   onEdit: () => _editXtream(context, account),
                   onRemove: () => _confirmRemoveXtream(context, state, account),
                 ),
@@ -717,7 +719,7 @@ class SettingsScreen extends StatelessWidget {
                           children: [
                             const Text('Vela', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                             const SizedBox(height: 2),
-                            const Text('Version 1.21.0 (M22)', style: TextStyle(fontSize: 12, color: VelaColors.muted)),
+                            const Text('Version 1.22.0 (M23)', style: TextStyle(fontSize: 12, color: VelaColors.muted)),
                             const SizedBox(height: 8),
                             Text(
                               'A neutral media hub for your own sources. Nothing is preloaded and no content is hosted or provided.',
@@ -735,7 +737,7 @@ class SettingsScreen extends StatelessWidget {
                   onTap: () => showLicensePage(
                     context: context,
                     applicationName: 'Vela',
-                    applicationVersion: '1.21.0',
+                    applicationVersion: '1.22.0',
                     applicationLegalese: 'Vela is a neutral media player. It ships with no content or addons.',
                   ),
                 ),
@@ -876,6 +878,7 @@ class _XtreamTile extends StatelessWidget {
     required this.error,
     required this.loading,
     required this.onToggle,
+    required this.onOpen,
     required this.onEdit,
     required this.onRemove,
   });
@@ -885,6 +888,7 @@ class _XtreamTile extends StatelessWidget {
   final String? error;
   final bool loading;
   final ValueChanged<bool> onToggle;
+  final VoidCallback onOpen;
   final VoidCallback onEdit;
   final VoidCallback onRemove;
 
@@ -901,14 +905,18 @@ class _XtreamTile extends StatelessWidget {
     } else {
       subtitle = '$channelCount channels · $hostInfo';
     }
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 12, 6, 12),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.035),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
-      ),
-      child: Row(
+    return GestureDetector(
+      key: ValueKey('xtream-tile-${account.key}'),
+      behavior: HitTestBehavior.opaque,
+      onTap: onOpen,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(12, 12, 6, 12),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.035),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
+        ),
+        child: Row(
         children: [
           Opacity(
             opacity: account.enabled ? 1 : 0.45,
@@ -969,6 +977,7 @@ class _XtreamTile extends StatelessWidget {
           ),
         ],
       ),
+    ),
     );
   }
 }

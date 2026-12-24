@@ -1410,4 +1410,65 @@ void main() {
     expect(state.mediaServers, isEmpty);
     expect(await const FlutterSecureStorage().read(key: 'vela.media_servers.v1'), '[]');
   });
+
+  testWidgets('Xtream VOD & series: movies, categories, episodes, playback', (tester) async {
+    const addonBase = String.fromEnvironment('VELA_TEST_ADDON', defaultValue: 'http://127.0.0.1:8899');
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    await const FlutterSecureStorage().deleteAll();
+    final accounts = AccountStore(prefs, iterations: 25);
+    await accounts.createAccount(email: 'xtream-vod@example.com', name: 'Avery', password: 'password123');
+    await prefs.setBool('vela.onboarded.v1', true);
+
+    app.main();
+    await tester.pump();
+    await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 25));
+    final state = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
+    final account = await state.addXtreamAccount(server: addonBase, username: 'demo', password: 'secret', name: 'Home IPTV');
+    await tester.pump(const Duration(milliseconds: 500));
+
+    // Settings → tap the Xtream tile → opens the movies & series library.
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await tester.pump(const Duration(milliseconds: 500));
+    final tileKey = ValueKey('xtream-tile-${account.key}');
+    await tester.scrollUntilVisible(find.byKey(tileKey), 200, scrollable: find.byType(Scrollable).first);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byKey(tileKey).first);
+    await _pumpUntil(tester, find.text('The Quiet Orbit'), timeout: const Duration(seconds: 20));
+    expect(find.text('Ember Coast'), findsOneWidget);
+    expect(find.text('Films'), findsOneWidget);
+    expect(find.text('Sci-Fi'), findsOneWidget);
+
+    // Category filter narrows the list.
+    await tester.tap(find.byKey(const ValueKey('xtream-category-2')));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Ember Coast'), findsOneWidget);
+    expect(find.text('The Quiet Orbit'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('xtream-category-all')));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('The Quiet Orbit'), findsOneWidget);
+
+    // Play a movie directly from the VOD list.
+    await tester.tap(find.byKey(const ValueKey('xtream-vod-201')));
+    await _pumpUntil(tester, find.byType(VideoPlayer), timeout: const Duration(seconds: 30));
+    final moviePlayer = tester.widget<VideoPlayer>(find.byType(VideoPlayer));
+    expect(moviePlayer.controller.value.isInitialized, isTrue);
+    expect(prefs.getString('vela.progress.v1'), isNull);
+    await tester.tap(find.byKey(const Key('player-back')));
+    await _pumpUntil(tester, find.text('The Quiet Orbit'), timeout: const Duration(seconds: 10));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    // Series → episodes sheet → play an episode.
+    await tester.tap(find.byKey(const Key('xtream-mode-series')));
+    await _pumpUntil(tester, find.text('Vela Test Show'), timeout: const Duration(seconds: 20));
+    await tester.tap(find.byKey(const ValueKey('xtream-series-301')));
+    await _pumpUntil(tester, find.byKey(const ValueKey('xtream-episode-401')), timeout: const Duration(seconds: 15));
+    expect(find.text('S01E01 · Pilot'), findsOneWidget);
+    expect(find.text('S01E02 · Second Signal'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('xtream-episode-402')));
+    await _pumpUntil(tester, find.byType(VideoPlayer), timeout: const Duration(seconds: 30));
+    final epPlayer = tester.widget<VideoPlayer>(find.byType(VideoPlayer));
+    expect(epPlayer.controller.value.isInitialized, isTrue);
+    expect(prefs.getString('vela.progress.v1'), isNull);
+  });
 }
