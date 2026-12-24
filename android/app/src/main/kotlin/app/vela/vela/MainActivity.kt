@@ -5,7 +5,7 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.os.Build
 import android.util.Rational
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
@@ -18,7 +18,7 @@ import io.flutter.plugin.common.MethodChannel
  * directly with `enter`. PiP mode changes are reported back as `pipChanged` so
  * the Flutter controls hide themselves inside the small window.
  */
-class MainActivity : FlutterActivity() {
+class MainActivity : FlutterFragmentActivity() {
     private var channel: MethodChannel? = null
     private var playbackActive = false
     private var autoPipEnabled = true

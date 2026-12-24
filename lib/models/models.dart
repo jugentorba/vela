@@ -573,6 +573,10 @@ class AppSettings {
   /// background (only matters for PIN-locked profiles).
   final bool relockOnBackground;
 
+  /// Allow fingerprint / Face ID unlock on this profile's PIN gate when the
+  /// device has an enrolled biometric. Off by default; the PIN always works.
+  final bool biometricUnlock;
+
   /// Jump straight past a saved series intro automatically instead of only
   /// offering the Skip Intro button.
   final bool autoSkipIntro;
@@ -598,6 +602,7 @@ class AppSettings {
     this.allowCamSources = false,
     this.autoplayNext = true,
     this.relockOnBackground = true,
+    this.biometricUnlock = false,
     this.autoSkipIntro = false,
     this.accent = 'ember',
     this.theme = 'dark',
@@ -616,6 +621,7 @@ class AppSettings {
     bool? allowCamSources,
     bool? autoplayNext,
     bool? relockOnBackground,
+    bool? biometricUnlock,
     bool? autoSkipIntro,
     String? accent,
     String? theme,
@@ -633,6 +639,7 @@ class AppSettings {
         allowCamSources: allowCamSources ?? this.allowCamSources,
         autoplayNext: autoplayNext ?? this.autoplayNext,
         relockOnBackground: relockOnBackground ?? this.relockOnBackground,
+        biometricUnlock: biometricUnlock ?? this.biometricUnlock,
         autoSkipIntro: autoSkipIntro ?? this.autoSkipIntro,
         accent: accent ?? this.accent,
         theme: theme ?? this.theme,
@@ -651,6 +658,7 @@ class AppSettings {
         'allowCamSources': allowCamSources,
         'autoplayNext': autoplayNext,
         'relockOnBackground': relockOnBackground,
+        'biometricUnlock': biometricUnlock,
         'autoSkipIntro': autoSkipIntro,
         'accent': accent,
         'theme': theme,
@@ -682,6 +690,7 @@ class AppSettings {
       allowCamSources: json['allowCamSources'] == true,
       autoplayNext: json['autoplayNext'] != false,
       relockOnBackground: json['relockOnBackground'] != false,
+      biometricUnlock: json['biometricUnlock'] == true,
       autoSkipIntro: json['autoSkipIntro'] == true,
       accent: const ['ember', 'ocean', 'violet', 'emerald', 'rose', 'amber'].contains(json['accent']?.toString()) ? json['accent'].toString() : 'ember',
       theme: const ['dark', 'amoled', 'light'].contains(json['theme']?.toString()) ? json['theme'].toString() : 'dark',

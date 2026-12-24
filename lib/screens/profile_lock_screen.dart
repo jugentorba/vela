@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../core/biometric_auth.dart';
 import '../data/account_store.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
@@ -25,6 +26,7 @@ class _ProfileLockScreenState extends State<ProfileLockScreen> {
   final TextEditingController _pin = TextEditingController();
   String? _error;
   bool _checking = false;
+  bool _bioChecking = false;
   Timer? _cooldownTimer;
 
   @override
@@ -54,6 +56,22 @@ class _ProfileLockScreenState extends State<ProfileLockScreen> {
       _checking = false;
       _error = cooldown > 0 ? null : 'Wrong PIN. Try again.';
       _pin.clear();
+    });
+  }
+
+  Future<void> _unlockWithBiometrics() async {
+    if (_checking || _bioChecking) return;
+    setState(() {
+      _bioChecking = true;
+      _error = null;
+    });
+    final appState = context.read<AppState>();
+    final outcome = await appState.unlockActiveProfileWithBiometrics();
+    if (!mounted) return;
+    if (outcome == BiometricOutcome.success) return; // RootShell swaps the gate out.
+    setState(() {
+      _bioChecking = false;
+      _error = biometricErrorMessage(outcome);
     });
   }
 
@@ -205,6 +223,19 @@ class _ProfileLockScreenState extends State<ProfileLockScreen> {
                       onTap: (_checking || cooldown > 0) ? null : _unlock,
                     ),
                   ),
+                  if (appState.canBiometricUnlockActiveProfile) ...[
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: GhostButton(
+                        key: const Key('lock-biometric-button'),
+                        label: _bioChecking ? 'Waiting for biometrics…' : 'Unlock with biometrics',
+                        icon: appState.biometricAvailability.face ? Icons.face_rounded : Icons.fingerprint_rounded,
+                        height: 50,
+                        onTap: (_checking || _bioChecking) ? null : _unlockWithBiometrics,
+                      ),
+                    ),
+                  ],
                   if (widget.profile.id == Profile.defaultId) ...[
                     const SizedBox(height: 4),
                     TextButton(

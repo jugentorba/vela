@@ -76,6 +76,8 @@
 		</array>
 		<key>NSPhotoLibraryUsageDescription</key>
 		<string>Vela lets you pick videos stored on this device to play locally.</string>
+		<key>NSFaceIDUsageDescription</key>
+		<string>Vela uses Face ID to unlock PIN-protected profiles on this device.</string>
 		<key>UIStatusBarHidden</key>
 		<false/>
 	</dict>

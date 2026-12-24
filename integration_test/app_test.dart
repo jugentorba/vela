@@ -8,6 +8,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:vela/core/biometric_auth.dart';
 import 'package:vela/data/account_store.dart';
 import 'package:vela/main.dart' as app;
 import 'package:vela/models/models.dart';
@@ -1466,6 +1467,8 @@ void main() {
     await _pumpUntil(tester, find.text('Vela Test Show'), timeout: const Duration(seconds: 20));
     await tester.tap(find.byKey(const ValueKey('xtream-series-301')));
     await _pumpUntil(tester, find.byKey(const ValueKey('xtream-episode-401')), timeout: const Duration(seconds: 15));
+    // Let the episode sheet finish its slide-in animation before tapping a row.
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('S01E01 · Pilot'), findsOneWidget);
     expect(find.text('S01E02 · Second Signal'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('xtream-episode-402')));
@@ -1681,6 +1684,95 @@ void main() {
     expect(box.padding, const EdgeInsets.symmetric(horizontal: 18, vertical: 9));
   });
 
+  testWidgets('biometric unlock: settings toggle, lock gate failure/success, switch to locked profile', (tester) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    await const FlutterSecureStorage().deleteAll();
+    final accounts = AccountStore(prefs, iterations: 25);
+    await accounts.createAccount(email: 'biometric-tester@example.com', name: 'Avery', password: 'password123');
+    await prefs.setBool('vela.onboarded.v1', true);
+    final fakeBio = _TestBiometricAuthenticator();
+    BiometricAuth.overrideForTesting = fakeBio;
+    addTearDown(() {
+      BiometricAuth.overrideForTesting = null;
+    });
+
+    await _launchApp(tester);
+    await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 25));
+    final state = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
+    expect(state.settings.biometricUnlock, isFalse);
+    expect(state.canUseBiometrics, isFalse);
+
+    // Settings → Playback → toggle "Unlock with biometrics" on.
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await _pumpUntil(tester, find.byIcon(Icons.settings_rounded), timeout: const Duration(seconds: 10));
+    await tester.pump(const Duration(milliseconds: 400));
+    final scrollable = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(find.text('Unlock with biometrics'), 220, scrollable: scrollable);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(state.biometricAvailability.available, isTrue); // probed at launch via the fake authenticator
+    await tester.tap(find.text('Unlock with biometrics'));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(state.settings.biometricUnlock, isTrue);
+    expect(state.canUseBiometrics, isTrue);
+    final persisted = jsonDecode(prefs.getString('vela.settings.v1')!) as Map<String, dynamic>;
+    expect(persisted['biometricUnlock'], isTrue);
+
+    // Give Main a PIN and re-lock it through the background pause hook.
+    expect(await state.setProfilePin(Profile.defaultId, '1357'), isTrue);
+    state.didChangeAppLifecycleState(AppLifecycleState.paused);
+    await tester.pump(const Duration(milliseconds: 500));
+    await _pumpUntil(tester, find.byKey(const Key('lock-pin-input')), timeout: const Duration(seconds: 10));
+    expect(find.byKey(const Key('lock-biometric-button')), findsOneWidget);
+    expect(find.text('Unlock with biometrics'), findsOneWidget);
+
+    // Failed biometric attempt keeps the gate and explains the PIN fallback.
+    fakeBio.outcome = BiometricOutcome.failed;
+    await tester.tap(find.byKey(const Key('lock-biometric-button')));
+    await _pumpUntil(tester, find.text('Biometric unlock failed. Use your PIN instead.'), timeout: const Duration(seconds: 10));
+    expect(find.byKey(const Key('lock-pin-input')), findsOneWidget);
+    expect(state.isActiveProfileLocked, isTrue);
+
+    // Successful biometric unlock opens the app.
+    fakeBio.outcome = BiometricOutcome.success;
+    await tester.tap(find.byKey(const Key('lock-biometric-button')));
+    // Unlocking returns to whichever tab was open before the lock (Settings here).
+    final unlockDeadline = DateTime.now().add(const Duration(seconds: 10));
+    while (DateTime.now().isBefore(unlockDeadline) && find.byKey(const Key('lock-pin-input')).evaluate().isNotEmpty) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.byKey(const Key('lock-pin-input')), findsNothing);
+    expect(state.isActiveProfileLocked, isFalse);
+    expect(fakeBio.calls, 2);
+    expect(fakeBio.reasons.last, contains('Main'));
+
+    // Create "Kids" with a PIN, then switch back to Main (owner) and go Home.
+    final kids = await state.addProfile('Kids');
+    expect(kids, isNotNull);
+    expect(await state.switchProfile(Profile.defaultId, pin: '1357'), isTrue);
+    expect(await state.setProfilePin(kids!.id, '2468'), isTrue);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Home').last);
+    await tester.pump(const Duration(milliseconds: 500));
+    await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 10));
+
+    // Avatar → Profiles → Kids tile → PIN dialog offers "Use biometrics".
+    await tester.tap(find.byKey(const Key('home-avatar')).first);
+    await _pumpUntil(tester, find.text('New profile'), timeout: const Duration(seconds: 10));
+    await tester.tap(find.byKey(ValueKey('profile-tile-${kids.id}')));
+    await _pumpUntil(tester, find.byKey(const Key('profile-pin-verify-input')), timeout: const Duration(seconds: 10));
+    expect(find.byKey(const Key('profile-pin-biometric-button')), findsOneWidget);
+    fakeBio.outcome = BiometricOutcome.success;
+    await tester.tap(find.byKey(const Key('profile-pin-biometric-button')));
+    await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 15));
+    expect(state.activeProfile.id, kids.id);
+    expect(state.activeProfile.name, 'Kids');
+    expect(fakeBio.reasons.last, contains('Kids'));
+    expect(fakeBio.calls, 3);
+    // Kids has its own (default off) biometric setting → not offered in Kids' session.
+    expect(state.canUseBiometrics, isFalse);
+  });
+
   testWidgets('playback extras: multi-audio picker, external handoff & PiP', (tester) async {
     const addonBase = String.fromEnvironment('VELA_TEST_ADDON', defaultValue: 'http://127.0.0.1:8899');
     // Tapping the More button while controls are hidden falls through to the
@@ -1866,4 +1958,22 @@ void main() {
     }
   });
 
+
+}
+
+class _TestBiometricAuthenticator implements BiometricAuthenticator {
+  BiometricAvailability avail = const BiometricAvailability(available: true, label: 'Fingerprint');
+  BiometricOutcome outcome = BiometricOutcome.success;
+  int calls = 0;
+  final List<String> reasons = [];
+
+  @override
+  Future<BiometricAvailability> availability() async => avail;
+
+  @override
+  Future<BiometricOutcome> authenticate({required String reason}) async {
+    calls++;
+    reasons.add(reason);
+    return outcome;
+  }
 }

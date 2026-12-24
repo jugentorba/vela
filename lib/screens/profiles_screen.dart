@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../core/biometric_auth.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
@@ -386,6 +387,25 @@ class _PinSwitchDialogState extends State<_PinSwitchDialog> {
     super.dispose();
   }
 
+  Future<void> _useBiometrics() async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final appState = context.read<AppState>();
+    final outcome = await appState.switchProfileWithBiometrics(widget.profile.id);
+    if (!mounted) return;
+    if (outcome == BiometricOutcome.success) {
+      Navigator.of(context).pop(true);
+      return;
+    }
+    setState(() {
+      _busy = false;
+      _error = biometricErrorMessage(outcome);
+    });
+  }
+
   Future<void> _submit() async {
     if (_busy) return;
     final pin = _pin.text;
@@ -452,6 +472,23 @@ class _PinSwitchDialogState extends State<_PinSwitchDialog> {
             },
             onSubmitted: (_) => _submit(),
           ),
+          if (appState.canUseBiometrics) ...[
+            const SizedBox(height: 4),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                key: const Key('profile-pin-biometric-button'),
+                onPressed: _busy ? null : _useBiometrics,
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                  minimumSize: const Size(0, 40),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                icon: Icon(appState.biometricAvailability.face ? Icons.face_rounded : Icons.fingerprint_rounded, size: 19, color: VelaColors.accentText),
+                label: Text('Use biometrics', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: VelaColors.accentText)),
+              ),
+            ),
+          ],
           if (cooldown > 0) ...[
             const SizedBox(height: 8),
             Text(

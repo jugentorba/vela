@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../core/addon_client.dart';
+import '../core/biometric_auth.dart';
 import '../core/jellyfin_client.dart';
 import '../core/m3u.dart';
 import '../core/profile_pin.dart';
@@ -33,6 +34,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     this.localMediaStore,
     this.webDavClient,
     this.jellyfinClient,
+    this.biometricAuthenticator,
     SyncClient? syncClient,
   }) : _syncHttpClient = syncClient ?? SyncClient();
 
@@ -46,6 +48,10 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   LocalMediaStore? localMediaStore;
   WebDavClient? webDavClient;
   JellyfinClient? jellyfinClient;
+
+  /// Optional biometric authenticator override (tests); production uses
+  /// [BiometricAuth.instance] (local_auth).
+  final BiometricAuthenticator? biometricAuthenticator;
   final Map<String, int> _pinFailures = {};
   final Map<String, int> _pinLockedUntil = {};
   final AddonClient _client = AddonClient();
@@ -131,6 +137,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       unawaited(refreshSources());
       unawaited(refreshPlaylists());
       unawaited(refreshXtream());
+      unawaited(refreshBiometricAvailability());
       _maybeAutoSync();
     }
     _startSyncRuntimeIfNeeded();
@@ -376,6 +383,90 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     final hadFailure = _pinFailures.remove(profileId) != null;
     final hadLock = _pinLockedUntil.remove(profileId) != null;
     if (hadFailure || hadLock) await _persistPinGuard();
+  }
+
+  // ------------------------------------------------------- biometric unlock
+
+  BiometricAuthenticator get _biometrics => biometricAuthenticator ?? BiometricAuth.instance;
+
+  /// Device biometric capability (cached; refreshed on launch and when the
+  /// user enables the setting).
+  BiometricAvailability biometricAvailability = BiometricAvailability.none;
+  bool _biometricChecked = false;
+
+  /// True when the active profile allows biometric unlock and the device has
+  /// an enrolled biometric available to the app.
+  bool get canUseBiometrics => settings.biometricUnlock && biometricAvailability.available;
+
+  /// Whether the active locked profile's gate should offer biometric unlock.
+  bool get canBiometricUnlockActiveProfile => canUseBiometrics && activeProfile.hasPin && isActiveProfileLocked;
+
+  /// Queries the authenticator once (or again with [force]) and notifies when
+  /// the availability/label changed.
+  Future<void> refreshBiometricAvailability({bool force = false}) async {
+    if (_biometricChecked && !force) return;
+    _biometricChecked = true;
+    final result = await _biometrics.availability();
+    if (_disposed) return;
+    final changed = result.available != biometricAvailability.available ||
+        result.label != biometricAvailability.label ||
+        result.face != biometricAvailability.face;
+    biometricAvailability = result;
+    if (changed) notifyListeners();
+  }
+
+  /// Per-profile setting: allow biometric unlock on this profile's PIN gates.
+  Future<void> setBiometricUnlock(bool value) async {
+    settings = settings.copyWith(biometricUnlock: value);
+    await _storage.saveSettings(settings, profileId: activeProfileId);
+    if (value) {
+      _biometricChecked = false;
+      unawaited(refreshBiometricAvailability(force: true));
+    }
+    notifyListeners();
+    _markSyncDirty();
+  }
+
+  /// Unlocks the active PIN-locked profile with biometrics. The PIN always
+  /// remains available as fallback; on success any wrong-PIN cooldown for this
+  /// profile is cleared.
+  Future<BiometricOutcome> unlockActiveProfileWithBiometrics() async {
+    if (!canBiometricUnlockActiveProfile) return BiometricOutcome.unavailable;
+    final profile = activeProfile;
+    final name = profile.name.trim().isEmpty ? 'your profile' : profile.name.trim();
+    final outcome = await _biometrics.authenticate(reason: 'Unlock $name in Vela');
+    if (outcome != BiometricOutcome.success || _disposed) return outcome;
+    await _clearPinGuard(profile.id);
+    profileUnlocked = true;
+    notifyListeners();
+    return BiometricOutcome.success;
+  }
+
+  /// Switches to the profile [id] using biometrics when it has a PIN (or
+  /// switches directly when it has none). Uses the active profile's
+  /// biometric setting and the device's enrolled biometrics.
+  Future<BiometricOutcome> switchProfileWithBiometrics(String id) async {
+    Profile? target;
+    for (final p in profiles) {
+      if (p.id == id) {
+        target = p;
+        break;
+      }
+    }
+    if (target == null) return BiometricOutcome.unavailable;
+    if (id == activeProfileId) return BiometricOutcome.success;
+    if (!canUseBiometrics) return BiometricOutcome.unavailable;
+    if (!target.hasPin) return (await switchProfile(id)) ? BiometricOutcome.success : BiometricOutcome.unavailable;
+    final name = target.name.trim().isEmpty ? 'profile' : target.name.trim();
+    final outcome = await _biometrics.authenticate(reason: 'Unlock $name in Vela');
+    if (outcome != BiometricOutcome.success || _disposed) return outcome;
+    await _clearPinGuard(id);
+    activeProfileId = id;
+    profileUnlocked = true;
+    await _storage.saveActiveProfileId(id);
+    _loadActiveProfileData();
+    notifyListeners();
+    return BiometricOutcome.success;
   }
 
   /// Switches the active viewer profile and reloads its library, progress,

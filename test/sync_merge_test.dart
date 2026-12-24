@@ -21,6 +21,7 @@ Map<String, dynamic> _settings({
       'allowCamSources': allowCamSources,
       'autoplayNext': autoplayNext,
       'relockOnBackground': true,
+      'biometricUnlock': false,
       'autoSkipIntro': false,
       'accent': accent,
       'theme': theme,

@@ -47,3 +47,8 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // AppCompat theme resources back the biometric prompt (local_auth) on older Android versions.
+    implementation("androidx.appcompat:appcompat:1.7.0")
+}

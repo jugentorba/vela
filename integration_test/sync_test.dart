@@ -143,6 +143,7 @@ Map<String, dynamic> _migrationCloudPayload() => {
               'allowCamSources': false,
               'autoplayNext': true,
               'relockOnBackground': true,
+              'biometricUnlock': false,
               'autoSkipIntro': false,
               'accent': 'ocean',
               'theme': 'dark',

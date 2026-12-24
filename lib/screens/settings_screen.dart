@@ -672,6 +672,12 @@ class SettingsScreen extends StatelessWidget {
                   value: state.settings.relockOnBackground,
                   onChanged: (v) => state.setRelockOnBackground(v),
                 ),
+                _SwitchRow(
+                  title: 'Unlock with biometrics',
+                  subtitle: 'Use fingerprint or Face ID on this profile’s PIN lock gate and when switching to a locked profile. Off by default — your PIN always keeps working. Needs an enrolled biometric on the device.',
+                  value: state.settings.biometricUnlock,
+                  onChanged: (v) => state.setBiometricUnlock(v),
+                ),
                 _QualityBlock(
                   value: state.settings.preferredQuality,
                   onChanged: (v) => state.setPreferredQuality(v),
@@ -739,7 +745,7 @@ class SettingsScreen extends StatelessWidget {
                           children: [
                             const Text('Vela', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                             const SizedBox(height: 2),
-                            Text('Version 1.28.0 (M29)', style: TextStyle(fontSize: 12, color: VelaColors.muted)),
+                            Text('Version 1.29.0 (M30)', style: TextStyle(fontSize: 12, color: VelaColors.muted)),
                             const SizedBox(height: 8),
                             Text(
                               'A neutral media hub for your own sources. Nothing is preloaded and no content is hosted or provided.',
@@ -757,7 +763,7 @@ class SettingsScreen extends StatelessWidget {
                   onTap: () => showLicensePage(
                     context: context,
                     applicationName: 'Vela',
-                    applicationVersion: '1.28.0',
+                    applicationVersion: '1.29.0',
                     applicationLegalese: 'Vela is a neutral media player. It ships with no content or addons.',
                   ),
                 ),
