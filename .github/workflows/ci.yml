@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      ios:
+        description: 'Also build the unsigned iOS app (needs a macOS runner)'
+        type: boolean
+        default: false
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -60,15 +65,16 @@ jobs:
           retention-days: 7
 
   ios:
-    name: iOS unsigned release build (advisory)
+    name: iOS unsigned release build (manual dispatch, ios=true)
     needs: analyze-and-test
     runs-on: macos-latest
     timeout-minutes: 45
-    # Free macOS runners can occasionally fail to be acquired on public repos
-    # ("job was not acquired by Runner of type hosted"). Keep this job advisory
-    # so runner capacity does not turn a green build red; iOS builds are still
-    # verified locally before every release.
-    continue-on-error: true
+    # Free macOS runners on public repos frequently fail to be acquired
+    # ("job was not acquired by Runner of type hosted"), which turned every
+    # push run red. The macOS build is therefore opt-in: trigger the workflow
+    # manually with `ios` checked when a hosted macOS runner is available.
+    # Every release is built and verified locally on the Mac before publishing.
+    if: github.event_name == 'workflow_dispatch' && inputs.ios == true
     steps:
       - uses: actions/checkout@v5
       - uses: subosito/flutter-action@v2
