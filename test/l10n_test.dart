@@ -516,11 +516,12 @@ void main() {
       'Uso aceptable',
       'Política de privacidad',
       'Derechos de autor y retiradas',
-      'Versión 1.32.0 (M33)',
       'Licencias de código abierto',
     ]) {
       expect(find.text(text), findsWidgets, reason: 'missing Spanish Settings text: $text');
     }
+    // Version label is generated from pubspec; just check the localized prefix.
+    expect(find.textContaining(RegExp(r'^Versión \d+\.\d+\.\d+ \(M\d+\)$')), findsOneWidget);
     expect(find.textContaining('Mantén tus fuentes, biblioteca, progreso y ajustes sincronizados'), findsOneWidget);
 
     // Sign-out dialog is Spanish (title, body, Cancelar).
