@@ -16,6 +16,7 @@ import 'package:vela/screens/player_screen.dart';
 import 'package:vela/state/app_state.dart';
 import 'package:vela/theme.dart';
 import 'package:vela/widgets/common.dart';
+import 'package:vela/widgets/focus_ring.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:video_player/video_player.dart';
 
@@ -89,6 +90,10 @@ void main() {
     // Let the AnimatedSwitcher finish removing the login screen.
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.byKey(const Key('auth-submit')), findsNothing);
+    // On shorter screens the primary CTA can sit right at the fold: scroll it
+    // fully into view like a user would before tapping.
+    await tester.ensureVisible(find.text('Add your first source'));
+    await tester.pump(const Duration(milliseconds: 250));
     await tester.tap(find.text('Add your first source'));
     await _pumpUntil(tester, find.byKey(const Key('addon-url')), timeout: const Duration(seconds: 10));
 
@@ -1568,6 +1573,9 @@ void main() {
     // AMOLED -> true black surfaces, persisted in settings JSON.
     await tester.tap(find.byKey(const ValueKey('theme-option-amoled')));
     await tester.pump(const Duration(milliseconds: 700));
+    // setTheme persists first, then notifies: pump one more frame so the
+    // rebuilt MaterialApp theme is in the tree before reading it.
+    await tester.pump(const Duration(milliseconds: 200));
     expect(find.byKey(const Key('theme-sheet')), findsNothing);
     expect(VelaColors.mode, VelaThemeMode.amoled);
     final state = tester.element(find.byType(Scaffold).first).read<AppState>();
@@ -1583,6 +1591,7 @@ void main() {
     await _pumpUntil(tester, find.byKey(const ValueKey('theme-option-light')), timeout: const Duration(seconds: 10));
     await tester.tap(find.byKey(const ValueKey('theme-option-light')));
     await tester.pump(const Duration(milliseconds: 700));
+    await tester.pump(const Duration(milliseconds: 200));
     expect(VelaColors.mode, VelaThemeMode.light);
     final state2 = tester.element(find.byType(Scaffold).first).read<AppState>();
     expect(state2.settings.theme, 'light');
@@ -1599,6 +1608,7 @@ void main() {
     await _pumpUntil(tester, find.byKey(const ValueKey('theme-option-dark')), timeout: const Duration(seconds: 10));
     await tester.tap(find.byKey(const ValueKey('theme-option-dark')));
     await tester.pump(const Duration(milliseconds: 700));
+    await tester.pump(const Duration(milliseconds: 200));
     expect(VelaColors.mode, VelaThemeMode.dark);
     final state3 = tester.element(find.byType(Scaffold).first).read<AppState>();
     expect(state3.settings.theme, 'dark');
@@ -1920,6 +1930,178 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     expect(state.settings.language, 'system');
     expect(jsonDecode(prefs.getString('vela.settings.v1')!)['language'], 'system');
+  });
+
+
+  testWidgets('keyboard: 1-4 switch tabs, Tab traversal shows focus rings, digits ignored while searching', (tester) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    await const FlutterSecureStorage().deleteAll();
+    final accounts = AccountStore(prefs, iterations: 25);
+    await accounts.createAccount(email: 'keys-tester@example.com', name: 'Avery', password: 'password123');
+    await prefs.setBool('vela.onboarded.v1', true);
+
+    await _launchApp(tester);
+    await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 25));
+
+    // 4 jumps straight to Settings.
+    await tester.sendKeyEvent(LogicalKeyboardKey.digit4);
+    await _pumpUntil(tester, find.byIcon(Icons.settings_rounded), timeout: const Duration(seconds: 10));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Settings'), findsWidgets);
+
+    bool focusRingActive() {
+      final rings = find.byType(VelaFocusRing);
+      for (final ring in rings.evaluate()) {
+        final boxes = find.descendant(
+          of: find.byElementPredicate((e) => e == ring),
+          matching: find.byType(DecoratedBox),
+        );
+        for (final c in boxes.evaluate()) {
+          final border = ((c.widget as DecoratedBox).decoration as BoxDecoration?)?.border;
+          if (border is Border && border.top.color == VelaColors.accent) return true;
+        }
+      }
+      return false;
+    }
+
+    // Tab walks the visible Settings rows; a focused custom row paints its accent ring.
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump(const Duration(milliseconds: 150));
+    final visited = <FocusNode>[];
+    var sawRing = false;
+    for (var i = 0; i < 30 && !(sawRing && visited.length >= 3); i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump(const Duration(milliseconds: 40));
+      final node = FocusManager.instance.primaryFocus;
+      if (node != null && !visited.contains(node)) visited.add(node);
+      // Let the 110 ms focus-ring tween reach the accent colour.
+      await tester.pump(const Duration(milliseconds: 150));
+      sawRing = focusRingActive();
+    }
+    expect(visited.length, greaterThanOrEqualTo(3));
+    expect(sawRing, isTrue, reason: 'a focused Settings row should paint its accent focus ring');
+
+    // 3 = Library (Home is offstage).
+    await tester.sendKeyEvent(LogicalKeyboardKey.digit3);
+    await _pumpUntil(tester, find.textContaining('Nothing saved yet'), timeout: const Duration(seconds: 10));
+    expect(find.textContaining('Nothing saved yet'), findsOneWidget);
+    expect(find.text('Your shelf is empty'), findsNothing);
+
+    // 2 = Live TV; while its search field has focus, digits stay text.
+    await tester.sendKeyEvent(LogicalKeyboardKey.digit2);
+    await _pumpUntil(tester, find.byTooltip('Search channels'), timeout: const Duration(seconds: 10));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.byTooltip('Search channels'));
+    await _pumpUntil(tester, find.byKey(const Key('live-search')), timeout: const Duration(seconds: 10));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.sendKeyEvent(LogicalKeyboardKey.digit1);
+    await tester.sendKeyEvent(LogicalKeyboardKey.digit4);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byKey(const Key('live-search')), findsOneWidget);
+    expect(find.text('Your shelf is empty'), findsNothing);
+
+    // Leaving the field makes 1 go back Home.
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.sendKeyEvent(LogicalKeyboardKey.digit1);
+    await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 10));
+    expect(find.text('Your shelf is empty'), findsOneWidget);
+  });
+
+  testWidgets('language: Spanish sign-in copy, localized errors, and Spanish profiles dialogs (persists across sign-out)', (tester) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    await const FlutterSecureStorage().deleteAll();
+    final accounts = AccountStore(prefs, iterations: 25);
+    await accounts.createAccount(email: 'es-tester@example.com', name: 'Avery', password: 'password123');
+    await prefs.setBool('vela.onboarded.v1', true);
+
+    await _launchApp(tester);
+    await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 25));
+    final state = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
+    await state.setLanguage('es');
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('Inicio'), findsWidgets);
+
+    // Signing out keeps Spanish on the sign-in screen (device-level choice).
+    await state.signOut();
+    await _pumpUntil(tester, find.byKey(const Key('auth-submit')), timeout: const Duration(seconds: 15));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.textContaining('Bienvenido'), findsOneWidget);
+    expect(find.text('Iniciar sesión'), findsWidgets);
+    expect(find.text('Correo electrónico'), findsOneWidget);
+    expect(find.text('Contraseña'), findsOneWidget);
+    expect(find.text('¿Olvidaste tu contraseña?'), findsOneWidget);
+    expect(find.text('Crear cuenta'), findsNothing);
+    expect(jsonDecode(prefs.getString('vela.settings.v1')!)['language'], 'es');
+    expect(prefs.getString('vela.language.v1'), 'es');
+
+    // Wrong password shows the localized AccountStore error.
+    await tester.enterText(find.byKey(const Key('auth-email')), 'es-tester@example.com');
+    await tester.enterText(find.byKey(const Key('auth-password')), 'wrongpass123');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.ensureVisible(find.byKey(const Key('auth-submit')));
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.tap(find.byKey(const Key('auth-submit')));
+    await _pumpUntil(tester, find.text('El correo o la contraseña son incorrectos.'), timeout: const Duration(seconds: 20));
+
+    // Correct password signs in and restores the Spanish shell. Tap the field
+    // first so the device reconnects text input after the failed submit.
+    await tester.ensureVisible(find.byKey(const Key('auth-password')));
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.tap(find.byKey(const Key('auth-password')));
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.enterText(find.byKey(const Key('auth-password')), 'password123');
+    await tester.pump(const Duration(milliseconds: 250));
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.ensureVisible(find.byKey(const Key('auth-submit')));
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.tap(find.byKey(const Key('auth-submit')));
+    await _pumpUntil(tester, find.text('Inicio'), timeout: const Duration(seconds: 30));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('TV en vivo'), findsWidgets);
+    expect(find.text('Biblioteca'), findsWidgets);
+    expect(find.text('Ajustes'), findsWidgets);
+
+    // Avatar → Perfiles; tiles and the new-profile / set-PIN dialogs are Spanish.
+    await tester.tap(find.byKey(const Key('home-avatar')).first);
+    await _pumpUntil(tester, find.text('Perfiles'), timeout: const Duration(seconds: 10));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Perfiles'), findsOneWidget);
+    expect(find.text('Viendo ahora'), findsOneWidget);
+    expect(find.textContaining('Cada perfil mantiene su propia biblioteca'), findsOneWidget);
+    expect(find.text('Nuevo perfil'), findsOneWidget);
+    await tester.tap(find.text('Nuevo perfil'));
+    await _pumpUntil(tester, find.byKey(const Key('profile-name-input')), timeout: const Duration(seconds: 10));
+    expect(find.text('Nombre del perfil'), findsOneWidget);
+    expect(find.text('Guardar'), findsOneWidget);
+    expect(find.text('Cancelar'), findsOneWidget);
+    await tester.tap(find.text('Cancelar'));
+    // The dialog stays in the tree until its pop transition finishes.
+    final cancelDeadline = DateTime.now().add(const Duration(seconds: 5));
+    while (DateTime.now().isBefore(cancelDeadline) && find.byKey(const Key('profile-name-input')).evaluate().isNotEmpty) {
+      await tester.pump(const Duration(milliseconds: 150));
+    }
+    expect(find.byKey(const Key('profile-name-input')), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('pin-profile-${Profile.defaultId}')));
+    await _pumpUntil(tester, find.text('Establecer PIN del perfil'), timeout: const Duration(seconds: 10));
+    expect(find.textContaining('Se pedirá un PIN de 4 dígitos para abrir Main'), findsOneWidget);
+    expect(find.text('Confirmar nuevo PIN'), findsOneWidget);
+    await tester.tap(find.text('Cancelar'));
+    final pinCancelDeadline = DateTime.now().add(const Duration(seconds: 5));
+    while (DateTime.now().isBefore(pinCancelDeadline) && find.text('Establecer PIN del perfil').evaluate().isNotEmpty) {
+      await tester.pump(const Duration(milliseconds: 150));
+    }
+    expect(find.text('Establecer PIN del perfil'), findsNothing);
+
+    // The back arrow tooltip is translated as well; returns Home.
+    await tester.tap(find.byTooltip('Atrás'));
+    await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 10));
+    expect(find.text('Your shelf is empty'), findsOneWidget);
   });
 
   testWidgets('playback extras: multi-audio picker, external handoff & PiP', (tester) async {

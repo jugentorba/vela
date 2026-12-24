@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/biometric_auth.dart';
 import 'app_localizations.dart';
+import 'app_localizations_es.dart';
 
 export 'app_localizations.dart';
 
@@ -30,5 +31,34 @@ String biometricOutcomeText(AppL10n l, BiometricOutcome outcome) {
       return l.bioFailed;
     case BiometricOutcome.error:
       return l.bioError;
+  }
+}
+
+/// Maps the English messages thrown by AccountStore for the sign-in /
+/// create-account / password-reset flows to the active locale. Messages that
+/// aren't in this list pass through unchanged.
+String localizedAuthError(AppL10n l, String message) {
+  if (l is! AppL10nEs) return message;
+  switch (message) {
+    case 'An account already exists on this device. Sign in or delete it first.':
+      return l.authErrAccountExists;
+    case 'Enter a valid email address.':
+      return l.authErrInvalidEmail;
+    case 'Use at least 8 characters for your password.':
+      return l.authErrPasswordShort;
+    case 'No account exists on this device yet. Create one first.':
+      return l.authErrNoAccount;
+    case 'Email or password is incorrect.':
+      return l.authErrBadCredentials;
+    case 'That email doesn’t match the account on this device.':
+      return l.authErrEmailMismatch;
+    case 'Use at least 8 characters for your new password.':
+      return l.authErrNewPasswordShort;
+    case 'No account found.':
+      return l.authErrAccountNotFound;
+    case 'Name cannot be empty.':
+      return l.authErrNameEmpty;
+    default:
+      return message;
   }
 }

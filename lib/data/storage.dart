@@ -29,6 +29,7 @@ class Storage {
   static const _kLocalMedia = 'vela.local.media.v1';
   static const _kProfiles = 'vela.profiles.v1';
   static const _kActiveProfile = 'vela.profile.active.v1';
+  static const _kUiLanguage = 'vela.language.v1';
 
   static const _profileScopedBases = [_kLibrary, _kProgress, _kSettings, _kChannelFavorites];
 
@@ -238,6 +239,16 @@ class Storage {
 
   Future<void> saveSettings(AppSettings settings, {String profileId = Profile.defaultId}) =>
       _prefs.setString(_scoped(_kSettings, profileId), jsonEncode(settings.toJson()));
+
+  /// Device-level interface language, remembered across sign-out so the
+  /// sign-in and onboarding screens use the last language picked in a profile.
+  String loadUiLanguage() {
+    final value = _prefs.getString(_kUiLanguage);
+    return const ['system', 'en', 'es'].contains(value) ? value! : 'system';
+  }
+
+  Future<void> saveUiLanguage(String id) =>
+      _prefs.setString(_kUiLanguage, const ['system', 'en', 'es'].contains(id) ? id : 'system');
 
   // --- M3U playlists / live TV (account-level) ---
   List<PlaylistConfig> loadPlaylists() {

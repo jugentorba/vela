@@ -130,7 +130,12 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> init() async {
     account = _accounts.signedInAccount;
-    if (account != null) _readLocalUserData();
+    if (account != null) {
+      _readLocalUserData();
+    } else {
+      // Signed out: keep the last picked UI language on the sign-in screen.
+      settings = AppSettings(language: _storage.loadUiLanguage());
+    }
     ready = true;
     notifyListeners();
     if (account != null) {
@@ -224,7 +229,9 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     localMedia = [];
     mediaServers = [];
     introMarkers = {};
-    settings = const AppSettings();
+    // Reset per-profile settings but keep the device-level UI language so the
+    // sign-in and onboarding screens stay in the language the user picked.
+    settings = AppSettings(language: _storage.loadUiLanguage());
     VelaColors.applyAccent('ember');
     VelaColors.applyTheme('dark');
     playlists = [];
@@ -332,6 +339,8 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     _library = _storage.loadLibrary(profileId: activeProfileId);
     _progress = _storage.loadProgress(profileId: activeProfileId);
     settings = _storage.loadSettings(profileId: activeProfileId);
+    // Remember the active profile's language for the signed-out screens.
+    unawaited(_storage.saveUiLanguage(settings.language));
     VelaColors.applyAccent(settings.accent);
     VelaColors.applyTheme(settings.theme);
     _favoriteChannelIds = [..._storage.loadChannelFavorites(profileId: activeProfileId)];
@@ -2484,6 +2493,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     final valid = const ['system', 'en', 'es'].contains(id) ? id : 'system';
     settings = settings.copyWith(language: valid);
     await _storage.saveSettings(settings, profileId: activeProfileId);
+    await _storage.saveUiLanguage(valid);
     notifyListeners();
     _markSyncDirty();
   }

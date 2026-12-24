@@ -10,6 +10,7 @@ import '../models/models.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/focus_ring.dart';
 
 /// Viewer profiles: switch who is watching, add profiles, rename, delete and
 /// optionally lock a profile with a 4-digit PIN. Sources are shared for the
@@ -53,27 +54,29 @@ class ProfilesScreen extends StatelessWidget {
       builder: (_) => _PinManageDialog(profile: profile),
     );
     if (result != null && context.mounted) {
-      showVelaSnack(context, result == 'removed' ? 'Profile PIN removed' : 'Profile PIN saved');
+      final l = AppL10n.of(context);
+      showVelaSnack(context, result == 'removed' ? l.profilesPinRemoved : l.profilesPinSaved);
     }
   }
 
   Future<void> _delete(BuildContext context, Profile profile) async {
     final state = context.read<AppState>();
+    final l = AppL10n.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: VelaColors.surface,
-        title: const Text('Delete profile?', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
+        title: Text(l.profilesDeleteTitle, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
         content: Text(
-          'This removes ${profile.name}’s library, watch progress, channel favourites and settings from this device and from cloud sync. Shared sources (addons, playlists, Xtream) stay.',
+          l.profilesDeleteBody(profile.name),
           style: TextStyle(fontSize: 13, height: 1.45, color: VelaColors.muted),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(l.commonCancel)),
           TextButton(
             key: const Key('confirm-delete-profile'),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text('Delete', style: TextStyle(color: VelaColors.danger)),
+            child: Text(l.commonDelete, style: TextStyle(color: VelaColors.danger)),
           ),
         ],
       ),
@@ -86,6 +89,7 @@ class ProfilesScreen extends StatelessWidget {
     final state = context.watch<AppState>();
     final profiles = state.profiles;
     final canManage = state.canManageProfiles;
+    final l = AppL10n.of(context);
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -96,13 +100,13 @@ class ProfilesScreen extends StatelessWidget {
                 children: [
                   GlassIconButton(
                     icon: Icons.arrow_back_rounded,
-                    tooltip: 'Back',
+                    tooltip: l.commonBack,
                     onDark: false,
                     onTap: () => Navigator.of(context).pop(),
                   ),
                   const SizedBox(width: 12),
-                  const Expanded(
-                    child: Text('Profiles', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700, letterSpacing: -0.4)),
+                  Expanded(
+                    child: Text(l.profilesTitle, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700, letterSpacing: -0.4)),
                   ),
                 ],
               ),
@@ -112,7 +116,7 @@ class ProfilesScreen extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(22, 8, 22, 40),
                 children: [
                   Text(
-                    'Each profile keeps its own library, watch progress, channel favourites, Home layout and playback/color settings. Sources (addons, playlists, Xtream) are shared across profiles.',
+                    l.profilesIntro,
                     style: TextStyle(fontSize: 13, height: 1.5, color: VelaColors.muted),
                   ),
                   const SizedBox(height: 12),
@@ -123,7 +127,7 @@ class ProfilesScreen extends StatelessWidget {
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
-                            'Main is the account owner: only Main can add, rename or delete profiles and set, reset or remove PINs.',
+                            l.profilesOwnerNote,
                             style: TextStyle(fontSize: 11.5, height: 1.4, color: VelaColors.muted),
                           ),
                         ),
@@ -144,7 +148,7 @@ class ProfilesScreen extends StatelessWidget {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              'Switch-only: only the Main profile can add, rename or delete profiles and set or reset PINs.',
+                              l.profilesSwitchOnlyNote,
                               style: TextStyle(fontSize: 11.5, height: 1.4, color: VelaColors.muted),
                             ),
                           ),
@@ -170,7 +174,7 @@ class ProfilesScreen extends StatelessWidget {
                     const SizedBox(height: 6),
                     PrimaryButton(
                       key: const Key('add-profile-button'),
-                      label: 'New profile',
+                      label: l.profilesNew,
                       icon: Icons.person_add_alt_1_rounded,
                       height: 52,
                       onTap: () => _add(context),
@@ -178,9 +182,7 @@ class ProfilesScreen extends StatelessWidget {
                   ],
                   const SizedBox(height: 14),
                   Text(
-                    canManage
-                        ? 'Tap another profile to switch to it. A new profile starts empty with default settings. Use the lock icon to require a 4-digit PIN — including after restarting the app. Resetting a PIN does not require the old PIN.'
-                        : 'Tap another profile to switch to it. Locked profiles ask for their 4-digit PIN. Only Main can add, rename or delete profiles or reset PINs.',
+                    canManage ? l.profilesFooterManage : l.profilesFooterSwitchOnly,
                     style: TextStyle(fontSize: 11.5, height: 1.45, color: VelaColors.faint),
                   ),
                 ],
@@ -217,8 +219,9 @@ class _ProfileTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppL10n.of(context);
     final initial = profile.name.trim().isEmpty ? '?' : profile.name.trim().characters.first.toUpperCase();
-    final subtitle = active ? 'Watching now' : (profile.hasPin ? 'Locked · PIN required to switch' : 'Tap to switch');
+    final subtitle = active ? l.profilesWatchingNow : (profile.hasPin ? l.profilesLockedSubtitle : l.profilesTapToSwitch);
     return Material(
       color: active ? VelaColors.accent.withValues(alpha: 0.12) : VelaColors.surface,
       shape: RoundedRectangleBorder(
@@ -228,93 +231,96 @@ class _ProfileTile extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 4, 12),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: active
-                      ? LinearGradient(colors: [VelaColors.accent2, VelaColors.accent])
-                      : LinearGradient(colors: VelaColors.isLight ? const [Color(0xFFC9C4BC), Color(0xFFA9A49C)] : const [Color(0xFF343847), Color(0xFF232634)]),
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  initial,
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                    color: active ? const Color(0xFF1B0A04) : VelaColors.textDim,
+        child: VelaFocusRing(
+          borderRadius: BorderRadius.circular(20),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 4, 12),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: active
+                        ? LinearGradient(colors: [VelaColors.accent2, VelaColors.accent])
+                        : LinearGradient(colors: VelaColors.isLight ? const [Color(0xFFC9C4BC), Color(0xFFA9A49C)] : const [Color(0xFF343847), Color(0xFF232634)]),
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    initial,
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      color: active ? const Color(0xFF1B0A04) : VelaColors.textDim,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 13),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      profile.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: active ? FontWeight.w600 : FontWeight.w400,
-                        color: active ? VelaColors.accentText : VelaColors.muted,
+                const SizedBox(width: 13),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        profile.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                       ),
-                    ),
-                  ],
-                ),
-              ),
-              if (active)
-                Padding(
-                  padding: const EdgeInsets.only(right: 2),
-                  child: Icon(Icons.check_circle_rounded, size: 20, color: VelaColors.accent),
-                ),
-              if (canManage) ...[
-                IconButton(
-                  key: ValueKey('pin-profile-${profile.id}'),
-                  tooltip: profile.hasPin ? 'Reset or remove PIN' : 'Set PIN',
-                  visualDensity: VisualDensity.compact,
-                  icon: Icon(
-                    profile.hasPin ? Icons.lock_rounded : Icons.lock_open_outlined,
-                    size: 18,
-                    color: profile.hasPin ? VelaColors.accentText : VelaColors.muted,
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+                          color: active ? VelaColors.accentText : VelaColors.muted,
+                        ),
+                      ),
+                    ],
                   ),
-                  onPressed: onPin,
                 ),
-                IconButton(
-                  key: ValueKey('rename-profile-${profile.id}'),
-                  tooltip: 'Rename profile',
-                  visualDensity: VisualDensity.compact,
-                  icon: Icon(Icons.edit_outlined, size: 18, color: VelaColors.muted),
-                  onPressed: onRename,
-                ),
-              ] else if (profile.hasPin)
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: Icon(Icons.lock_rounded, size: 18, color: VelaColors.accentText),
-                ),
-              if (canDelete)
-                IconButton(
-                  key: ValueKey('delete-profile-${profile.id}'),
-                  tooltip: 'Delete profile',
-                  visualDensity: VisualDensity.compact,
-                  icon: Icon(Icons.delete_outline_rounded, size: 19, color: VelaColors.muted),
-                  onPressed: onDelete,
-                ),
-            ],
+                if (active)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 2),
+                    child: Icon(Icons.check_circle_rounded, size: 20, color: VelaColors.accent),
+                  ),
+                if (canManage) ...[
+                  IconButton(
+                    key: ValueKey('pin-profile-${profile.id}'),
+                    tooltip: profile.hasPin ? l.profilesResetOrRemovePin : l.profilesSetPin,
+                    visualDensity: VisualDensity.compact,
+                    icon: Icon(
+                      profile.hasPin ? Icons.lock_rounded : Icons.lock_open_outlined,
+                      size: 18,
+                      color: profile.hasPin ? VelaColors.accentText : VelaColors.muted,
+                    ),
+                    onPressed: onPin,
+                  ),
+                  IconButton(
+                    key: ValueKey('rename-profile-${profile.id}'),
+                    tooltip: l.profilesRename,
+                    visualDensity: VisualDensity.compact,
+                    icon: Icon(Icons.edit_outlined, size: 18, color: VelaColors.muted),
+                    onPressed: onRename,
+                  ),
+                ] else if (profile.hasPin)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: Icon(Icons.lock_rounded, size: 18, color: VelaColors.accentText),
+                  ),
+                if (canDelete)
+                  IconButton(
+                    key: ValueKey('delete-profile-${profile.id}'),
+                    tooltip: l.profilesDelete,
+                    visualDensity: VisualDensity.compact,
+                    icon: Icon(Icons.delete_outline_rounded, size: 19, color: VelaColors.muted),
+                    onPressed: onDelete,
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -409,9 +415,10 @@ class _PinSwitchDialogState extends State<_PinSwitchDialog> {
 
   Future<void> _submit() async {
     if (_busy) return;
+    final l = AppL10n.of(context);
     final pin = _pin.text;
     if (pin.length != 4) {
-      setState(() => _error = 'Enter the 4-digit PIN.');
+      setState(() => _error = l.lockPinRequired);
       return;
     }
     setState(() {
@@ -428,7 +435,7 @@ class _PinSwitchDialogState extends State<_PinSwitchDialog> {
     final cooldown = appState.pinCooldownRemaining(widget.profile.id);
     setState(() {
       _busy = false;
-      _error = cooldown > 0 ? null : 'Wrong PIN. Try again.';
+      _error = cooldown > 0 ? null : l.lockWrongPin;
       _pin.clear();
     });
   }
@@ -436,6 +443,7 @@ class _PinSwitchDialogState extends State<_PinSwitchDialog> {
   @override
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
+    final l = AppL10n.of(context);
     final cooldown = appState.pinCooldownRemaining(widget.profile.id);
     if (cooldown > 0) {
       _cooldownTimer ??= Timer.periodic(const Duration(seconds: 1), (_) {
@@ -453,20 +461,20 @@ class _PinSwitchDialogState extends State<_PinSwitchDialog> {
     }
     return AlertDialog(
       backgroundColor: VelaColors.surface,
-      title: const Text('Enter PIN', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
+      title: Text(l.pinSwitchTitle, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            '${widget.profile.name} is locked. Enter its 4-digit PIN to switch.',
+            l.pinSwitchBody(widget.profile.name),
             style: TextStyle(fontSize: 13, height: 1.45, color: VelaColors.muted),
           ),
           const SizedBox(height: 14),
           _pinField(
             key: const Key('profile-pin-verify-input'),
             controller: _pin,
-            label: '4-digit PIN',
+            label: l.pin4,
             autofocus: true,
             onChanged: (_) {
               if (_error != null) setState(() => _error = null);
@@ -486,14 +494,14 @@ class _PinSwitchDialogState extends State<_PinSwitchDialog> {
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
                 icon: Icon(appState.biometricAvailability.face ? Icons.face_rounded : Icons.fingerprint_rounded, size: 19, color: VelaColors.accentText),
-                label: Text('Use biometrics', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: VelaColors.accentText)),
+                label: Text(l.pinUseBiometrics, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: VelaColors.accentText)),
               ),
             ),
           ],
           if (cooldown > 0) ...[
             const SizedBox(height: 8),
             Text(
-              'Too many attempts. Try again in ${cooldown}s.',
+              l.lockCooldown(cooldown),
               key: const Key('profile-pin-cooldown'),
               style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: VelaColors.danger),
             ),
@@ -504,11 +512,11 @@ class _PinSwitchDialogState extends State<_PinSwitchDialog> {
         ],
       ),
       actions: [
-        TextButton(onPressed: _busy ? null : () => Navigator.of(context).pop(false), child: const Text('Cancel')),
+        TextButton(onPressed: _busy ? null : () => Navigator.of(context).pop(false), child: Text(l.commonCancel)),
         TextButton(
           key: const Key('profile-pin-verify-button'),
           onPressed: (_busy || cooldown > 0) ? null : _submit,
-          child: Text(_busy ? 'Checking…' : 'Unlock'),
+          child: Text(_busy ? l.lockChecking : l.lockUnlock),
         ),
       ],
     );
@@ -541,12 +549,13 @@ class _PinManageDialogState extends State<_PinManageDialog> {
 
   Future<void> _save() async {
     if (_busy) return;
+    final l = AppL10n.of(context);
     if (_newPin.text.length != 4) {
-      setState(() => _error = 'Enter a new 4-digit PIN.');
+      setState(() => _error = l.pinManageRequired);
       return;
     }
     if (_newPin.text != _confirm.text) {
-      setState(() => _error = 'PINs do not match.');
+      setState(() => _error = l.pinManageMismatch);
       return;
     }
     setState(() {
@@ -561,7 +570,7 @@ class _PinManageDialogState extends State<_PinManageDialog> {
     }
     setState(() {
       _busy = false;
-      _error = 'Only the Main profile can manage PINs.';
+      _error = l.pinManageOwnerOnly;
     });
   }
 
@@ -579,17 +588,18 @@ class _PinManageDialogState extends State<_PinManageDialog> {
     }
     setState(() {
       _busy = false;
-      _error = 'Only the Main profile can manage PINs.';
+      _error = AppL10n.of(context).pinManageOwnerOnly;
     });
   }
 
   @override
   Widget build(BuildContext context) {
+    final l = AppL10n.of(context);
     final hasPin = widget.profile.hasPin;
     return AlertDialog(
       backgroundColor: VelaColors.surface,
       title: Text(
-        hasPin ? 'Reset profile PIN' : 'Set profile PIN',
+        hasPin ? l.pinManageResetTitle : l.pinManageSetTitle,
         style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
       ),
       content: SingleChildScrollView(
@@ -598,16 +608,14 @@ class _PinManageDialogState extends State<_PinManageDialog> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              hasPin
-                  ? 'Choose a new 4-digit PIN for ${widget.profile.name}, or remove the lock. Because you are in Main, the old PIN is not required.'
-                  : 'A 4-digit PIN will be required to open ${widget.profile.name}, including after restarting the app. Only the Main profile can set or reset PINs.',
+              hasPin ? l.pinManageResetBody(widget.profile.name) : l.pinManageSetBody(widget.profile.name),
               style: TextStyle(fontSize: 13, height: 1.45, color: VelaColors.muted),
             ),
             const SizedBox(height: 14),
             _pinField(
               key: const Key('profile-pin-new'),
               controller: _newPin,
-              label: hasPin ? 'New 4-digit PIN' : '4-digit PIN',
+              label: hasPin ? l.pinManageNewLabel : l.pin4,
               autofocus: true,
               onChanged: (_) {
                 if (_error != null) setState(() => _error = null);
@@ -617,7 +625,7 @@ class _PinManageDialogState extends State<_PinManageDialog> {
             _pinField(
               key: const Key('profile-pin-confirm'),
               controller: _confirm,
-              label: 'Confirm new PIN',
+              label: l.pinManageConfirmLabel,
               onChanged: (_) {
                 if (_error != null) setState(() => _error = null);
               },
@@ -635,14 +643,14 @@ class _PinManageDialogState extends State<_PinManageDialog> {
           TextButton(
             key: const Key('profile-pin-remove'),
             onPressed: _busy ? null : _remove,
-            child: Text('Remove PIN', style: TextStyle(color: VelaColors.dangerSoft)),
+            child: Text(l.pinManageRemove, style: TextStyle(color: VelaColors.dangerSoft)),
           )
         else
-          TextButton(onPressed: _busy ? null : () => Navigator.of(context).pop(), child: const Text('Cancel')),
+          TextButton(onPressed: _busy ? null : () => Navigator.of(context).pop(), child: Text(l.commonCancel)),
         TextButton(
           key: const Key('profile-pin-save'),
           onPressed: _busy ? null : _save,
-          child: Text(_busy ? 'Working…' : 'Save'),
+          child: Text(_busy ? l.pinManageBusy : l.commonSave),
         ),
       ],
     );
@@ -682,10 +690,11 @@ class _ProfileNameDialogState extends State<_ProfileNameDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppL10n.of(context);
     return AlertDialog(
       backgroundColor: VelaColors.surface,
       title: Text(
-        widget.existing == null ? 'New profile' : 'Rename profile',
+        widget.existing == null ? l.profilesNew : l.profilesRenameTitle,
         style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
       ),
       content: TextField(
@@ -696,7 +705,7 @@ class _ProfileNameDialogState extends State<_ProfileNameDialog> {
         textCapitalization: TextCapitalization.words,
         textInputAction: TextInputAction.done,
         decoration: InputDecoration(
-          hintText: 'Profile name',
+          hintText: l.profilesNameHint,
           filled: true,
           fillColor: VelaColors.surface2,
           counterText: '',
@@ -708,11 +717,11 @@ class _ProfileNameDialogState extends State<_ProfileNameDialog> {
         onSubmitted: (_) => _submit(),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l.commonCancel)),
         TextButton(
           key: const Key('profile-name-save'),
           onPressed: _submit,
-          child: const Text('Save'),
+          child: Text(l.commonSave),
         ),
       ],
     );

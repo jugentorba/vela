@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 
 import '../l10n/app_localizations.dart';
 import '../theme.dart';
@@ -7,7 +8,11 @@ import 'responsive.dart';
 
 /// Top-level navigation chrome: a floating bottom bar on phones and a side
 /// rail on tablets / wide windows (window width >= [VelaLayout.railBreakpoint]).
-class VelaNavScaffold extends StatelessWidget {
+///
+/// Hardware keyboards / TV remotes can jump straight to a tab with **1–4**
+/// (top row or numpad). Shortcuts are ignored while typing in a text field,
+/// while a dialog/sheet/route is on top, and when a modifier key is held.
+class VelaNavScaffold extends StatefulWidget {
   const VelaNavScaffold({
     super.key,
     required this.index,
@@ -20,6 +25,51 @@ class VelaNavScaffold extends StatelessWidget {
   final Widget body;
 
   @override
+  State<VelaNavScaffold> createState() => _VelaNavScaffoldState();
+}
+
+class _VelaNavScaffoldState extends State<VelaNavScaffold> {
+  @override
+  void initState() {
+    super.initState();
+    HardwareKeyboard.instance.addHandler(_onKeyEvent);
+  }
+
+  @override
+  void dispose() {
+    HardwareKeyboard.instance.removeHandler(_onKeyEvent);
+    super.dispose();
+  }
+
+  static bool _isTypingText() {
+    final context = FocusManager.instance.primaryFocus?.context;
+    if (context == null) return false;
+    if (context.widget is EditableText) return true;
+    return context.findAncestorWidgetOfExactType<EditableText>() != null;
+  }
+
+  static int? _tabForKey(LogicalKeyboardKey key) {
+    if (key == LogicalKeyboardKey.digit1 || key == LogicalKeyboardKey.numpad1) return 0;
+    if (key == LogicalKeyboardKey.digit2 || key == LogicalKeyboardKey.numpad2) return 1;
+    if (key == LogicalKeyboardKey.digit3 || key == LogicalKeyboardKey.numpad3) return 2;
+    if (key == LogicalKeyboardKey.digit4 || key == LogicalKeyboardKey.numpad4) return 3;
+    return null;
+  }
+
+  bool _onKeyEvent(KeyEvent event) {
+    if (event is! KeyDownEvent || !mounted) return false;
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) return false;
+    final keyboard = HardwareKeyboard.instance;
+    if (keyboard.isControlPressed || keyboard.isAltPressed || keyboard.isMetaPressed || keyboard.isShiftPressed) return false;
+    final tab = _tabForKey(event.logicalKey);
+    if (tab == null) return false;
+    if (_isTypingText()) return false;
+    if (tab != widget.index) widget.onChanged(tab);
+    return true;
+  }
+
+  @override
   Widget build(BuildContext context) {
     final wide = VelaLayout.useNavRail(MediaQuery.sizeOf(context).width);
     // Keep the body in the same Row/Expanded slot in both modes so pages (and
@@ -29,11 +79,11 @@ class VelaNavScaffold extends StatelessWidget {
       extendBody: !wide,
       body: Row(
         children: [
-          if (wide) _SideRail(index: index, onChanged: onChanged) else const SizedBox.shrink(),
-          Expanded(child: MinWindowWidth(child: body)),
+          if (wide) _SideRail(index: widget.index, onChanged: widget.onChanged) else const SizedBox.shrink(),
+          Expanded(child: MinWindowWidth(child: widget.body)),
         ],
       ),
-      bottomNavigationBar: wide ? null : _BottomNav(index: index, onChanged: onChanged),
+      bottomNavigationBar: wide ? null : _BottomNav(index: widget.index, onChanged: widget.onChanged),
     );
   }
 }

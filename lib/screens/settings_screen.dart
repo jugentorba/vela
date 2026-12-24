@@ -11,6 +11,7 @@ import '../widgets/add_source_sheet.dart';
 import '../widgets/accent_sheet.dart';
 import '../widgets/theme_sheet.dart';
 import '../widgets/language_sheet.dart';
+import '../widgets/focus_ring.dart';
 import '../widgets/subtitle_style_sheet.dart';
 import '../widgets/responsive.dart';
 import '../widgets/add_xtream_sheet.dart';
@@ -754,7 +755,7 @@ class SettingsScreen extends StatelessWidget {
                           children: [
                             const Text('Vela', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                             const SizedBox(height: 2),
-                            Text('Version 1.30.0 (M31)', style: TextStyle(fontSize: 12, color: VelaColors.muted)),
+                            Text('Version 1.31.0 (M32)', style: TextStyle(fontSize: 12, color: VelaColors.muted)),
                             const SizedBox(height: 8),
                             Text(
                               'A neutral media hub for your own sources. Nothing is preloaded and no content is hosted or provided.',
@@ -772,7 +773,7 @@ class SettingsScreen extends StatelessWidget {
                   onTap: () => showLicensePage(
                     context: context,
                     applicationName: 'Vela',
-                    applicationVersion: '1.30.0',
+                    applicationVersion: '1.31.0',
                     applicationLegalese: 'Vela is a neutral media player. It ships with no content or addons.',
                   ),
                 ),
@@ -1309,19 +1310,22 @@ class _ActionRow extends StatelessWidget {
     final color = destructive ? VelaColors.dangerSoft : VelaColors.text;
     return InkWell(
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-        child: Row(
-          children: [
-            Icon(icon, size: 20, color: destructive ? VelaColors.dangerSoft : VelaColors.muted),
-            const SizedBox(width: 13),
-            Expanded(
-              child: Text(
-                title,
-                style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: color),
+      child: VelaFocusRing(
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+          child: Row(
+            children: [
+              Icon(icon, size: 20, color: destructive ? VelaColors.dangerSoft : VelaColors.muted),
+              const SizedBox(width: 13),
+              Expanded(
+                child: Text(
+                  title,
+                  style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: color),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -1419,15 +1423,18 @@ class _NavRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-        child: Row(
-          children: [
-            Icon(icon, size: 20, color: VelaColors.muted),
-            const SizedBox(width: 13),
-            Expanded(child: Text(title, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600))),
-            Icon(Icons.chevron_right_rounded, size: 20, color: VelaColors.faint),
-          ],
+      child: VelaFocusRing(
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+          child: Row(
+            children: [
+              Icon(icon, size: 20, color: VelaColors.muted),
+              const SizedBox(width: 13),
+              Expanded(child: Text(title, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600))),
+              Icon(Icons.chevron_right_rounded, size: 20, color: VelaColors.faint),
+            ],
+          ),
         ),
       ),
     );

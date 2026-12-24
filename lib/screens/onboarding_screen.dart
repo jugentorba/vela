@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/app_localizations.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/add_playlist_sheet.dart';
@@ -8,6 +9,7 @@ import '../widgets/add_xtream_sheet.dart';
 import '../widgets/add_webdav_sheet.dart';
 import '../widgets/add_source_sheet.dart';
 import '../widgets/common.dart';
+import '../widgets/focus_ring.dart';
 import 'local_media_screen.dart';
 
 class OnboardingScreen extends StatelessWidget {
@@ -52,6 +54,7 @@ class OnboardingScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppL10n.of(context);
     return Scaffold(
       body: Stack(
         children: [
@@ -73,61 +76,61 @@ class OnboardingScreen extends StatelessWidget {
                         children: [
                           const VelaWordmark(logoSize: 36, fontSize: 21),
                           const SizedBox(height: 44),
-                          Text('WELCOME', style: velaEyebrowStyle),
+                          Text(l.onboardingWelcome, style: velaEyebrowStyle),
                           const SizedBox(height: 14),
                           Text.rich(
                             TextSpan(
                               children: [
-                                const TextSpan(text: 'Your media,\n'),
-                                TextSpan(text: 'your sources.', style: TextStyle(color: VelaColors.accent2)),
+                                TextSpan(text: l.onboardingTitleLead),
+                                TextSpan(text: l.onboardingTitleAccent, style: TextStyle(color: VelaColors.accent2)),
                               ],
                             ),
                             style: velaH1(context),
                           ),
                           const SizedBox(height: 16),
                           Text(
-                            'Nothing is preloaded. Add what you want to watch — your addons, playlists, and files.',
+                            l.onboardingLead,
                             style: TextStyle(fontSize: 15.5, height: 1.5, color: VelaColors.muted),
                           ),
                           const SizedBox(height: 30),
                           _SourceOption(
                             icon: Icons.link_rounded,
-                            title: 'Addon link',
-                            subtitle: 'Paste a manifest URL',
+                            title: l.onboardingAddonTitle,
+                            subtitle: l.onboardingAddonSubtitle,
                             onTap: () => _addSource(context),
                           ),
                           const SizedBox(height: 10),
                           _SourceOption(
                             icon: Icons.live_tv_rounded,
-                            title: 'M3U playlist',
-                            subtitle: 'Link · Live TV channels',
+                            title: l.onboardingM3uTitle,
+                            subtitle: l.onboardingM3uSubtitle,
                             onTap: () => _addPlaylist(context),
                           ),
                           const SizedBox(height: 10),
                           _SourceOption(
                             icon: Icons.cast_connected_rounded,
-                            title: 'Xtream account',
-                            subtitle: 'Server, username, password · Live TV',
+                            title: l.onboardingXtreamTitle,
+                            subtitle: l.onboardingXtreamSubtitle,
                             onTap: () => _addXtream(context),
                           ),
                           const SizedBox(height: 10),
                           _SourceOption(
                             icon: Icons.folder_shared_outlined,
-                            title: 'WebDAV server',
-                            subtitle: 'Your own network share · Movies & videos',
+                            title: l.onboardingWebdavTitle,
+                            subtitle: l.onboardingWebdavSubtitle,
                             onTap: () => _addWebDav(context),
                           ),
                           const SizedBox(height: 10),
                           _SourceOption(
                             icon: Icons.folder_rounded,
-                            title: 'Local files',
-                            subtitle: 'Pick videos from this device',
+                            title: l.onboardingLocalTitle,
+                            subtitle: l.onboardingLocalSubtitle,
                             onTap: () => _openLocalFiles(context),
                           ),
                           const Spacer(),
                           const SizedBox(height: 28),
                           PrimaryButton(
-                            label: 'Add your first source',
+                            label: l.onboardingAddFirst,
                             onTap: () => _addSource(context),
                           ),
                           const SizedBox(height: 4),
@@ -135,14 +138,14 @@ class OnboardingScreen extends StatelessWidget {
                             child: TextButton(
                               onPressed: () => _skip(context),
                               child: Text(
-                                'Skip for now',
+                                l.onboardingSkip,
                                 style: TextStyle(color: VelaColors.muted, fontSize: 13.5, fontWeight: FontWeight.w600),
                               ),
                             ),
                           ),
                           Center(
                             child: Text(
-                              'Only add sources you are allowed to access.',
+                              l.onboardingLegal,
                               textAlign: TextAlign.center,
                               style: TextStyle(fontSize: 12, color: VelaColors.faint),
                             ),
@@ -184,39 +187,42 @@ class _SourceOption extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: VelaColors.tint(0.07)),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: VelaColors.accent.withValues(alpha: 0.11),
-                  borderRadius: BorderRadius.circular(13),
+        child: VelaFocusRing(
+          borderRadius: BorderRadius.circular(18),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: VelaColors.tint(0.07)),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: VelaColors.accent.withValues(alpha: 0.11),
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: Icon(icon, color: VelaColors.accent2, size: 22),
                 ),
-                child: Icon(icon, color: VelaColors.accent2, size: 22),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, letterSpacing: -0.2),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(subtitle, style: TextStyle(fontSize: 12.5, color: VelaColors.faint)),
-                  ],
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, letterSpacing: -0.2),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(subtitle, style: TextStyle(fontSize: 12.5, color: VelaColors.faint)),
+                    ],
+                  ),
                 ),
-              ),
-              Icon(Icons.chevron_right_rounded, color: VelaColors.faint, size: 22),
-            ],
+                Icon(Icons.chevron_right_rounded, color: VelaColors.faint, size: 22),
+              ],
+            ),
           ),
         ),
       ),

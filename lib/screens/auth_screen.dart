@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../data/account_store.dart';
+import '../l10n/l10n.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
@@ -45,6 +46,7 @@ class _AuthScreenState extends State<AuthScreen> {
 
   Future<void> _submit() async {
     if (_busy) return;
+    final l = AppL10n.of(context);
     FocusScope.of(context).unfocus();
     setState(() {
       _busy = true;
@@ -66,14 +68,14 @@ class _AuthScreenState extends State<AuthScreen> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = e.message;
+        _error = localizedAuthError(l, e.message);
       });
       _password.selection = TextSelection(baseOffset: 0, extentOffset: _password.text.length);
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = 'Something went wrong. Please try again.';
+        _error = l.authGenericError;
       });
     }
   }
@@ -92,10 +94,9 @@ class _AuthScreenState extends State<AuthScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final headline = _isCreate ? 'Create your\naccount.' : 'Welcome\nback.';
-    final lead = _isCreate
-        ? 'One account keeps your sources, library and watch progress together — sign in before you add anything.'
-        : 'Sign in to open your library, sources and watch progress.';
+    final l = AppL10n.of(context);
+    final headline = _isCreate ? l.authHeadlineCreate : l.authHeadlineSignIn;
+    final lead = _isCreate ? l.authLeadCreate : l.authLeadSignIn;
     return Scaffold(
       body: Stack(
         children: [
@@ -117,7 +118,7 @@ class _AuthScreenState extends State<AuthScreen> {
                         children: [
                           const VelaWordmark(logoSize: 36, fontSize: 21),
                           const SizedBox(height: 34),
-                          Text('ACCOUNT', style: velaEyebrowStyle),
+                          Text(l.authEyebrow, style: velaEyebrowStyle),
                           const SizedBox(height: 12),
                           Text(headline, style: velaH1(context)),
                           const SizedBox(height: 14),
@@ -142,7 +143,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                     textInputAction: TextInputAction.next,
                                     style: const TextStyle(fontSize: 14.5),
                                     decoration: InputDecoration(
-                                      labelText: 'Name (optional)',
+                                      labelText: l.authName,
                                       prefixIcon: Icon(Icons.person_outline_rounded, size: 20, color: VelaColors.faint),
                                     ),
                                   ),
@@ -159,7 +160,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                   onSubmitted: (_) => _passwordFocus.requestFocus(),
                                   style: const TextStyle(fontSize: 14.5),
                                   decoration: InputDecoration(
-                                    labelText: 'Email',
+                                    labelText: l.authEmail,
                                     prefixIcon: Icon(Icons.alternate_email_rounded, size: 20, color: VelaColors.faint),
                                   ),
                                 ),
@@ -174,13 +175,13 @@ class _AuthScreenState extends State<AuthScreen> {
                                   onSubmitted: (_) => _submit(),
                                   style: const TextStyle(fontSize: 14.5),
                                   decoration: InputDecoration(
-                                    labelText: 'Password',
-                                    helperText: _isCreate ? 'At least 8 characters' : null,
+                                    labelText: l.authPassword,
+                                    helperText: _isCreate ? l.authPasswordHelper : null,
                                     helperStyle: TextStyle(fontSize: 11.5, color: VelaColors.faint),
                                     prefixIcon: Icon(Icons.lock_outline_rounded, size: 20, color: VelaColors.faint),
                                     suffixIcon: IconButton(
                                       onPressed: () => setState(() => _obscure = !_obscure),
-                                      tooltip: _obscure ? 'Show password' : 'Hide password',
+                                      tooltip: _obscure ? l.authShowPassword : l.authHidePassword,
                                       icon: Icon(
                                         _obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
                                         size: 19,
@@ -207,7 +208,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                 const SizedBox(height: 18),
                                 PrimaryButton(
                                   key: const Key('auth-submit'),
-                                  label: _isCreate ? 'Create account' : 'Sign in',
+                                  label: _isCreate ? l.authCreateAccount : l.authSignIn,
                                   icon: _isCreate ? Icons.person_add_alt_1_rounded : Icons.login_rounded,
                                   loading: _busy,
                                   onTap: _busy ? null : _submit,
@@ -221,7 +222,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                       key: const Key('forgot-password-button'),
                                       onPressed: _busy ? null : _openResetPassword,
                                       child: Text(
-                                        'Forgot password?',
+                                        l.authForgotPassword,
                                         style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: VelaColors.accentText),
                                       ),
                                     ),
@@ -237,7 +238,7 @@ class _AuthScreenState extends State<AuthScreen> {
                               const SizedBox(width: 7),
                               Expanded(
                                 child: Text(
-                                  'Local-first: this account is stored on this device only. Encrypted cloud sync is coming in a later update.',
+                                  l.authLocalFirst,
                                   style: TextStyle(fontSize: 11.5, height: 1.45, color: VelaColors.faint),
                                 ),
                               ),
@@ -250,10 +251,10 @@ class _AuthScreenState extends State<AuthScreen> {
                               spacing: 4,
                               crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
-                                Text('By continuing you agree to our', style: TextStyle(fontSize: 11.5, color: VelaColors.faint)),
-                                _inlineLink('Terms', () => _openLegal(LegalDoc.terms)),
+                                Text(l.authAgreePrefix, style: TextStyle(fontSize: 11.5, color: VelaColors.faint)),
+                                _inlineLink(l.authTerms, () => _openLegal(LegalDoc.terms)),
                                 Text('&', style: TextStyle(fontSize: 11.5, color: VelaColors.faint)),
-                                _inlineLink('Privacy Policy', () => _openLegal(LegalDoc.privacy)),
+                                _inlineLink(l.authPrivacy, () => _openLegal(LegalDoc.privacy)),
                               ],
                             ),
                           ),
@@ -273,12 +274,18 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Widget _inlineLink(String label, VoidCallback onTap) {
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Text(
-        label,
-        style: TextStyle(fontSize: 11.5, color: VelaColors.accent2, fontWeight: FontWeight.w600),
+    return Semantics(
+      link: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(6),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 4),
+          child: Text(
+            label,
+            style: TextStyle(fontSize: 11.5, color: VelaColors.accent2, fontWeight: FontWeight.w600),
+          ),
+        ),
       ),
     );
   }
@@ -317,18 +324,19 @@ class _ResetPasswordDialogState extends State<_ResetPasswordDialog> {
 
   Future<void> _submit() async {
     if (_busy) return;
+    final l = AppL10n.of(context);
     final email = _email.text.trim();
     final password = _newPassword.text;
     if (email.isEmpty) {
-      setState(() => _error = 'Enter your account email.');
+      setState(() => _error = l.resetEmailRequired);
       return;
     }
     if (password.length < 8) {
-      setState(() => _error = 'Use at least 8 characters for your new password.');
+      setState(() => _error = l.resetPasswordTooShort);
       return;
     }
     if (password != _confirm.text) {
-      setState(() => _error = 'Passwords do not match.');
+      setState(() => _error = l.resetMismatch);
       return;
     }
     setState(() {
@@ -343,13 +351,13 @@ class _ResetPasswordDialogState extends State<_ResetPasswordDialog> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = e.message;
+        _error = localizedAuthError(l, e.message);
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = 'Something went wrong. Please try again.';
+        _error = l.authGenericError;
       });
     }
   }
@@ -375,16 +383,17 @@ class _ResetPasswordDialogState extends State<_ResetPasswordDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppL10n.of(context);
     return AlertDialog(
       backgroundColor: VelaColors.surface,
-      title: const Text('Reset account password', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
+      title: Text(l.resetTitle, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Enter the email for the account on this device and choose a new password. Recovery is device-local: no email is sent in this version.',
+              l.resetBody,
               style: TextStyle(fontSize: 13, height: 1.45, color: VelaColors.muted),
             ),
             const SizedBox(height: 14),
@@ -398,7 +407,7 @@ class _ResetPasswordDialogState extends State<_ResetPasswordDialog> {
               textInputAction: TextInputAction.next,
               onChanged: (_) => _clearError(),
               style: const TextStyle(fontSize: 14.5),
-              decoration: _decoration(hint: 'Account email', icon: Icons.alternate_email_rounded),
+              decoration: _decoration(hint: l.resetEmail, icon: Icons.alternate_email_rounded),
             ),
             const SizedBox(height: 10),
             TextField(
@@ -409,7 +418,7 @@ class _ResetPasswordDialogState extends State<_ResetPasswordDialog> {
               textInputAction: TextInputAction.next,
               onChanged: (_) => _clearError(),
               style: const TextStyle(fontSize: 14.5),
-              decoration: _decoration(hint: 'New password (8+ characters)', icon: Icons.lock_outline_rounded),
+              decoration: _decoration(hint: l.resetNewPassword, icon: Icons.lock_outline_rounded),
             ),
             const SizedBox(height: 10),
             TextField(
@@ -421,7 +430,7 @@ class _ResetPasswordDialogState extends State<_ResetPasswordDialog> {
               onChanged: (_) => _clearError(),
               onSubmitted: (_) => _submit(),
               style: const TextStyle(fontSize: 14.5),
-              decoration: _decoration(hint: 'Confirm new password', icon: Icons.lock_outline_rounded),
+              decoration: _decoration(hint: l.resetConfirm, icon: Icons.lock_outline_rounded),
             ),
             if (_error != null) ...[
               const SizedBox(height: 10),
@@ -443,11 +452,11 @@ class _ResetPasswordDialogState extends State<_ResetPasswordDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: _busy ? null : () => Navigator.of(context).pop(), child: const Text('Cancel')),
+        TextButton(onPressed: _busy ? null : () => Navigator.of(context).pop(), child: Text(l.commonCancel)),
         TextButton(
           key: const Key('reset-password-submit'),
           onPressed: _busy ? null : _submit,
-          child: Text(_busy ? 'Resetting…' : 'Reset password'),
+          child: Text(_busy ? l.resetBusy : l.resetSubmit),
         ),
       ],
     );

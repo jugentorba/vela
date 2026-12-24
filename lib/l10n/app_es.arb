@@ -22,7 +22,7 @@
   "languageSystem": "Predeterminado del sistema",
   "languageEnglish": "English",
   "languageSpanish": "Español",
-  "languageSheetNote": "El español cubre la navegación, los ajustes y la pantalla de bloqueo; el resto de pantallas sigue en inglés por ahora.",
+  "languageSheetNote": "El español cubre la navegación, el inicio de sesión y la bienvenida, los ajustes, los perfiles y la pantalla de bloqueo; el resto de pantallas sigue en inglés por ahora.",
   "languageSystemDesc": "Sigue el idioma de tu dispositivo (English o Español).",
   "languageEnDesc": "Usar Vela en inglés.",
   "languageEsDesc": "Usar Vela en español.",
@@ -43,5 +43,127 @@
   "bioLockedOut": "La biometría está bloqueada. Usa tu PIN.",
   "bioUnavailable": "La biometría no está disponible ahora. Usa tu PIN.",
   "bioFailed": "No se pudo desbloquear con biometría. Usa tu PIN.",
-  "bioError": "No se pudo usar la biometría. Usa tu PIN."
+  "bioError": "No se pudo usar la biometría. Usa tu PIN.",
+  "commonCancel": "Cancelar",
+  "commonSave": "Guardar",
+  "commonDelete": "Eliminar",
+  "commonBack": "Atrás",
+  "authGenericError": "Algo salió mal. Inténtalo de nuevo.",
+  "authHeadlineCreate": "Crea tu\ncuenta.",
+  "authHeadlineSignIn": "Bienvenido\nde nuevo.",
+  "authLeadCreate": "Una sola cuenta mantiene juntas tus fuentes, tu biblioteca y tu progreso: inicia sesión antes de añadir contenido.",
+  "authLeadSignIn": "Inicia sesión para abrir tu biblioteca, tus fuentes y tu progreso.",
+  "authEyebrow": "CUENTA",
+  "authName": "Nombre (opcional)",
+  "authEmail": "Correo electrónico",
+  "authPassword": "Contraseña",
+  "authPasswordHelper": "Al menos 8 caracteres",
+  "authShowPassword": "Mostrar contraseña",
+  "authHidePassword": "Ocultar contraseña",
+  "authCreateAccount": "Crear cuenta",
+  "authSignIn": "Iniciar sesión",
+  "authForgotPassword": "¿Olvidaste tu contraseña?",
+  "authLocalFirst": "Local primero: esta cuenta se guarda solo en este dispositivo. La sincronización cifrada en la nube llegará en una próxima actualización.",
+  "authAgreePrefix": "Al continuar, aceptas nuestros",
+  "authTerms": "Términos",
+  "authPrivacy": "Política de Privacidad",
+  "resetTitle": "Restablecer contraseña de la cuenta",
+  "resetBody": "Introduce el correo de la cuenta en este dispositivo y elige una nueva contraseña. La recuperación es local: en esta versión no se envía ningún correo.",
+  "resetEmail": "Correo de la cuenta",
+  "resetNewPassword": "Nueva contraseña (8+ caracteres)",
+  "resetConfirm": "Confirmar nueva contraseña",
+  "resetBusy": "Restableciendo…",
+  "resetSubmit": "Restablecer contraseña",
+  "resetEmailRequired": "Introduce el correo de tu cuenta.",
+  "resetPasswordTooShort": "Usa al menos 8 caracteres para tu nueva contraseña.",
+  "resetMismatch": "Las contraseñas no coinciden.",
+  "authErrAccountExists": "Ya existe una cuenta en este dispositivo. Inicia sesión o elimínala primero.",
+  "authErrInvalidEmail": "Introduce un correo electrónico válido.",
+  "authErrPasswordShort": "Usa al menos 8 caracteres para tu contraseña.",
+  "authErrNoAccount": "Aún no existe ninguna cuenta en este dispositivo. Crea una primero.",
+  "authErrBadCredentials": "El correo o la contraseña son incorrectos.",
+  "authErrEmailMismatch": "Ese correo no coincide con la cuenta de este dispositivo.",
+  "authErrNewPasswordShort": "Usa al menos 8 caracteres para tu nueva contraseña.",
+  "authErrAccountNotFound": "No se encontró ninguna cuenta.",
+  "authErrNameEmpty": "El nombre no puede estar vacío.",
+  "onboardingWelcome": "BIENVENIDO",
+  "onboardingTitleLead": "Tu contenido,\n",
+  "onboardingTitleAccent": "tus fuentes.",
+  "onboardingLead": "No hay nada precargado. Añade lo que quieras ver: tus addons, listas y archivos.",
+  "onboardingAddonTitle": "Enlace de addon",
+  "onboardingAddonSubtitle": "Pega la URL del manifiesto",
+  "onboardingM3uTitle": "Lista M3U",
+  "onboardingM3uSubtitle": "Enlace · Canales de TV en vivo",
+  "onboardingXtreamTitle": "Cuenta Xtream",
+  "onboardingXtreamSubtitle": "Servidor, usuario, contraseña · TV en vivo",
+  "onboardingWebdavTitle": "Servidor WebDAV",
+  "onboardingWebdavSubtitle": "Tu propio recurso de red · Películas y vídeos",
+  "onboardingLocalTitle": "Archivos locales",
+  "onboardingLocalSubtitle": "Elige vídeos de este dispositivo",
+  "onboardingAddFirst": "Añade tu primera fuente",
+  "onboardingSkip": "Omitir por ahora",
+  "onboardingLegal": "Añade solo fuentes a las que tengas derecho a acceder.",
+  "profilesTitle": "Perfiles",
+  "profilesIntro": "Cada perfil mantiene su propia biblioteca, progreso, canales favoritos, inicio y ajustes de reproducción y color. Las fuentes (addons, listas, Xtream) se comparten entre perfiles.",
+  "profilesOwnerNote": "Main es el propietario de la cuenta: solo Main puede añadir, renombrar o eliminar perfiles y establecer, restablecer o quitar PIN.",
+  "profilesSwitchOnlyNote": "Solo cambio: solo el perfil Main puede añadir, renombrar o eliminar perfiles y establecer o restablecer PIN.",
+  "profilesNew": "Nuevo perfil",
+  "profilesFooterManage": "Toca otro perfil para cambiar a él. Un perfil nuevo empieza vacío con los ajustes predeterminados. Usa el icono de candado para pedir un PIN de 4 dígitos, incluso tras reiniciar la app. Restablecer un PIN no requiere el PIN anterior.",
+  "profilesFooterSwitchOnly": "Toca otro perfil para cambiar a él. Los perfiles bloqueados piden su PIN de 4 dígitos. Solo Main puede añadir, renombrar o eliminar perfiles o restablecer PIN.",
+  "profilesWatchingNow": "Viendo ahora",
+  "profilesLockedSubtitle": "Bloqueado · PIN para cambiar",
+  "profilesTapToSwitch": "Toca para cambiar",
+  "profilesResetOrRemovePin": "Restablecer o quitar PIN",
+  "profilesSetPin": "Establecer PIN",
+  "profilesRename": "Renombrar perfil",
+  "profilesDelete": "Eliminar perfil",
+  "profilesDeleteTitle": "¿Eliminar perfil?",
+  "profilesDeleteBody": "Esto elimina la biblioteca, el progreso, los canales favoritos y los ajustes de {name} de este dispositivo y de la sincronización en la nube. Las fuentes compartidas (addons, listas, Xtream) se conservan.",
+  "@profilesDeleteBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "profilesPinRemoved": "PIN del perfil eliminado",
+  "profilesPinSaved": "PIN del perfil guardado",
+  "profilesRenameTitle": "Renombrar perfil",
+  "profilesNameHint": "Nombre del perfil",
+  "pinSwitchTitle": "Introduce el PIN",
+  "pinSwitchBody": "{name} está bloqueado. Introduce su PIN de 4 dígitos para cambiar.",
+  "@pinSwitchBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pin4": "PIN de 4 dígitos",
+  "pinUseBiometrics": "Usar biometría",
+  "pinManageResetTitle": "Restablecer PIN del perfil",
+  "pinManageSetTitle": "Establecer PIN del perfil",
+  "pinManageResetBody": "Elige un nuevo PIN de 4 dígitos para {name} o quita el bloqueo. Como estás en Main, no se necesita el PIN anterior.",
+  "@pinManageResetBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pinManageSetBody": "Se pedirá un PIN de 4 dígitos para abrir {name}, incluso tras reiniciar la app. Solo el perfil Main puede establecer o restablecer PIN.",
+  "@pinManageSetBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pinManageNewLabel": "Nuevo PIN de 4 dígitos",
+  "pinManageConfirmLabel": "Confirmar nuevo PIN",
+  "pinManageRemove": "Quitar PIN",
+  "pinManageBusy": "Guardando…",
+  "pinManageRequired": "Introduce un nuevo PIN de 4 dígitos.",
+  "pinManageMismatch": "Los PIN no coinciden.",
+  "pinManageOwnerOnly": "Solo el perfil Main puede gestionar PIN."
 }

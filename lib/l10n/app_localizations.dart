@@ -232,7 +232,7 @@ abstract class AppL10n {
   /// No description provided for @languageSheetNote.
   ///
   /// In en, this message translates to:
-  /// **'Spanish currently covers navigation, the Settings home screen and the profile lock screen; other screens remain in English for now.'**
+  /// **'Spanish currently covers navigation, sign-in and onboarding, the Settings home screen, profiles and the profile lock screen; other screens remain in English for now.'**
   String get languageSheetNote;
 
   /// No description provided for @languageSystemDesc.
@@ -360,6 +360,570 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Couldn’t use biometrics. Use your PIN instead.'**
   String get bioError;
+
+  /// No description provided for @commonCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get commonCancel;
+
+  /// No description provided for @commonSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get commonSave;
+
+  /// No description provided for @commonDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get commonDelete;
+
+  /// No description provided for @commonBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get commonBack;
+
+  /// No description provided for @authGenericError.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Please try again.'**
+  String get authGenericError;
+
+  /// No description provided for @authHeadlineCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create your\naccount.'**
+  String get authHeadlineCreate;
+
+  /// No description provided for @authHeadlineSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome\nback.'**
+  String get authHeadlineSignIn;
+
+  /// No description provided for @authLeadCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'One account keeps your sources, library and watch progress together — sign in before you add anything.'**
+  String get authLeadCreate;
+
+  /// No description provided for @authLeadSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to open your library, sources and watch progress.'**
+  String get authLeadSignIn;
+
+  /// No description provided for @authEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'ACCOUNT'**
+  String get authEyebrow;
+
+  /// No description provided for @authName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name (optional)'**
+  String get authName;
+
+  /// No description provided for @authEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get authEmail;
+
+  /// No description provided for @authPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get authPassword;
+
+  /// No description provided for @authPasswordHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 8 characters'**
+  String get authPasswordHelper;
+
+  /// No description provided for @authShowPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get authShowPassword;
+
+  /// No description provided for @authHidePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get authHidePassword;
+
+  /// No description provided for @authCreateAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Create account'**
+  String get authCreateAccount;
+
+  /// No description provided for @authSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get authSignIn;
+
+  /// No description provided for @authForgotPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot password?'**
+  String get authForgotPassword;
+
+  /// No description provided for @authLocalFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Local-first: this account is stored on this device only. Encrypted cloud sync is coming in a later update.'**
+  String get authLocalFirst;
+
+  /// No description provided for @authAgreePrefix.
+  ///
+  /// In en, this message translates to:
+  /// **'By continuing you agree to our'**
+  String get authAgreePrefix;
+
+  /// No description provided for @authTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms'**
+  String get authTerms;
+
+  /// No description provided for @authPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy Policy'**
+  String get authPrivacy;
+
+  /// No description provided for @resetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset account password'**
+  String get resetTitle;
+
+  /// No description provided for @resetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the email for the account on this device and choose a new password. Recovery is device-local: no email is sent in this version.'**
+  String get resetBody;
+
+  /// No description provided for @resetEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Account email'**
+  String get resetEmail;
+
+  /// No description provided for @resetNewPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'New password (8+ characters)'**
+  String get resetNewPassword;
+
+  /// No description provided for @resetConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm new password'**
+  String get resetConfirm;
+
+  /// No description provided for @resetBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Resetting…'**
+  String get resetBusy;
+
+  /// No description provided for @resetSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset password'**
+  String get resetSubmit;
+
+  /// No description provided for @resetEmailRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your account email.'**
+  String get resetEmailRequired;
+
+  /// No description provided for @resetPasswordTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at least 8 characters for your new password.'**
+  String get resetPasswordTooShort;
+
+  /// No description provided for @resetMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Passwords do not match.'**
+  String get resetMismatch;
+
+  /// No description provided for @authErrAccountExists.
+  ///
+  /// In en, this message translates to:
+  /// **'An account already exists on this device. Sign in or delete it first.'**
+  String get authErrAccountExists;
+
+  /// No description provided for @authErrInvalidEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid email address.'**
+  String get authErrInvalidEmail;
+
+  /// No description provided for @authErrPasswordShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at least 8 characters for your password.'**
+  String get authErrPasswordShort;
+
+  /// No description provided for @authErrNoAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'No account exists on this device yet. Create one first.'**
+  String get authErrNoAccount;
+
+  /// No description provided for @authErrBadCredentials.
+  ///
+  /// In en, this message translates to:
+  /// **'Email or password is incorrect.'**
+  String get authErrBadCredentials;
+
+  /// No description provided for @authErrEmailMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'That email doesn’t match the account on this device.'**
+  String get authErrEmailMismatch;
+
+  /// No description provided for @authErrNewPasswordShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at least 8 characters for your new password.'**
+  String get authErrNewPasswordShort;
+
+  /// No description provided for @authErrAccountNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No account found.'**
+  String get authErrAccountNotFound;
+
+  /// No description provided for @authErrNameEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Name cannot be empty.'**
+  String get authErrNameEmpty;
+
+  /// No description provided for @onboardingWelcome.
+  ///
+  /// In en, this message translates to:
+  /// **'WELCOME'**
+  String get onboardingWelcome;
+
+  /// No description provided for @onboardingTitleLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Your media,\n'**
+  String get onboardingTitleLead;
+
+  /// No description provided for @onboardingTitleAccent.
+  ///
+  /// In en, this message translates to:
+  /// **'your sources.'**
+  String get onboardingTitleAccent;
+
+  /// No description provided for @onboardingLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is preloaded. Add what you want to watch — your addons, playlists, and files.'**
+  String get onboardingLead;
+
+  /// No description provided for @onboardingAddonTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Addon link'**
+  String get onboardingAddonTitle;
+
+  /// No description provided for @onboardingAddonSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste a manifest URL'**
+  String get onboardingAddonSubtitle;
+
+  /// No description provided for @onboardingM3uTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'M3U playlist'**
+  String get onboardingM3uTitle;
+
+  /// No description provided for @onboardingM3uSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Link · Live TV channels'**
+  String get onboardingM3uSubtitle;
+
+  /// No description provided for @onboardingXtreamTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Xtream account'**
+  String get onboardingXtreamTitle;
+
+  /// No description provided for @onboardingXtreamSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Server, username, password · Live TV'**
+  String get onboardingXtreamSubtitle;
+
+  /// No description provided for @onboardingWebdavTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'WebDAV server'**
+  String get onboardingWebdavTitle;
+
+  /// No description provided for @onboardingWebdavSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own network share · Movies & videos'**
+  String get onboardingWebdavSubtitle;
+
+  /// No description provided for @onboardingLocalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Local files'**
+  String get onboardingLocalTitle;
+
+  /// No description provided for @onboardingLocalSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick videos from this device'**
+  String get onboardingLocalSubtitle;
+
+  /// No description provided for @onboardingAddFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your first source'**
+  String get onboardingAddFirst;
+
+  /// No description provided for @onboardingSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip for now'**
+  String get onboardingSkip;
+
+  /// No description provided for @onboardingLegal.
+  ///
+  /// In en, this message translates to:
+  /// **'Only add sources you are allowed to access.'**
+  String get onboardingLegal;
+
+  /// No description provided for @profilesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Profiles'**
+  String get profilesTitle;
+
+  /// No description provided for @profilesIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Each profile keeps its own library, watch progress, channel favourites, Home layout and playback/color settings. Sources (addons, playlists, Xtream) are shared across profiles.'**
+  String get profilesIntro;
+
+  /// No description provided for @profilesOwnerNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Main is the account owner: only Main can add, rename or delete profiles and set, reset or remove PINs.'**
+  String get profilesOwnerNote;
+
+  /// No description provided for @profilesSwitchOnlyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch-only: only the Main profile can add, rename or delete profiles and set or reset PINs.'**
+  String get profilesSwitchOnlyNote;
+
+  /// No description provided for @profilesNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New profile'**
+  String get profilesNew;
+
+  /// No description provided for @profilesFooterManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap another profile to switch to it. A new profile starts empty with default settings. Use the lock icon to require a 4-digit PIN — including after restarting the app. Resetting a PIN does not require the old PIN.'**
+  String get profilesFooterManage;
+
+  /// No description provided for @profilesFooterSwitchOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap another profile to switch to it. Locked profiles ask for their 4-digit PIN. Only Main can add, rename or delete profiles or reset PINs.'**
+  String get profilesFooterSwitchOnly;
+
+  /// No description provided for @profilesWatchingNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Watching now'**
+  String get profilesWatchingNow;
+
+  /// No description provided for @profilesLockedSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked · PIN required to switch'**
+  String get profilesLockedSubtitle;
+
+  /// No description provided for @profilesTapToSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to switch'**
+  String get profilesTapToSwitch;
+
+  /// No description provided for @profilesResetOrRemovePin.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset or remove PIN'**
+  String get profilesResetOrRemovePin;
+
+  /// No description provided for @profilesSetPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Set PIN'**
+  String get profilesSetPin;
+
+  /// No description provided for @profilesRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename profile'**
+  String get profilesRename;
+
+  /// No description provided for @profilesDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete profile'**
+  String get profilesDelete;
+
+  /// No description provided for @profilesDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete profile?'**
+  String get profilesDeleteTitle;
+
+  /// No description provided for @profilesDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This removes {name}’s library, watch progress, channel favourites and settings from this device and from cloud sync. Shared sources (addons, playlists, Xtream) stay.'**
+  String profilesDeleteBody(String name);
+
+  /// No description provided for @profilesPinRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile PIN removed'**
+  String get profilesPinRemoved;
+
+  /// No description provided for @profilesPinSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile PIN saved'**
+  String get profilesPinSaved;
+
+  /// No description provided for @profilesRenameTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename profile'**
+  String get profilesRenameTitle;
+
+  /// No description provided for @profilesNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile name'**
+  String get profilesNameHint;
+
+  /// No description provided for @pinSwitchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter PIN'**
+  String get pinSwitchTitle;
+
+  /// No description provided for @pinSwitchBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is locked. Enter its 4-digit PIN to switch.'**
+  String pinSwitchBody(String name);
+
+  /// No description provided for @pin4.
+  ///
+  /// In en, this message translates to:
+  /// **'4-digit PIN'**
+  String get pin4;
+
+  /// No description provided for @pinUseBiometrics.
+  ///
+  /// In en, this message translates to:
+  /// **'Use biometrics'**
+  String get pinUseBiometrics;
+
+  /// No description provided for @pinManageResetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset profile PIN'**
+  String get pinManageResetTitle;
+
+  /// No description provided for @pinManageSetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set profile PIN'**
+  String get pinManageSetTitle;
+
+  /// No description provided for @pinManageResetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a new 4-digit PIN for {name}, or remove the lock. Because you are in Main, the old PIN is not required.'**
+  String pinManageResetBody(String name);
+
+  /// No description provided for @pinManageSetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A 4-digit PIN will be required to open {name}, including after restarting the app. Only the Main profile can set or reset PINs.'**
+  String pinManageSetBody(String name);
+
+  /// No description provided for @pinManageNewLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'New 4-digit PIN'**
+  String get pinManageNewLabel;
+
+  /// No description provided for @pinManageConfirmLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm new PIN'**
+  String get pinManageConfirmLabel;
+
+  /// No description provided for @pinManageRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove PIN'**
+  String get pinManageRemove;
+
+  /// No description provided for @pinManageBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Working…'**
+  String get pinManageBusy;
+
+  /// No description provided for @pinManageRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a new 4-digit PIN.'**
+  String get pinManageRequired;
+
+  /// No description provided for @pinManageMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'PINs do not match.'**
+  String get pinManageMismatch;
+
+  /// No description provided for @pinManageOwnerOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the Main profile can manage PINs.'**
+  String get pinManageOwnerOnly;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {
