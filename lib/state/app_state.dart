@@ -2478,6 +2478,16 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     _markSyncDirty();
   }
 
+  /// Interface language: 'system' (follow the device), 'en' or 'es'
+  /// (invalid → system).
+  Future<void> setLanguage(String id) async {
+    final valid = const ['system', 'en', 'es'].contains(id) ? id : 'system';
+    settings = settings.copyWith(language: valid);
+    await _storage.saveSettings(settings, profileId: activeProfileId);
+    notifyListeners();
+    _markSyncDirty();
+  }
+
   Future<void> setShowHeroSpotlight(bool value) async {
     settings = settings.copyWith(showHeroSpotlight: value);
     await _storage.saveSettings(settings, profileId: activeProfileId);

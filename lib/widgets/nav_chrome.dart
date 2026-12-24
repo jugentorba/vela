@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/app_localizations.dart';
 import '../theme.dart';
 import 'common.dart';
 import 'responsive.dart';
@@ -61,6 +62,8 @@ class _BottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppL10n.of(context);
+    final labels = [l.navHome, l.navLiveTv, l.navLibrary, l.navSettings];
     return SafeArea(
       top: false,
       minimum: const EdgeInsets.only(bottom: 12),
@@ -82,7 +85,7 @@ class _BottomNav extends StatelessWidget {
                   child: Semantics(
                     selected: i == index,
                     button: true,
-                    label: '${kVelaNavItems[i].label} tab',
+                    label: labels[i],
                     child: InkWell(
                       key: ValueKey('nav-item-$i'),
                       onTap: () => onChanged(i),
@@ -96,7 +99,7 @@ class _BottomNav extends StatelessWidget {
                           ),
                           const SizedBox(height: 3),
                           Text(
-                            kVelaNavItems[i].label,
+                            labels[i],
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w600,
@@ -133,6 +136,8 @@ class _SideRail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppL10n.of(context);
+    final labels = [l.navHome, l.navLiveTv, l.navLibrary, l.navSettings];
     return SafeArea(
       right: false,
       child: Padding(
@@ -164,6 +169,7 @@ class _SideRail extends StatelessWidget {
                           padding: const EdgeInsets.only(bottom: 10),
                           child: _RailItem(
                             item: kVelaNavItems[i],
+                            label: labels[i],
                             index: i,
                             selected: i == index,
                             onTap: () => onChanged(i),
@@ -182,9 +188,10 @@ class _SideRail extends StatelessWidget {
 }
 
 class _RailItem extends StatelessWidget {
-  const _RailItem({required this.item, required this.index, required this.selected, required this.onTap});
+  const _RailItem({required this.item, required this.label, required this.index, required this.selected, required this.onTap});
 
   final VelaNavItem item;
+  final String label;
   final int index;
   final bool selected;
   final VoidCallback onTap;
@@ -192,11 +199,11 @@ class _RailItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Tooltip(
-      message: item.label,
+      message: label,
       child: Semantics(
         selected: selected,
         button: true,
-        label: '${item.label} tab',
+        label: label,
         child: Material(
           color: selected ? VelaColors.accent.withValues(alpha: 0.14) : Colors.transparent,
           shape: RoundedRectangleBorder(
@@ -216,7 +223,7 @@ class _RailItem extends StatelessWidget {
                   Icon(item.icon, size: 24, color: selected ? VelaColors.accent : VelaColors.muted),
                   const SizedBox(height: 4),
                   Text(
-                    item.label,
+                    label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(

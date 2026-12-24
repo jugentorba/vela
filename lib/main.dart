@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import 'data/account_store.dart';
 import 'data/storage.dart';
+import 'l10n/l10n.dart';
 import 'screens/auth_screen.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/root_shell.dart';
@@ -43,9 +44,11 @@ class VelaApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Watch AppState so accent-color and theme changes rebuild the Material theme.
-    context.watch<AppState>();
+    // Watch AppState so accent-color, theme and language changes rebuild the app.
+    final state = context.watch<AppState>();
     final theme = buildVelaTheme();
+    final language = state.settings.language;
+    final appLocale = (language == 'en' || language == 'es') ? Locale(language) : null;
     final overlay = SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
       statusBarIconBrightness: VelaColors.isLight ? Brightness.dark : Brightness.light,
@@ -61,6 +64,9 @@ class VelaApp extends StatelessWidget {
       theme: theme,
       darkTheme: theme,
       themeMode: ThemeMode.dark,
+      locale: appLocale,
+      localizationsDelegates: velaLocalizationsDelegates,
+      supportedLocales: AppL10n.supportedLocales,
       // Keep large accessibility text sizes usable (clamped to 90%–150%).
       builder: (context, child) {
         final media = MediaQuery.of(context);

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../core/biometric_auth.dart';
+import '../l10n/l10n.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
@@ -402,7 +403,7 @@ class _PinSwitchDialogState extends State<_PinSwitchDialog> {
     }
     setState(() {
       _busy = false;
-      _error = biometricErrorMessage(outcome);
+      _error = biometricOutcomeText(AppL10n.of(context), outcome);
     });
   }
 

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vela/l10n/l10n.dart';
 import 'package:vela/theme.dart';
 import 'package:vela/widgets/nav_chrome.dart';
 import 'package:vela/widgets/responsive.dart';
@@ -81,6 +82,8 @@ void main() {
     var index = 0;
     Widget build() => MaterialApp(
           theme: buildVelaTheme(),
+          localizationsDelegates: velaLocalizationsDelegates,
+          supportedLocales: AppL10n.supportedLocales,
           home: StatefulBuilder(
             builder: (context, setState) => VelaNavScaffold(
               index: index,

@@ -77,6 +77,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   bool? _pipLastActive;
   int? _pipLastHash;
   String? _audioTrackSummary;
+  bool _muted = false;
   StreamCandidate? _winner;
 
   late MediaItem _item;
@@ -320,6 +321,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
     if (_playbackSpeed != 1.0) {
       try {
         await controller.setPlaybackSpeed(_playbackSpeed);
+      } catch (_) {}
+    }
+    if (_muted) {
+      try {
+        await controller.setVolume(0);
       } catch (_) {}
     }
     try {
@@ -651,6 +657,51 @@ class _PlayerScreenState extends State<PlayerScreen> {
     await _seekToIntro(marker);
   }
 
+  Future<void> _toggleMute() async {
+    final controller = _controller;
+    if (controller == null) return;
+    final next = !_muted;
+    try {
+      await controller.setVolume(next ? 0.0 : 1.0);
+    } catch (_) {
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _muted = next);
+    showVelaSnack(context, next ? 'Muted' : 'Sound on');
+    _wakeControls();
+  }
+
+  /// Hardware-keyboard / TV remote shortcuts: Space (or media play/pause/K)
+  /// toggles playback, Left/Right seek ±10 s, M mutes, Esc goes back.
+  KeyEventResult _onKeyEvent(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) return KeyEventResult.ignored;
+    if (_phase != _Phase.ready || _controller == null) return KeyEventResult.ignored;
+    final key = event.logicalKey;
+    final firstPress = event is KeyDownEvent;
+    if (key == LogicalKeyboardKey.space || key == LogicalKeyboardKey.mediaPlayPause || key == LogicalKeyboardKey.keyK) {
+      if (firstPress) _togglePlay();
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.arrowLeft || key == LogicalKeyboardKey.mediaRewind) {
+      _seekRelative(-10000);
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.arrowRight || key == LogicalKeyboardKey.mediaFastForward) {
+      _seekRelative(10000);
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.keyM) {
+      if (firstPress) _toggleMute();
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.escape || key == LogicalKeyboardKey.goBack) {
+      if (firstPress && !_pipInPip) Navigator.of(context).maybePop();
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
   String? get _externalStreamUrl {
     final winner = _winner;
     if (winner == null) return null;
@@ -921,7 +972,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return Focus(
+      autofocus: true,
+      onKeyEvent: _onKeyEvent,
+      child: Scaffold(
       backgroundColor: Colors.black,
       body: Stack(
         fit: StackFit.expand,
@@ -930,6 +984,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
           if (_phase == _Phase.ready && !_pipInPip) _buildOverlay(),
           if (_phase == _Phase.ready && !_pipInPip && _upNextTarget != null) _buildUpNextOverlay(),
         ],
+      ),
       ),
     );
   }
@@ -1813,6 +1868,15 @@ class _MorePlaybackSheet extends StatelessWidget {
                       ),
                     ],
                   ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(22, 8, 22, 0),
+                child: Text(
+                  'Keyboard: Space play/pause · ←/→ seek 10s · M mute · Esc back',
+                  key: const Key('more-keyboard-hint'),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 11, color: VelaColors.faint),
                 ),
               ),
             ],

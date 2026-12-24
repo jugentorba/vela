@@ -1773,6 +1773,155 @@ void main() {
     expect(state.canUseBiometrics, isFalse);
   });
 
+
+  testWidgets('player keyboard controls: Space pause/play, arrows seek, M mute, Esc back', (tester) async {
+    const addonBase = String.fromEnvironment('VELA_TEST_ADDON', defaultValue: 'http://127.0.0.1:8899');
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    await const FlutterSecureStorage().deleteAll();
+    final accounts = AccountStore(prefs, iterations: 25);
+    await accounts.createAccount(email: 'keyboard-tester@example.com', name: 'Avery', password: 'password123');
+    await prefs.setBool('vela.onboarded.v1', true);
+    await prefs.setString('vela.addons.v1', jsonEncode([
+      {'url': addonBase, 'enabled': true},
+    ]));
+
+    await _launchApp(tester);
+    await _pumpUntil(tester, find.text('Vela Test Films'), timeout: const Duration(seconds: 25));
+    await tester.tap(find.text('More info'));
+    await _pumpUntil(tester, find.text('Play'), timeout: const Duration(seconds: 10));
+    await tester.tap(find.text('Play'));
+    await _pumpUntil(tester, find.byType(VideoPlayer), timeout: const Duration(seconds: 30));
+    await tester.pump(const Duration(milliseconds: 900));
+    final controller = tester.widget<VideoPlayer>(find.byType(VideoPlayer)).controller;
+    expect(controller.value.isPlaying, isTrue);
+
+    // Space toggles play/pause.
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(controller.value.isPlaying, isFalse);
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(controller.value.isPlaying, isTrue);
+
+    // ArrowRight seeks forward ~10s, ArrowLeft back ~10s (click is 24s long).
+    final before = controller.value.position.inMilliseconds;
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pump(const Duration(milliseconds: 700));
+    final afterFwd = controller.value.position.inMilliseconds;
+    expect(afterFwd - before, greaterThan(7000));
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pump(const Duration(milliseconds: 700));
+    final afterBack = controller.value.position.inMilliseconds;
+    expect(afterFwd - afterBack, greaterThan(7000));
+
+    // M mutes and unmutes.
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyM);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(controller.value.volume, 0.0);
+    expect(find.text('Muted'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyM);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(controller.value.volume, closeTo(1.0, 0.001));
+
+    // Escape leaves the player (back to the detail page); the pop transition
+    // keeps the VideoPlayer in the tree for a few frames.
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    final popDeadline = DateTime.now().add(const Duration(seconds: 6));
+    while (DateTime.now().isBefore(popDeadline) && find.byType(VideoPlayer).evaluate().isNotEmpty) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.byType(VideoPlayer), findsNothing);
+    await _pumpUntil(tester, find.text('Play'), timeout: const Duration(seconds: 10));
+  });
+
+
+  testWidgets('language: switch to Español -> shell, Settings and lock gate translate; back to English', (tester) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    await const FlutterSecureStorage().deleteAll();
+    final accounts = AccountStore(prefs, iterations: 25);
+    await accounts.createAccount(email: 'language-tester@example.com', name: 'Avery', password: 'password123');
+    await prefs.setBool('vela.onboarded.v1', true);
+
+    await _launchApp(tester);
+    await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 25));
+    expect(find.text('Home'), findsWidgets);
+    final state = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
+    expect(state.settings.language, 'system');
+
+    // Settings → Customization → Language → Español.
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await _pumpUntil(tester, find.byIcon(Icons.settings_rounded), timeout: const Duration(seconds: 10));
+    await tester.pump(const Duration(milliseconds: 400));
+    final scrollable = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(find.byKey(const Key('language-row')), 200, scrollable: scrollable);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byKey(const Key('language-row')));
+    await _pumpUntil(tester, find.byKey(const Key('language-sheet')), timeout: const Duration(seconds: 10));
+    expect(find.text('Language'), findsWidgets);
+    expect(find.text('System default'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('language-option-es')));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.byKey(const ValueKey('language-option-es')));
+    await tester.pump(const Duration(milliseconds: 700));
+
+    // Shell + Settings home are now Spanish and the choice is persisted.
+    expect(state.settings.language, 'es');
+    final persisted = jsonDecode(prefs.getString('vela.settings.v1')!) as Map<String, dynamic>;
+    expect(persisted['language'], 'es');
+    expect(find.text('Inicio'), findsWidgets);
+    expect(find.text('TV en vivo'), findsWidgets);
+    expect(find.text('Biblioteca'), findsWidgets);
+    expect(find.text('Ajustes'), findsWidgets);
+    expect(find.text('Idioma'), findsOneWidget); // Customization row
+    expect(find.text('Perfiles'), findsOneWidget);
+
+    // The lock gate is translated too (wrong PIN message included).
+    expect(await state.setProfilePin(Profile.defaultId, '1357'), isTrue);
+    state.didChangeAppLifecycleState(AppLifecycleState.paused);
+    await tester.pump(const Duration(milliseconds: 500));
+    await _pumpUntil(tester, find.byKey(const Key('lock-pin-input')), timeout: const Duration(seconds: 10));
+    expect(find.text('Este perfil está bloqueado'), findsOneWidget);
+    expect(find.textContaining('Introduce el PIN de 4 dígitos para ver contenido como Main.'), findsOneWidget);
+    expect(find.text('Desbloquear'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('lock-pin-input')), '0000');
+    await tester.tap(find.byKey(const Key('lock-unlock-button')));
+    await _pumpUntil(tester, find.text('PIN incorrecto. Inténtalo de nuevo.'), timeout: const Duration(seconds: 10));
+    await tester.enterText(find.byKey(const Key('lock-pin-input')), '1357');
+    await tester.tap(find.byKey(const Key('lock-unlock-button')));
+    final unlockDeadline = DateTime.now().add(const Duration(seconds: 10));
+    while (DateTime.now().isBefore(unlockDeadline) && find.byKey(const Key('lock-pin-input')).evaluate().isNotEmpty) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.byKey(const Key('lock-pin-input')), findsNothing);
+
+    // Back on Settings: switch to English, then back to System default.
+    final scrollable2 = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(find.byKey(const Key('language-row')), 160, scrollable: scrollable2);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byKey(const Key('language-row')));
+    await _pumpUntil(tester, find.byKey(const Key('language-sheet')), timeout: const Duration(seconds: 10));
+    await tester.ensureVisible(find.byKey(const ValueKey('language-option-en')));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.byKey(const ValueKey('language-option-en')));
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(state.settings.language, 'en');
+    expect(find.text('Language'), findsOneWidget);
+    expect(find.text('Profiles'), findsOneWidget);
+    expect(find.text('Settings'), findsWidgets);
+    expect(jsonDecode(prefs.getString('vela.settings.v1')!)['language'], 'en');
+
+    await tester.tap(find.byKey(const Key('language-row')));
+    await _pumpUntil(tester, find.byKey(const Key('language-sheet')), timeout: const Duration(seconds: 10));
+    await tester.ensureVisible(find.byKey(const ValueKey('language-option-system')));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.byKey(const ValueKey('language-option-system')));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(state.settings.language, 'system');
+    expect(jsonDecode(prefs.getString('vela.settings.v1')!)['language'], 'system');
+  });
+
   testWidgets('playback extras: multi-audio picker, external handoff & PiP', (tester) async {
     const addonBase = String.fromEnvironment('VELA_TEST_ADDON', defaultValue: 'http://127.0.0.1:8899');
     // Tapping the More button while controls are hidden falls through to the

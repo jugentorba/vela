@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../core/sync_client.dart';
+import '../l10n/app_localizations.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
@@ -9,6 +10,7 @@ import '../widgets/add_playlist_sheet.dart';
 import '../widgets/add_source_sheet.dart';
 import '../widgets/accent_sheet.dart';
 import '../widgets/theme_sheet.dart';
+import '../widgets/language_sheet.dart';
 import '../widgets/subtitle_style_sheet.dart';
 import '../widgets/responsive.dart';
 import '../widgets/add_xtream_sheet.dart';
@@ -336,6 +338,7 @@ class SettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
+    final l = AppL10n.of(context);
     return SafeArea(
       bottom: false,
       // Centered, width-capped column on tablets / wide windows.
@@ -347,11 +350,11 @@ class SettingsScreen extends StatelessWidget {
         key: const PageStorageKey('settings-list'),
         padding: const EdgeInsets.only(top: 14, bottom: 122),
         children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(22, 0, 22, 6),
-            child: Text('Settings', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -1.0)),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(22, 0, 22, 6),
+            child: Text(l.settingsTitle, style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -1.0)),
           ),
-          const _SectionLabel('Account'),
+          _SectionLabel(l.sectionAccount),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 22),
             child: _Panel(
@@ -400,7 +403,7 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 24),
-          const _SectionLabel('Sync'),
+          _SectionLabel(l.sectionSync),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 22),
             child: _Panel(
@@ -485,7 +488,7 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 24),
-          const _SectionLabel('Sources'),
+          _SectionLabel(l.sectionSources),
           if (state.addons.isEmpty)
             const Padding(
               padding: EdgeInsets.fromLTRB(22, 0, 22, 12),
@@ -608,36 +611,42 @@ class SettingsScreen extends StatelessWidget {
             ],
           ],
           const SizedBox(height: 24),
-          const _SectionLabel('Customization'),
+          _SectionLabel(l.sectionCustomization),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 22),
             child: _Panel(
               children: _withDividers([
                 _NavRow(
                   icon: Icons.people_alt_outlined,
-                  title: 'Profiles',
+                  title: l.settingsProfiles,
                   onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ProfilesScreen())),
                 ),
                 _NavRow(
                   icon: Icons.dashboard_customize_outlined,
-                  title: 'Home layout, posters & sections',
+                  title: l.settingsHomeLayout,
                   onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CustomizeScreen())),
                 ),
                 _NavRow(
                   icon: Icons.palette_outlined,
-                  title: 'Accent color',
+                  title: l.settingsAccentColor,
                   onTap: () => showAccentColorSheet(context),
                 ),
                 _NavRow(
                   icon: Icons.contrast_rounded,
-                  title: 'Theme',
+                  title: l.settingsTheme,
                   onTap: () => showThemeSheet(context),
+                ),
+                _NavRow(
+                  key: const Key('language-row'),
+                  icon: Icons.language_rounded,
+                  title: l.settingsLanguage,
+                  onTap: () => showLanguageSheet(context),
                 ),
               ]),
             ),
           ),
           const SizedBox(height: 24),
-          const _SectionLabel('Playback'),
+          _SectionLabel(l.sectionPlayback),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 22),
             child: _Panel(
@@ -698,7 +707,7 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 24),
-          const _SectionLabel('Legal'),
+          _SectionLabel(l.sectionLegal),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 22),
             child: _Panel(
@@ -727,7 +736,7 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 24),
-          const _SectionLabel('About'),
+          _SectionLabel(l.sectionAbout),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 22),
             child: _Panel(
@@ -745,7 +754,7 @@ class SettingsScreen extends StatelessWidget {
                           children: [
                             const Text('Vela', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                             const SizedBox(height: 2),
-                            Text('Version 1.29.0 (M30)', style: TextStyle(fontSize: 12, color: VelaColors.muted)),
+                            Text('Version 1.30.0 (M31)', style: TextStyle(fontSize: 12, color: VelaColors.muted)),
                             const SizedBox(height: 8),
                             Text(
                               'A neutral media hub for your own sources. Nothing is preloaded and no content is hosted or provided.',
@@ -763,7 +772,7 @@ class SettingsScreen extends StatelessWidget {
                   onTap: () => showLicensePage(
                     context: context,
                     applicationName: 'Vela',
-                    applicationVersion: '1.29.0',
+                    applicationVersion: '1.30.0',
                     applicationLegalese: 'Vela is a neutral media player. It ships with no content or addons.',
                   ),
                 ),

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../core/biometric_auth.dart';
+import '../l10n/l10n.dart';
 import '../data/account_store.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
@@ -38,9 +39,10 @@ class _ProfileLockScreenState extends State<ProfileLockScreen> {
 
   Future<void> _unlock() async {
     if (_checking) return;
+    final l = AppL10n.of(context);
     final pin = _pin.text;
     if (pin.length != 4) {
-      setState(() => _error = 'Enter your 4-digit PIN.');
+      setState(() => _error = l.lockPinRequired);
       return;
     }
     setState(() {
@@ -54,7 +56,7 @@ class _ProfileLockScreenState extends State<ProfileLockScreen> {
     final cooldown = appState.pinCooldownRemaining(widget.profile.id);
     setState(() {
       _checking = false;
-      _error = cooldown > 0 ? null : 'Wrong PIN. Try again.';
+      _error = cooldown > 0 ? null : l.lockWrongPin;
       _pin.clear();
     });
   }
@@ -71,7 +73,7 @@ class _ProfileLockScreenState extends State<ProfileLockScreen> {
     if (outcome == BiometricOutcome.success) return; // RootShell swaps the gate out.
     setState(() {
       _bioChecking = false;
-      _error = biometricErrorMessage(outcome);
+      _error = biometricOutcomeText(AppL10n.of(context), outcome);
     });
   }
 
@@ -105,6 +107,7 @@ class _ProfileLockScreenState extends State<ProfileLockScreen> {
   @override
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
+    final l = AppL10n.of(context);
     final cooldown = appState.pinCooldownRemaining(widget.profile.id);
     if (cooldown > 0) {
       _cooldownTimer ??= Timer.periodic(const Duration(seconds: 1), (_) {
@@ -157,12 +160,12 @@ class _ProfileLockScreenState extends State<ProfileLockScreen> {
                     children: [
                       Icon(Icons.lock_rounded, size: 14, color: VelaColors.accentText),
                       const SizedBox(width: 5),
-                      Text('This profile is locked', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: 0.4, color: VelaColors.accentText)),
+                      Text(l.lockTitle, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: 0.4, color: VelaColors.accentText)),
                     ],
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    'Enter the 4-digit PIN to watch as $name.',
+                    l.lockPrompt(name),
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 13, height: 1.45, color: VelaColors.muted),
                   ),
@@ -203,7 +206,7 @@ class _ProfileLockScreenState extends State<ProfileLockScreen> {
                   if (cooldown > 0) ...[
                     const SizedBox(height: 8),
                     Text(
-                      'Too many attempts. Try again in ${cooldown}s.',
+                      l.lockCooldown(cooldown),
                       key: const Key('lock-cooldown'),
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: VelaColors.danger),
@@ -217,7 +220,7 @@ class _ProfileLockScreenState extends State<ProfileLockScreen> {
                     width: double.infinity,
                     child: PrimaryButton(
                       key: const Key('lock-unlock-button'),
-                      label: _checking ? 'Checking…' : 'Unlock',
+                      label: _checking ? l.lockChecking : l.lockUnlock,
                       icon: Icons.lock_open_rounded,
                       height: 52,
                       onTap: (_checking || cooldown > 0) ? null : _unlock,
@@ -229,7 +232,7 @@ class _ProfileLockScreenState extends State<ProfileLockScreen> {
                       width: double.infinity,
                       child: GhostButton(
                         key: const Key('lock-biometric-button'),
-                        label: _bioChecking ? 'Waiting for biometrics…' : 'Unlock with biometrics',
+                        label: _bioChecking ? l.lockWaitingBiometric : l.lockBiometric,
                         icon: appState.biometricAvailability.face ? Icons.face_rounded : Icons.fingerprint_rounded,
                         height: 50,
                         onTap: (_checking || _bioChecking) ? null : _unlockWithBiometrics,
@@ -242,7 +245,7 @@ class _ProfileLockScreenState extends State<ProfileLockScreen> {
                       key: const Key('lock-forgot-pin'),
                       onPressed: _checking ? null : _openRecovery,
                       child: Text(
-                        'Forgot PIN? Reset with account password',
+                        l.lockForgotPasswordPin,
                         style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: VelaColors.accentText),
                       ),
                     ),
@@ -250,7 +253,7 @@ class _ProfileLockScreenState extends State<ProfileLockScreen> {
                       key: const Key('lock-recover-email'),
                       onPressed: _checking ? null : _openEmailRecovery,
                       child: Text(
-                        'Forgot PIN & password? Recover with account email',
+                        l.lockForgotBoth,
                         style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: VelaColors.accentText),
                       ),
                     ),
@@ -260,7 +263,7 @@ class _ProfileLockScreenState extends State<ProfileLockScreen> {
                       key: const Key('lock-go-main'),
                       onPressed: _checking ? null : _goToMain,
                       child: Text(
-                        'Forgot this PIN? Go to Main to reset it',
+                        l.lockForgotThisPin,
                         style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: VelaColors.accentText),
                       ),
                     ),
@@ -269,7 +272,7 @@ class _ProfileLockScreenState extends State<ProfileLockScreen> {
                   TextButton(
                     key: const Key('lock-sign-out'),
                     onPressed: _checking ? null : () => context.read<AppState>().signOut(),
-                    child: Text('Not you? Sign out', style: TextStyle(fontSize: 12.5, color: VelaColors.muted)),
+                    child: Text(l.lockNotYou, style: TextStyle(fontSize: 12.5, color: VelaColors.muted)),
                   ),
                 ],
               ),

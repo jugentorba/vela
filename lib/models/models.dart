@@ -591,6 +591,9 @@ class AppSettings {
   final String subtitleSize;
   final String subtitleBackground;
   final String subtitleColor;
+
+  /// Interface language: 'system' (default; follows the device), 'en' or 'es'.
+  final String language;
   final bool showHeroSpotlight;
   final double posterScale;
   final List<HomeSectionPref> homeSections;
@@ -609,6 +612,7 @@ class AppSettings {
     this.subtitleSize = 'medium',
     this.subtitleBackground = 'medium',
     this.subtitleColor = 'white',
+    this.language = 'system',
     this.showHeroSpotlight = true,
     this.posterScale = 1.0,
     this.homeSections = const [],
@@ -628,6 +632,7 @@ class AppSettings {
     String? subtitleSize,
     String? subtitleBackground,
     String? subtitleColor,
+    String? language,
     bool? showHeroSpotlight,
     double? posterScale,
     List<HomeSectionPref>? homeSections,
@@ -646,6 +651,7 @@ class AppSettings {
         subtitleSize: subtitleSize ?? this.subtitleSize,
         subtitleBackground: subtitleBackground ?? this.subtitleBackground,
         subtitleColor: subtitleColor ?? this.subtitleColor,
+        language: language ?? this.language,
         showHeroSpotlight: showHeroSpotlight ?? this.showHeroSpotlight,
         posterScale: posterScale ?? this.posterScale,
         homeSections: homeSections ?? this.homeSections,
@@ -665,6 +671,7 @@ class AppSettings {
         'subtitleSize': subtitleSize,
         'subtitleBackground': subtitleBackground,
         'subtitleColor': subtitleColor,
+        'language': language,
         'showHeroSpotlight': showHeroSpotlight,
         'posterScale': posterScale,
         'homeSections': homeSections.map((s) => s.toJson()).toList(),
@@ -697,6 +704,7 @@ class AppSettings {
       subtitleSize: const ['small', 'medium', 'large', 'xlarge'].contains(json['subtitleSize']?.toString()) ? json['subtitleSize'].toString() : 'medium',
       subtitleBackground: const ['off', 'low', 'medium', 'high'].contains(json['subtitleBackground']?.toString()) ? json['subtitleBackground'].toString() : 'medium',
       subtitleColor: const ['white', 'yellow', 'green'].contains(json['subtitleColor']?.toString()) ? json['subtitleColor'].toString() : 'white',
+      language: const ['system', 'en', 'es'].contains(json['language']?.toString()) ? json['language'].toString() : 'system',
       showHeroSpotlight: json['showHeroSpotlight'] != false,
       posterScale: scale < 0.7 ? 0.7 : (scale > 1.4 ? 1.4 : scale),
       homeSections: sections,

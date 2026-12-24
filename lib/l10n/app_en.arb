@@ -1,0 +1,61 @@
+{
+  "@@locale": "en",
+  "navHome": "Home",
+  "navLiveTv": "Live TV",
+  "navLibrary": "Library",
+  "navSettings": "Settings",
+  "settingsTitle": "Settings",
+  "sectionAccount": "Account",
+  "sectionSync": "Sync",
+  "sectionSources": "Sources",
+  "sectionCustomization": "Customization",
+  "sectionPlayback": "Playback",
+  "sectionLegal": "Legal",
+  "sectionAbout": "About",
+  "settingsProfiles": "Profiles",
+  "settingsHomeLayout": "Home layout, posters & sections",
+  "settingsAccentColor": "Accent color",
+  "settingsTheme": "Theme",
+  "settingsLanguage": "Language",
+  "languageSheetTitle": "Language",
+  "languageSheetSubtitle": "Choose the language for Vela’s interface.",
+  "languageSystem": "System default",
+  "languageEnglish": "English",
+  "languageSpanish": "Español",
+  "languageSheetNote": "Spanish currently covers navigation, the Settings home screen and the profile lock screen; other screens remain in English for now.",
+  "languageSystemDesc": "Follow your device language (English or Español).",
+  "languageEnDesc": "Use Vela in English.",
+  "languageEsDesc": "Usar Vela en español.",
+  "lockTitle": "This profile is locked",
+  "lockPrompt": "Enter the 4-digit PIN to watch as {name}.",
+  "@lockPrompt": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "lockPinRequired": "Enter your 4-digit PIN.",
+  "lockWrongPin": "Wrong PIN. Try again.",
+  "lockCooldown": "Too many attempts. Try again in {seconds}s.",
+  "@lockCooldown": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "lockUnlock": "Unlock",
+  "lockChecking": "Checking…",
+  "lockBiometric": "Unlock with biometrics",
+  "lockWaitingBiometric": "Waiting for biometrics…",
+  "lockForgotPasswordPin": "Forgot PIN? Reset with account password",
+  "lockForgotBoth": "Forgot PIN & password? Recover with account email",
+  "lockForgotThisPin": "Forgot this PIN? Go to Main to reset it",
+  "lockNotYou": "Not you? Sign out",
+  "bioCancelled": "Biometric unlock cancelled. Use your PIN instead.",
+  "bioLockedOut": "Biometrics are locked. Use your PIN instead.",
+  "bioUnavailable": "Biometrics aren’t available right now. Use your PIN instead.",
+  "bioFailed": "Biometric unlock failed. Use your PIN instead.",
+  "bioError": "Couldn’t use biometrics. Use your PIN instead."
+}
