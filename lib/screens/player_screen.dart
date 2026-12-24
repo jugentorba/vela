@@ -6,6 +6,9 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:video_player/video_player.dart';
 
+import '../core/audio_tracks.dart';
+import '../core/external_player.dart';
+import '../core/pip.dart';
 import '../core/sleep_timer.dart';
 import '../core/xmltv.dart';
 import '../core/subtitles.dart';
@@ -27,7 +30,15 @@ class PlayerScreen extends StatefulWidget {
     this.queue,
     this.queueIndex = 0,
     this.seriesKey,
+    this.pip,
+    this.externalLauncher,
   });
+
+  /// Optional Picture-in-Picture bridge (injectable for tests).
+  final VelaPip? pip;
+
+  /// Optional external-app launcher used by "Play in another app" (injectable for tests).
+  final ExternalUrlLauncher? externalLauncher;
 
   /// Item used to store watch progress. For an episode its id is the episode stream id.
   final MediaItem item;
@@ -58,6 +69,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   final Set<VideoPlayerController> _controllers = {};
   VideoPlayerController? _controller;
+  late final VelaPip _pip;
+  late final bool _ownsPip;
+  bool _pipSupported = false;
+  bool _pipInPip = false;
+  bool? _pipLastActive;
+  int? _pipLastHash;
+  String? _audioTrackSummary;
   StreamCandidate? _winner;
 
   late MediaItem _item;
@@ -124,6 +142,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _queueIndex = widget.queueIndex;
     _introMarker = widget.seriesKey == null ? null : _state.introMarkerFor(widget.seriesKey!);
     _sleepRunner = SleepTimerRunner(onTick: _onSleepTick, onElapsed: _onSleepElapsed);
+    _ownsPip = widget.pip == null;
+    _pip = widget.pip ?? VelaPip();
+    _pip.inPip.addListener(_onPipChanged);
+    unawaited(_initPip());
     SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     _start(manualCandidates: _manualCandidates);
@@ -137,6 +159,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _resumeTimer?.cancel();
     _upNextTimer?.cancel();
     _sleepRunner?.dispose();
+    _pip.inPip.removeListener(_onPipChanged);
+    unawaited(_pip.updatePlaybackState(active: false));
+    if (_ownsPip) _pip.dispose();
     for (final c in _controllers.toList()) {
       _disposeQuietly(c);
     }
@@ -145,6 +170,36 @@ class _PlayerScreenState extends State<PlayerScreen> {
     SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
+  }
+
+  Future<void> _initPip() async {
+    final supported = await _pip.init();
+    if (!mounted || _disposed) return;
+    if (_pip.inPip.value) _pipInPip = true;
+    if (supported && !_pipSupported) setState(() => _pipSupported = true);
+    _syncPipPlayback();
+  }
+
+  void _onPipChanged() {
+    if (!mounted || _disposed) return;
+    final inPip = _pip.inPip.value;
+    if (inPip == _pipInPip) return;
+    setState(() => _pipInPip = inPip);
+  }
+
+  /// Keeps Android's auto-PiP state in sync with actual playback (only sends
+  /// when the playing flag or video aspect size changes).
+  void _syncPipPlayback() {
+    if (!_pipSupported) return;
+    final value = _controller?.value;
+    final active = value != null && value.isInitialized && value.isPlaying && !value.isCompleted;
+    final w = (value?.size.width ?? 0).round();
+    final h = (value?.size.height ?? 0).round();
+    final hash = active ? (w * 100000 + h) : 0;
+    if (_pipLastActive == active && _pipLastHash == hash) return;
+    _pipLastActive = active;
+    _pipLastHash = hash;
+    unawaited(_pip.updatePlaybackState(active: active, width: w > 0 ? w : 16, height: h > 0 ? h : 9));
   }
 
   void _disposeQuietly(VideoPlayerController controller) {
@@ -281,6 +336,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       _showControls = true;
     });
     _scheduleHide();
+    _syncPipPlayback();
     if (resumeMs != null) {
       _resumeTimer?.cancel();
       _resumeTimer = Timer(const Duration(seconds: 4), () {
@@ -292,6 +348,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   void _onTick() {
     final controller = _controller;
     if (controller == null || !mounted) return;
+    _syncPipPlayback();
     final value = controller.value;
     _positionMs = value.position.inMilliseconds;
     _durationMs = value.duration.inMilliseconds;
@@ -593,6 +650,76 @@ class _PlayerScreenState extends State<PlayerScreen> {
     await _seekToIntro(marker);
   }
 
+  String? get _externalStreamUrl {
+    final winner = _winner;
+    if (winner == null) return null;
+    if (widget.type == 'local' || winner.localPath != null) return null;
+    return canHandOffToExternalPlayer(winner.url) ? winner.url : null;
+  }
+
+  Future<void> _openMoreSheet() async {
+    _wakeControls();
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _MorePlaybackSheet(
+        audioSummary: _audioTrackSummary,
+        showPip: _pipSupported,
+        externalEnabled: _externalStreamUrl != null,
+      ),
+    );
+    if (!mounted || action == null) return;
+    switch (action) {
+      case 'audio':
+        await _openAudioTracksSheet();
+      case 'pip':
+        await _enterPip();
+      case 'external':
+        await _launchExternal();
+    }
+  }
+
+  Future<void> _enterPip() async {
+    final ok = await _pip.enter();
+    if (!mounted) return;
+    if (!ok) showVelaSnack(context, 'Picture-in-Picture isn’t available right now.');
+  }
+
+  Future<void> _launchExternal() async {
+    final url = _externalStreamUrl;
+    if (url == null) return;
+    final uri = Uri.tryParse(url);
+    if (uri == null) return;
+    // Pause in-app playback so two players don't play audio at once.
+    try {
+      await _controller?.pause();
+    } catch (_) {}
+    _syncPipPlayback();
+    final launch = widget.externalLauncher ?? launchInExternalPlayer;
+    final ok = await launch(uri);
+    if (!mounted) return;
+    if (!ok) showVelaSnack(context, 'No app available to open this stream.');
+    _wakeControls();
+  }
+
+  Future<void> _openAudioTracksSheet() async {
+    final controller = _controller;
+    if (controller == null) return;
+    _wakeControls();
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _AudioTracksSheet(controller: controller),
+    );
+    if (!mounted || picked == null) return;
+    setState(() => _audioTrackSummary = picked);
+    showVelaSnack(context, 'Audio track: $picked');
+    _wakeControls();
+  }
+
   Future<void> _openIntroSheet() async {
     final key = widget.seriesKey;
     if (key == null) return;
@@ -799,8 +926,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
         fit: StackFit.expand,
         children: [
           if (_phase == _Phase.ready && _controller != null) _buildVideo() else _buildStatus(),
-          if (_phase == _Phase.ready) _buildOverlay(),
-          if (_phase == _Phase.ready && _upNextTarget != null) _buildUpNextOverlay(),
+          if (_phase == _Phase.ready && !_pipInPip) _buildOverlay(),
+          if (_phase == _Phase.ready && !_pipInPip && _upNextTarget != null) _buildUpNextOverlay(),
         ],
       ),
     );
@@ -1417,6 +1544,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                   ),
                                   tooltip: 'Sleep timer',
                                 ),
+                                IconButton(
+                                  key: const Key('player-more-button'),
+                                  onPressed: _openMoreSheet,
+                                  icon: const Icon(Icons.more_horiz_rounded, size: 28, color: Colors.white),
+                                  tooltip: 'More playback options',
+                                ),
                               ],
                             ),
                           ],
@@ -1601,6 +1734,338 @@ class _PlayerSheetOption<T> {
   final Key? key;
 
   const _PlayerSheetOption({required this.value, required this.label, this.subtitle, this.selected = false, this.key});
+}
+
+class _MorePlaybackSheet extends StatelessWidget {
+  const _MorePlaybackSheet({required this.audioSummary, required this.showPip, required this.externalEnabled});
+
+  final String? audioSummary;
+  final bool showPip;
+  final bool externalEnabled;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const Key('more-playback-sheet'),
+      decoration: BoxDecoration(
+        color: VelaColors.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        border: Border(top: BorderSide(color: VelaColors.border)),
+      ),
+      padding: const EdgeInsets.fromLTRB(0, 12, 0, 18),
+      child: SafeArea(
+        top: false,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.7),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(width: 42, height: 4, decoration: BoxDecoration(color: const Color(0xFF3A3B46), borderRadius: BorderRadius.circular(4))),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(22, 16, 22, 6),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Playback options', style: velaH2(context)),
+                    const SizedBox(height: 4),
+                    Text('More ways to watch and listen.', style: TextStyle(fontSize: 12, height: 1.4, color: VelaColors.muted)),
+                  ],
+                ),
+              ),
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(14, 8, 14, 4),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _MoreRow(
+                        key: const Key('more-audio-row'),
+                        icon: Icons.audiotrack_rounded,
+                        title: 'Audio track',
+                        subtitle: audioSummary ?? 'Choose the audio language',
+                        onTap: () => Navigator.of(context).pop('audio'),
+                      ),
+                      if (showPip)
+                        _MoreRow(
+                          key: const Key('more-pip-row'),
+                          icon: Icons.picture_in_picture_alt_rounded,
+                          title: 'Picture-in-Picture',
+                          subtitle: 'Keep watching in a small floating window',
+                          onTap: () => Navigator.of(context).pop('pip'),
+                        ),
+                      _MoreRow(
+                        key: const Key('more-external-row'),
+                        icon: Icons.open_in_new_rounded,
+                        title: 'Play in another app',
+                        subtitle: externalEnabled ? 'Hand this stream to an external player' : 'Only available for network streams',
+                        onTap: externalEnabled ? () => Navigator.of(context).pop('external') : null,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MoreRow extends StatelessWidget {
+  const _MoreRow({super.key, required this.icon, required this.title, required this.subtitle, this.onTap});
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onTap != null;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Material(
+        color: Colors.white.withValues(alpha: 0.035),
+        borderRadius: BorderRadius.circular(14),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Opacity(
+            opacity: enabled ? 1 : 0.5,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(shape: BoxShape.circle, color: VelaColors.accent.withValues(alpha: 0.14)),
+                    child: Icon(icon, size: 19, color: VelaColors.accent2),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                        const SizedBox(height: 1),
+                        Text(subtitle, style: TextStyle(fontSize: 11.5, color: VelaColors.faint)),
+                      ],
+                    ),
+                  ),
+                  if (enabled) Icon(Icons.chevron_right_rounded, size: 20, color: VelaColors.faint),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AudioTracksSheet extends StatefulWidget {
+  const _AudioTracksSheet({required this.controller});
+
+  final VideoPlayerController controller;
+
+  @override
+  State<_AudioTracksSheet> createState() => _AudioTracksSheetState();
+}
+
+class _AudioTracksSheetState extends State<_AudioTracksSheet> {
+  bool _loading = true;
+  String? _error;
+  List<VideoAudioTrack> _tracks = const [];
+  String? _selectedId;
+  String? _selectingId;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    if (!mounted) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      if (!widget.controller.isAudioTrackSupportAvailable()) {
+        if (!mounted) return;
+        setState(() {
+          _loading = false;
+          _tracks = const [];
+          _error = 'Audio track selection isn’t supported on this device.';
+        });
+        return;
+      }
+      final tracks = await widget.controller.getAudioTracks();
+      if (!mounted) return;
+      setState(() {
+        _tracks = tracks;
+        _loading = false;
+        String? selected;
+        for (final t in tracks) {
+          if (t.isSelected) {
+            selected = t.id;
+            break;
+          }
+        }
+        // Keep a local selection if the platform hasn't refreshed yet.
+        if (_selectedId == null || !tracks.any((t) => t.id == _selectedId)) {
+          _selectedId = selected ?? (tracks.isNotEmpty ? tracks.first.id : null);
+        }
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = 'Couldn’t read the audio tracks for this stream.';
+      });
+    }
+  }
+
+  Future<void> _select(VideoAudioTrack track, int index) async {
+    if (_selectingId != null) return;
+    final label = audioTrackLabel(language: track.language, label: track.label, index: index);
+    setState(() => _selectingId = track.id);
+    try {
+      await widget.controller.selectAudioTrack(track.id);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _selectingId = null);
+      showVelaSnack(context, 'Couldn’t switch to that audio track.');
+      return;
+    }
+    if (!mounted) return;
+    Navigator.of(context).pop(label);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const Key('audio-tracks-sheet'),
+      decoration: BoxDecoration(
+        color: VelaColors.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        border: Border(top: BorderSide(color: VelaColors.border)),
+      ),
+      padding: const EdgeInsets.fromLTRB(0, 12, 0, 18),
+      child: SafeArea(
+        top: false,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.7),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(width: 42, height: 4, decoration: BoxDecoration(color: const Color(0xFF3A3B46), borderRadius: BorderRadius.circular(4))),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(22, 16, 22, 6),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Audio track', style: velaH2(context)),
+                    const SizedBox(height: 4),
+                    Text('Pick the language or mix to play. Options come from the stream itself.', style: TextStyle(fontSize: 12, height: 1.4, color: VelaColors.muted)),
+                  ],
+                ),
+              ),
+              Flexible(
+                child: _loading
+                    ? const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 28),
+                        child: Center(child: CircularProgressIndicator()),
+                      )
+                    : _error != null
+                        ? Padding(
+                            padding: const EdgeInsets.all(22),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(_error!, textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: VelaColors.muted, height: 1.4)),
+                                const SizedBox(height: 12),
+                                GhostButton(label: 'Try again', icon: Icons.refresh_rounded, height: 42, onTap: _load),
+                              ],
+                            ),
+                          )
+                        : _tracks.isEmpty
+                            ? Padding(
+                                padding: const EdgeInsets.all(24),
+                                child: Text('No selectable audio tracks for this stream.', style: TextStyle(fontSize: 13, color: VelaColors.muted)),
+                              )
+                            : SingleChildScrollView(
+                                padding: const EdgeInsets.fromLTRB(14, 8, 14, 4),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    for (var i = 0; i < _tracks.length; i++) _buildTrack(i),
+                                  ],
+                                ),
+                              ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTrack(int index) {
+    final track = _tracks[index];
+    final selected = track.id == _selectedId;
+    final label = audioTrackLabel(language: track.language, label: track.label, index: index);
+    final details = audioTrackDetails(
+      codec: track.codec,
+      channelCount: track.channelCount,
+      sampleRate: track.sampleRate,
+      bitrate: track.bitrate,
+    );
+    final busy = _selectingId == track.id;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Material(
+        color: selected ? VelaColors.accent.withValues(alpha: 0.12) : Colors.white.withValues(alpha: 0.035),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: selected ? VelaColors.accent.withValues(alpha: 0.5) : Colors.white.withValues(alpha: 0.06)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: ValueKey('audio-track-$index'),
+          onTap: _selectingId != null ? null : () => _select(track, index),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+            child: Row(
+              children: [
+                Icon(Icons.audiotrack_rounded, size: 19, color: selected ? VelaColors.accent2 : VelaColors.muted),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(label, style: TextStyle(fontSize: 14.5, fontWeight: selected ? FontWeight.w700 : FontWeight.w600)),
+                      if (details != null)
+                        Text(details, style: TextStyle(fontSize: 11.5, color: VelaColors.faint)),
+                    ],
+                  ),
+                ),
+                if (busy)
+                  const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                else if (selected)
+                  Icon(Icons.check_circle_rounded, size: 22, color: VelaColors.accent)
+                else
+                  Icon(Icons.circle_outlined, size: 22, color: VelaColors.faint),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _PlayerOptionsSheet<T> extends StatelessWidget {

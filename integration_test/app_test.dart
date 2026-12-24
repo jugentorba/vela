@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -10,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vela/data/account_store.dart';
 import 'package:vela/main.dart' as app;
 import 'package:vela/models/models.dart';
+import 'package:vela/screens/player_screen.dart';
 import 'package:vela/state/app_state.dart';
 import 'package:vela/theme.dart';
 import 'package:vela/widgets/common.dart';
@@ -1598,5 +1600,190 @@ void main() {
     final state3 = tester.element(find.byType(Scaffold).first).read<AppState>();
     expect(state3.settings.theme, 'dark');
     expect(Theme.of(tester.element(find.byType(Scaffold).first)).scaffoldBackgroundColor, const Color(0xFF0A0B10));
+  });
+
+  testWidgets('playback extras: multi-audio picker, external handoff & PiP', (tester) async {
+    const addonBase = String.fromEnvironment('VELA_TEST_ADDON', defaultValue: 'http://127.0.0.1:8899');
+    // Tapping the More button while controls are hidden falls through to the
+    // tap layer (which wakes them), so retry until the sheet opens.
+    Future<void> openMore() async {
+      for (var attempt = 0; attempt < 6; attempt++) {
+        await tester.tap(find.byKey(const Key('player-more-button')), warnIfMissed: false);
+        final end = DateTime.now().add(const Duration(milliseconds: 900));
+        while (DateTime.now().isBefore(end)) {
+          await tester.pump(const Duration(milliseconds: 150));
+          if (find.byKey(const Key('more-playback-sheet')).evaluate().isNotEmpty) return;
+        }
+        // Fallback: tap the middle of the video to toggle the controls.
+        await tester.tap(find.byType(VideoPlayer), warnIfMissed: false);
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+      throw TestFailure('Could not open the More playback sheet');
+    }
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    await const FlutterSecureStorage().deleteAll();
+    final accounts = AccountStore(prefs, iterations: 25);
+    await accounts.createAccount(email: 'extras-tester@example.com', name: 'Avery', password: 'password123');
+    await prefs.setBool('vela.onboarded.v1', true);
+    await prefs.setString('vela.addons.v1', jsonEncode([
+      {'url': addonBase, 'enabled': true},
+    ]));
+
+    await _launchApp(tester);
+    await _pumpUntil(tester, find.text('Vela Test Films'), timeout: const Duration(seconds: 25));
+    await _pumpUntil(tester, find.text('Twin Voices'), timeout: const Duration(seconds: 15));
+
+    // The multi-audio test film plays from the addon catalog.
+    await tester.tap(find.text('Twin Voices').first);
+    await _pumpUntil(tester, find.text('Play'), timeout: const Duration(seconds: 10));
+    await tester.tap(find.text('Play'));
+    await _pumpUntil(tester, find.byType(VideoPlayer), timeout: const Duration(seconds: 30));
+    await tester.pump(const Duration(milliseconds: 700));
+    final player = tester.widget<VideoPlayer>(find.byType(VideoPlayer));
+    expect(player.controller.value.isInitialized, isTrue);
+
+    // More sheet: audio track, external handoff (enabled for network streams),
+    // and Picture-in-Picture only on Android.
+    await openMore();
+    await _pumpUntil(tester, find.byKey(const Key('more-playback-sheet')), timeout: const Duration(seconds: 10));
+    expect(find.text('Audio track'), findsOneWidget);
+    expect(find.text('Play in another app'), findsOneWidget);
+    expect(find.text('Hand this stream to an external player'), findsOneWidget);
+    if (Platform.isAndroid) {
+      expect(find.byKey(const Key('more-pip-row')), findsOneWidget);
+    } else {
+      expect(find.byKey(const Key('more-pip-row')), findsNothing);
+    }
+
+    // Audio track picker lists both languages of the stream; English is selected first.
+    await tester.tap(find.byKey(const Key('more-audio-row')));
+    await _pumpUntil(tester, find.byKey(const Key('audio-tracks-sheet')), timeout: const Duration(seconds: 10));
+    await _pumpUntil(tester, find.text('Spanish'), timeout: const Duration(seconds: 15));
+    expect(find.text('English'), findsOneWidget);
+    expect(find.byKey(const ValueKey('audio-track-0')), findsOneWidget);
+    expect(find.byKey(const ValueKey('audio-track-1')), findsOneWidget);
+    final englishCheckedFirst = find.descendant(of: find.byKey(const ValueKey('audio-track-0')), matching: find.byIcon(Icons.check_circle_rounded)).evaluate().isNotEmpty;
+    final spanishCheckedFirst = find.descendant(of: find.byKey(const ValueKey('audio-track-1')), matching: find.byIcon(Icons.check_circle_rounded)).evaluate().isNotEmpty;
+    expect(englishCheckedFirst || spanishCheckedFirst, isTrue);
+
+    // Switch to Spanish → sheet closes with confirmation snack.
+    await tester.tap(find.byKey(const ValueKey('audio-track-1')));
+    await _pumpUntil(tester, find.text('Audio track: Spanish'), timeout: const Duration(seconds: 10));
+    // The sheet pop animation may still be running when the snack appears.
+    final sheetCloseDeadline = DateTime.now().add(const Duration(seconds: 5));
+    while (DateTime.now().isBefore(sheetCloseDeadline) && find.byKey(const Key('audio-tracks-sheet')).evaluate().isNotEmpty) {
+      await tester.pump(const Duration(milliseconds: 150));
+    }
+    expect(find.byKey(const Key('audio-tracks-sheet')), findsNothing);
+
+    // Let the snack bar expire, then reopen the More sheet (openMore wakes the
+    // controls if they auto-hid in the meantime).
+    await tester.pump(const Duration(seconds: 5));
+    await openMore();
+    await _pumpUntil(tester, find.byKey(const Key('more-playback-sheet')), timeout: const Duration(seconds: 10));
+    expect(find.text('Spanish'), findsOneWidget); // audio row now summarizes the picked track
+
+    // Reopen the picker: the platform reports the Spanish track as selected.
+    await tester.tap(find.byKey(const Key('more-audio-row')));
+    await _pumpUntil(tester, find.byKey(const Key('audio-tracks-sheet')), timeout: const Duration(seconds: 10));
+    await _pumpUntil(tester, find.text('Spanish'), timeout: const Duration(seconds: 15));
+    var spanishChecked = false;
+    final checkDeadline = DateTime.now().add(const Duration(seconds: 8));
+    while (DateTime.now().isBefore(checkDeadline)) {
+      await tester.pump(const Duration(milliseconds: 250));
+      spanishChecked = find.descendant(of: find.byKey(const ValueKey('audio-track-1')), matching: find.byIcon(Icons.check_circle_rounded)).evaluate().isNotEmpty;
+      if (spanishChecked) break;
+    }
+    expect(spanishChecked, isTrue, reason: 'reopened picker should show Spanish selected');
+    // Dismiss the sheet by tapping the barrier above it.
+    await tester.tapAt(const Offset(200, 40));
+    await tester.pump(const Duration(milliseconds: 500));
+
+    // Leave the player (auto-hiding controls make the back arrow timing-dependent,
+    // so pop the route directly) and leave the detail page.
+    final rootNav = tester.state<NavigatorState>(find.byType(Navigator).first);
+    rootNav.pop();
+    await tester.pump(const Duration(milliseconds: 500));
+    await _pumpUntil(tester, find.text('Play'), timeout: const Duration(seconds: 10));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.byTooltip('Back'));
+    await _pumpUntil(tester, find.text('Vela Test Films'), timeout: const Duration(seconds: 10));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    // External handoff: inject a launcher that records the URI handed off.
+    final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
+    Uri? handedOff;
+    final candidate = StreamCandidate(
+      addonName: 'Vela Test',
+      addonUrl: addonBase,
+      url: '$addonBase/media/vela-multi-audio.mp4',
+      name: 'Vela Test Multi-audio',
+      title: 'Vela Multi-Audio Test 720p',
+      score: 1,
+      playable: true,
+    );
+    unawaited(nav.push(MaterialPageRoute(
+      builder: (_) => PlayerScreen(
+        item: const MediaItem(id: 'vela-multi', type: 'movie', name: 'Twin Voices'),
+        type: 'movie',
+        streamId: 'vela-multi',
+        displayTitle: 'Twin Voices',
+        preCandidates: [candidate],
+        externalLauncher: (uri) async {
+          handedOff = uri;
+          return true;
+        },
+      ),
+    )));
+    await _pumpUntil(tester, find.byType(VideoPlayer), timeout: const Duration(seconds: 30));
+    await tester.pump(const Duration(milliseconds: 600));
+    await openMore();
+    await _pumpUntil(tester, find.byKey(const Key('more-playback-sheet')), timeout: const Duration(seconds: 10));
+    // Landscape sheets are scrollable; make sure the row is fully on screen.
+    await tester.ensureVisible(find.byKey(const Key('more-external-row')));
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.tap(find.byKey(const Key('more-external-row')));
+    final handoffDeadline = DateTime.now().add(const Duration(seconds: 8));
+    while (DateTime.now().isBefore(handoffDeadline) && handedOff == null) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(handedOff.toString(), '$addonBase/media/vela-multi-audio.mp4');
+    final handoffPlayer = tester.widget<VideoPlayer>(find.byType(VideoPlayer));
+    expect(handoffPlayer.controller.value.isPlaying, isFalse); // paused before handing off
+
+    if (Platform.isAndroid) {
+      // Picture-in-Picture: enter from the More sheet; the native check confirms
+      // the activity is in PiP and the Flutter controls hide themselves.
+      // Playback was paused for the handoff, so the controls are still shown.
+      await tester.pump(const Duration(seconds: 1));
+      await openMore();
+      await _pumpUntil(tester, find.byKey(const Key('more-playback-sheet')), timeout: const Duration(seconds: 10));
+      expect(find.byKey(const Key('more-pip-row')), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('more-pip-row')));
+      await tester.pump(const Duration(milliseconds: 250));
+      await tester.tap(find.byKey(const Key('more-pip-row')));
+      const pipChannel = MethodChannel('app.vela.vela/pip');
+      var nativeInPip = false;
+      final pipDeadline = DateTime.now().add(const Duration(seconds: 10));
+      while (DateTime.now().isBefore(pipDeadline)) {
+        await tester.pump(const Duration(milliseconds: 250));
+        try {
+          nativeInPip = await pipChannel.invokeMethod<bool>('isInPip') ?? false;
+        } catch (_) {
+          nativeInPip = false;
+        }
+        if (nativeInPip) break;
+      }
+      expect(nativeInPip, isTrue, reason: 'MainActivity should be in Picture-in-Picture mode');
+      // The native -> Dart pipChanged callback hides the Flutter controls (may take a few frames).
+      final hideDeadline = DateTime.now().add(const Duration(seconds: 6));
+      while (DateTime.now().isBefore(hideDeadline) && find.byKey(const Key('player-back')).evaluate().isNotEmpty) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(find.byKey(const Key('player-back')), findsNothing);
+      expect(find.byType(VideoPlayer), findsOneWidget);
+    }
   });
 }

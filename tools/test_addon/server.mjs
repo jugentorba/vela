@@ -21,6 +21,7 @@ const SUBS_DIR = path.join(__dirname, 'subs');
 const sizeOf = (name) => fs.statSync(path.join(MEDIA_DIR, name)).size;
 const SIZE_1080 = sizeOf('vela-orbit-1080.mp4');
 const SIZE_720 = sizeOf('vela-orbit-720.mp4');
+const SIZE_MULTI = sizeOf('vela-multi-audio.mp4');
 
 const MOVIES = {
   'vela-orbit': {
@@ -44,6 +45,17 @@ const MOVIES = {
     cast: ['Ines Calder', 'Dev Malik'],
     description:
       'On a smoky shoreline where the map ends, an old lighthouse keeps broadcasting a memory the town agreed to forget.',
+  },
+  'vela-multi': {
+    name: 'Twin Voices',
+    releaseInfo: '2025',
+    poster: 'orbit.jpg',
+    imdbRating: 7.7,
+    runtime: '8s test clip',
+    genres: ['Test', 'Multi-audio'],
+    cast: ['Test Tone'],
+    description:
+      'An 8-second test pattern with two audio tracks (English / Spanish) used to verify audio-track selection and external-player handoff.',
   },
   'vela-moons': {
     name: 'Paper Moons',
@@ -445,6 +457,23 @@ function streamsFor(base, type, id) {
   const media1080 = isSeries ? `${base}/media/vela-short.mp4` : `${base}/media/vela-orbit-1080.mp4`;
   const media720 = isSeries ? `${base}/media/vela-short.mp4` : `${base}/media/vela-orbit-720.mp4`;
   const streams = [];
+
+  // Multi-audio test clip: a single source with English and Spanish tracks.
+  if (id === 'vela-multi') {
+    return [
+      {
+        name: 'Vela Test\nMulti-audio',
+        title: `Vela Multi-Audio Test 720p${epTag}`,
+        description: 'Test pattern · two audio tracks (English / Spanish) · H.264 + AAC',
+        url: `${base}/media/vela-multi-audio.mp4`,
+        behaviorHints: {
+          filename: 'vela.multi.audio.720p.mp4',
+          videoSize: SIZE_MULTI,
+          bingeGroup: 'vela-test-multi',
+        },
+      },
+    ];
+  }
 
   // Failover test: a high-ranked "2160p REMUX" link that is intentionally dead.
   // The app should try it, fail, and fall back to the working source without user input.
