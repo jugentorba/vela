@@ -1471,4 +1471,67 @@ void main() {
     expect(epPlayer.controller.value.isInitialized, isTrue);
     expect(prefs.getString('vela.progress.v1'), isNull);
   });
+
+  testWidgets('live TV: channel numbers, in-player mini guide & number jump', (tester) async {
+    const addonBase = String.fromEnvironment('VELA_TEST_ADDON', defaultValue: 'http://127.0.0.1:8899');
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    await const FlutterSecureStorage().deleteAll();
+    final accounts = AccountStore(prefs, iterations: 25);
+    await accounts.createAccount(email: 'live-guide@example.com', name: 'Avery', password: 'password123');
+    await prefs.setBool('vela.onboarded.v1', true);
+
+    app.main();
+    await tester.pump();
+    await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 25));
+    final state = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
+    await state.addXtreamAccount(server: addonBase, username: 'demo', password: 'secret', name: 'Home IPTV');
+    await tester.pump(const Duration(milliseconds: 400));
+
+    // Live TV list shows channel numbers and EPG.
+    await tester.tap(find.text('Live TV').last);
+    await tester.pump(const Duration(milliseconds: 500));
+    await _pumpUntil(tester, find.text('Aurora News'), timeout: const Duration(seconds: 20));
+    await _pumpUntil(tester, find.textContaining('Now · '), timeout: const Duration(seconds: 20));
+    expect(find.text('#1'), findsOneWidget);
+    expect(find.text('#6'), findsOneWidget);
+
+    // Play a channel → open the in-player channel guide.
+    await tester.tap(find.text('Aurora News'));
+    await _pumpUntil(tester, find.byType(VideoPlayer), timeout: const Duration(seconds: 30));
+    await _pumpUntil(tester, find.byKey(const Key('player-live-guide')), timeout: const Duration(seconds: 10));
+    await tester.tap(find.byKey(const Key('player-live-guide')));
+    await _pumpUntil(tester, find.byKey(const Key('live-guide-search')), timeout: const Duration(seconds: 10));
+    expect(find.text('Channel guide'), findsOneWidget);
+    expect(find.byKey(const ValueKey('live-guide-entry-0')), findsOneWidget);
+    expect(find.byType(ListView), findsWidgets);
+    expect(find.textContaining('Now · '), findsWidgets);
+
+    // Typing channel number 5 + Go jumps to channel #5.
+    await tester.enterText(find.byKey(const Key('live-guide-search')), '5');
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.testTextInput.receiveAction(TextInputAction.go);
+    await tester.pump(const Duration(milliseconds: 400));
+    await _pumpUntil(tester, find.textContaining('#5 · '), timeout: const Duration(seconds: 20));
+    expect(find.byType(VideoPlayer), findsOneWidget);
+    expect(find.text('Aurora News'), findsNothing);
+
+    // Reopen the guide and pick another channel by tap (search by name).
+    await tester.tap(find.byKey(const Key('player-live-guide')));
+    await _pumpUntil(tester, find.byKey(const Key('live-guide-search')), timeout: const Duration(seconds: 10));
+    await tester.enterText(find.byKey(const Key('live-guide-search')), 'Aurora');
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Aurora News').last);
+    await tester.pump(const Duration(milliseconds: 400));
+    final readyEnd = DateTime.now().add(const Duration(seconds: 20));
+    var ready = false;
+    while (DateTime.now().isBefore(readyEnd)) {
+      await tester.pump(const Duration(milliseconds: 300));
+      if (find.byType(VideoPlayer).evaluate().isNotEmpty && find.text('Aurora News').evaluate().isNotEmpty) {
+        ready = true;
+        break;
+      }
+    }
+    expect(ready, isTrue);
+  });
 }

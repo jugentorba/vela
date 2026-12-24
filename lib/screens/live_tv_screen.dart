@@ -452,6 +452,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                         final next = nextProgramme(programmes, now);
                         return _ChannelTile(
                           channel: c,
+                          number: state.channels.indexWhere((x) => x.id == c.id) + 1,
                           favorite: state.isFavoriteChannel(c.id),
                           now: current,
                           next: next,
@@ -483,6 +484,7 @@ String _formatRange(EpgProgramme p) {
 class _ChannelTile extends StatelessWidget {
   const _ChannelTile({
     required this.channel,
+    required this.number,
     required this.favorite,
     required this.now,
     required this.next,
@@ -493,6 +495,7 @@ class _ChannelTile extends StatelessWidget {
   });
 
   final IptvChannel channel;
+  final int number;
   final bool favorite;
   final EpgProgramme? now;
   final EpgProgramme? next;
@@ -553,11 +556,22 @@ class _ChannelTile extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      channel.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, letterSpacing: -0.1),
+                    Row(
+                      children: [
+                        Text(
+                          '#$number',
+                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: VelaColors.faint),
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            channel.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, letterSpacing: -0.1),
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 2),
                     Text(

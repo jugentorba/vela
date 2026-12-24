@@ -421,6 +421,35 @@ class _PlayerScreenState extends State<PlayerScreen> {
     return _switchTo(next, newIndex: _queueIndex + 1, manualCandidates: manualCandidates);
   }
 
+  Future<void> _openLiveGuide() async {
+    final queue = widget.queue;
+    if (!widget.isLive || queue == null || queue.length < 2) return;
+    _wakeControls();
+    final entries = <({int queueIndex, IptvChannel channel})>[];
+    for (var i = 0; i < queue.length; i++) {
+      final rawId = queue[i].streamId.startsWith('live:') ? queue[i].streamId.substring(5) : '';
+      for (final c in _state.channels) {
+        if (c.id == rawId) {
+          entries.add((queueIndex: i, channel: c));
+          break;
+        }
+      }
+    }
+    if (entries.isEmpty) return;
+    final picked = await showModalBottomSheet<int>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheetContext).bottom),
+        child: _LiveGuideSheet(entries: entries, currentIndex: _queueIndex, epg: _state.epg),
+      ),
+    );
+    if (picked == null || !mounted || picked == _queueIndex) return;
+    await _switchTo(queue[picked], newIndex: picked);
+  }
+
   /// Live TV zapping: wrap around the live channel queue in [_queueIndex].
   void _zapChannel(int delta) {
     final queue = widget.queue;
@@ -1168,6 +1197,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                 tooltip: 'Next channel',
                                 onTap: () => _zapChannel(1),
                               ),
+                              const SizedBox(width: 6),
+                              GlassIconButton(
+                                key: const Key('player-live-guide'),
+                                icon: Icons.list_alt_rounded,
+                                tooltip: 'Channel guide',
+                                onTap: _openLiveGuide,
+                              ),
                             ],
                             const SizedBox(width: 10),
                             GlassIconButton(
@@ -1882,6 +1918,197 @@ class _IntroAction extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+
+class _LiveGuideSheet extends StatefulWidget {
+  const _LiveGuideSheet({required this.entries, required this.currentIndex, required this.epg});
+
+  final List<({int queueIndex, IptvChannel channel})> entries;
+  final int currentIndex;
+  final EpgData epg;
+
+  @override
+  State<_LiveGuideSheet> createState() => _LiveGuideSheetState();
+}
+
+class _LiveGuideSheetState extends State<_LiveGuideSheet> {
+  final TextEditingController _search = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  List<({int queueIndex, IptvChannel channel})> get _filtered {
+    final q = _query.trim().toLowerCase();
+    if (q.isEmpty) return widget.entries;
+    final number = int.tryParse(q);
+    return [
+      for (final e in widget.entries)
+        if ((number != null && '${e.queueIndex + 1}'.startsWith(q)) || e.channel.name.toLowerCase().contains(q)) e,
+    ];
+  }
+
+  void _submitQuery() {
+    final q = _query.trim();
+    if (q.isEmpty) return;
+    final number = int.tryParse(q);
+    if (number != null) {
+      for (final e in widget.entries) {
+        if (e.queueIndex + 1 == number) {
+          Navigator.of(context).pop(e.queueIndex);
+          return;
+        }
+      }
+    }
+    final list = _filtered;
+    if (list.length == 1) Navigator.of(context).pop(list.single.queueIndex);
+  }
+
+  String _nowNext(IptvChannel c) {
+    final programmes = widget.epg.forChannel(tvgId: c.tvgId, channelId: c.id, name: c.name);
+    final now = DateTime.now().toUtc();
+    EpgProgramme? current;
+    EpgProgramme? upcoming;
+    for (final p in programmes) {
+      if (p.isNowAt(now)) current = p;
+      if (p.start.isAfter(now) && (upcoming == null || p.start.isBefore(upcoming.start))) upcoming = p;
+    }
+    if (current == null) return upcoming == null ? 'No guide data' : 'Next · ${upcoming.title}';
+    return 'Now · ${current.title}${upcoming != null ? '   Next · ${upcoming.title}' : ''}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final filtered = _filtered;
+    return Container(
+      decoration: const BoxDecoration(
+        color: VelaColors.surface,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        border: Border(top: BorderSide(color: VelaColors.border)),
+      ),
+      padding: const EdgeInsets.fromLTRB(0, 12, 0, 12),
+      child: SafeArea(
+        top: false,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.75),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(width: 42, height: 4, decoration: BoxDecoration(color: const Color(0xFF3A3B46), borderRadius: BorderRadius.circular(4))),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
+                child: Row(
+                  children: [
+                    const Expanded(
+                      child: Text('Channel guide', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: -0.4)),
+                    ),
+                    Text('${widget.entries.length} channels', style: const TextStyle(fontSize: 11.5, color: VelaColors.faint)),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: TextField(
+                  key: const Key('live-guide-search'),
+                  controller: _search,
+                  textInputAction: TextInputAction.go,
+                  onChanged: (v) => setState(() => _query = v),
+                  onSubmitted: (_) => _submitQuery(),
+                  style: const TextStyle(fontSize: 14, color: VelaColors.text),
+                  decoration: InputDecoration(
+                    hintText: 'Type a channel number or name',
+                    prefixIcon: const Icon(Icons.dialpad_rounded, size: 19, color: VelaColors.faint),
+                    suffixIcon: _query.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: 'Clear',
+                            onPressed: () {
+                              _search.clear();
+                              setState(() => _query = '');
+                            },
+                            icon: const Icon(Icons.close_rounded, size: 18, color: VelaColors.muted),
+                          ),
+                  ),
+                ),
+              ),
+              Flexible(
+                child: filtered.isEmpty
+                    ? const Padding(
+                        padding: EdgeInsets.all(24),
+                        child: Text('No channels match that number or name.', style: TextStyle(fontSize: 13, color: VelaColors.muted)),
+                      )
+                    : ListView.separated(
+                        shrinkWrap: true,
+                        padding: const EdgeInsets.fromLTRB(14, 2, 14, 6),
+                        itemCount: filtered.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 6),
+                        itemBuilder: (context, index) {
+                          final e = filtered[index];
+                          final active = e.queueIndex == widget.currentIndex;
+                          return Material(
+                            color: active ? VelaColors.accent.withValues(alpha: 0.12) : Colors.white.withValues(alpha: 0.04),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              side: BorderSide(color: active ? VelaColors.accent.withValues(alpha: 0.55) : Colors.white.withValues(alpha: 0.06)),
+                            ),
+                            clipBehavior: Clip.antiAlias,
+                            child: InkWell(
+                              key: ValueKey('live-guide-entry-${e.queueIndex}'),
+                              onTap: () => Navigator.of(context).pop(e.queueIndex),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      width: 34,
+                                      height: 34,
+                                      decoration: BoxDecoration(
+                                        color: active ? VelaColors.accent : Colors.white.withValues(alpha: 0.07),
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      alignment: Alignment.center,
+                                      child: Text(
+                                        '${e.queueIndex + 1}',
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w800,
+                                          color: active ? const Color(0xFF1B0A04) : VelaColors.textDim,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 11),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(e.channel.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                                          const SizedBox(height: 2),
+                                          Text(_nowNext(e.channel), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: VelaColors.faint)),
+                                        ],
+                                      ),
+                                    ),
+                                    if (active)
+                                      Icon(Icons.volume_up_rounded, size: 18, color: VelaColors.accent2)
+                                    else
+                                      const Icon(Icons.chevron_right_rounded, size: 20, color: Color(0xFF5E5B67)),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+              ),
+            ],
           ),
         ),
       ),

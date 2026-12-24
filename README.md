@@ -2,20 +2,20 @@
 
 A neutral, empty-by-default media hub. Vela ships with no content, no addons, no channels, and no credentials. The user creates an account first, then adds their own sources — starting with Stremio-compatible addon manifest links — and Vela turns them into one library with fast, automatic playback.
 
-> **Status:** M23 (1.22.0). Verified on the Android emulator and the iOS Simulator on this Mac — 86 unit tests plus 24 automated integration tests (21 app flows incl. profiles, PIN recovery/security, playback polish, Xtream editing/zapping/VOD & series, local M3U import, local video files, WebDAV & Jellyfin/Emby servers + 3 encrypted-sync flows across two simulated devices) pass on both. Physical iPhone install is next. $0 spent on development.
+> **Status:** M24 (1.23.0). Verified on the Android emulator and the iOS Simulator on this Mac — 86 unit tests plus 25 automated integration tests (22 app flows incl. profiles, PIN recovery/security, playback polish, Xtream editing/zapping/VOD & series, live channel numbers + in-player channel guide, local M3U import, local video files, WebDAV & Jellyfin/Emby servers + 3 encrypted-sync flows across two simulated devices) pass on both. Physical iPhone install is next. $0 spent on development.
 > Working title and contact details are placeholders; do a trademark check and legal review before publishing.
 
 ## Download (GitHub Releases)
 
 Builds are attached to GitHub Releases: https://github.com/jugentorba/vela/releases
 
-- **Android:** `Vela-1.22.0-m23-android.apk` — release build (dev-signed with the Flutter debug keystore, for sideloading/testing; not a Play Store upload). Enable "Install unknown apps" on the phone and open the APK.
-- **iOS:** `Vela-1.22.0-m23-ios-unsigned.ipa` — **unsigned** release build for sideloading/re-signing with your own signing tool/certificate (for example Sideloadly, AltStore, ESign or a signing service). It will not install on a stock iPhone as-is.
-- `SHA256SUMS-m23.txt` — checksums for both files.
+- **Android:** `Vela-1.23.0-m24-android.apk` — release build (dev-signed with the Flutter debug keystore, for sideloading/testing; not a Play Store upload). Enable "Install unknown apps" on the phone and open the APK.
+- **iOS:** `Vela-1.23.0-m24-ios-unsigned.ipa` — **unsigned** release build for sideloading/re-signing with your own signing tool/certificate (for example Sideloadly, AltStore, ESign or a signing service). It will not install on a stock iPhone as-is.
+- `SHA256SUMS-m24.txt` — checksums for both files.
 
 The app ships empty by design — after installing, create an account, then add your own addon manifest URL, M3U playlist link, or Xtream-compatible account on the onboarding screen.
 
-## What works in M23
+## What works in M24
 
 ### Account first
 
@@ -73,6 +73,8 @@ The app ships empty by design — after installing, create an account, then add 
 - **Live playback**: tapping a channel opens the fullscreen player in live mode — HLS (`.m3u8`) via the platform engine (ExoPlayer/AVPlayer). Red **LIVE** strip with playlist name instead of the scrubber; no resume, no watch progress saved, channels never appear in Continue Watching/History.
 - **Channel zapping (previous / next):** when more than one live channel is enabled, the live player top bar adds **Previous channel** / **Next channel** buttons that wrap around the enabled-channel list (M3U playlists then Xtream accounts, the same order as Live TV); switching reloads the stream with a short loading state and updates the channel title and LIVE strip.
 - **Channel number + Now/Next strip in the live player (M19):** the live strip shows `#<position> · <playlist/account>` and, when XMLTV EPG is available for the current channel, a `Now · <programme>   Next · <next programme>` line from the merged guide (updates when zapping).
+- **Channel numbers in the Live TV list (M24):** every channel row shows `#N` — its 1-based position in the same enabled-channel order used by the live player strip and previous/next zapping.
+- **In-player channel guide (M24):** the live player top bar adds a **Channel guide** button that opens the live queue in a bottom sheet: number badge, channel name, `Now · …   Next · …` EPG line from the merged guide, current channel highlighted. Type a **channel number** (for example `5`) and press Go to jump straight to `#5`, or type part of a channel name to filter and tap a row to switch. Includes clear-search, no-match state and loading/error resilience.
 - **M3U parser**: `#EXTINF` attributes (`tvg-id`, `tvg-name`, `tvg-logo`, `group-title`), display names with commas, `#EXTGRP`, `#EXTVLCOPT` (User-Agent / Referer / Origin), URL-derived names, CRLF/BOM, dedupe, non-http entries skipped with pending reset.
 - **Empty/loading/error states**: no playlists → Add M3U playlist; loading indicators; channel load errors with Try again; guide loading/no-data states (with EPG error or hint); per-playlist error in Settings.
 
@@ -86,6 +88,13 @@ The app ships empty by design — after installing, create an account, then add 
 - **Manage:** Settings → Sources lists Xtream accounts (badge, channel count, `username@host`), with enable/disable, **edit** and remove (confirmation; saved credentials deleted). Live TV's + menu and empty state offer Add M3U playlist / Add Xtream account.
 - **Edit in place:** the pencil icon on an Xtream tile opens the same sheet prefilled (**Edit Xtream account**: name, server, username, password; rights already confirmed). **Save changes** re-verifies the details against the provider, reloads live channels and replaces the cached ones while keeping the account's enabled/disabled state; changing server/username updates its key (duplicate check applies), and errors keep the sheet open without altering the saved account.
 - Errors while loading (e.g. account disabled or expired) show per-account messages in Settings and the Live TV retry state.
+
+### Live channel guide & channel numbers (M24)
+
+- **Channel numbers:** Live TV list rows show `#N` next to the channel name (`N` = position in the enabled-channel queue across M3U playlists then Xtream accounts, matching `#N · source` in the live player strip and previous/next zapping).
+- **Channel guide sheet:** when playing live TV with 2+ channels, the top bar adds a **Channel guide** button (key `player-live-guide`). It opens a bottom sheet listing that queue: accent number badge, channel name, `Now · <programme>   Next · <next programme>` (or `Next · …` / `No guide data` when the merged XMLTV guide has no current programme), and a volume icon highlighting the channel you're watching.
+- **Jump by number or name:** the search field (`Type a channel number or name`) accepts a channel number — submitting `5` jumps directly to channel `#5` (submitting filters to a single match also tunes it) — or filters by name; tapping any row switches the live stream to that channel. Out-of-range numbers just filter (with a no-match message); a clear button resets the search. Dismissing the sheet leaves playback untouched.
+- **Still direct HLS:** switching reloads the stream with the short loading state and updates the strip/Now-Next; no recording, timeshift or catch-up.
 
 ### Xtream VOD movies & series (M23)
 
@@ -263,7 +272,7 @@ xcrun simctl launch booted app.vela.vela
 
 ### 5. End-to-end integration tests
 
-Requires the test addon server running. Twenty-one app-flow integration tests run:
+Requires the test addon server running. Twenty-two app-flow integration tests run:
 
 1. **First-run addon flow** (cleared preferences): Create account (login gate before onboarding) → onboarding → add addon with rights confirmation → Home catalogs → movie detail → Play (auto-pick + fast-start) → player initialized → Subtitles → English SRT loaded.
 2. **Live TV + EPG flow**: seeded signed-in account → Live TV tab → Add M3U playlist (`/playlist.m3u` on the test server) with rights confirmation → 6 channels load with groups → EPG auto-detected from the playlist header → `Now · …` / `Next · …` appear → favourite a channel and verify the Favourites filter → open the **TV guide** timeline and verify it renders → back to channel list → play a channel → HLS stream initializes in the live player (`LIVE` strip present).
@@ -286,6 +295,7 @@ Requires the test addon server running. Twenty-one app-flow integration tests ru
 19. **WebDAV media server flow:** Settings → Add WebDAV server → name `Home NAS`, URL `<dev server>/dav`, `demo` / `secret`, rights → Connect server → server saved in secure storage (not prefs) → Settings tile opens browser → `Movies` / `Shows` folders listed, non-video `readme.txt` hidden → open `Movies` → `The Quiet Orbit.mp4` → plays (VideoPlayer initialized, no progress written) → Back/Up/Back → remove tile + confirm → server list empty and secure storage `[]`.
 20. **Jellyfin / Emby server flow:** Settings → Add Jellyfin / Emby server (Jellyfin/Emby kind selector present) → name `Home Jellyfin`, URL `<dev server>/jellyfin`, `demo` / `secret`, rights → Connect → saved in secure storage not prefs (kind `jellyfin`, id `jf…`) → tile opens browser listing `The Quiet Orbit` (`Movie · 2024`) and `Vela Test Show · S01E01 · Pilot` → play movie → VideoPlayer initialized, no progress written → back → back → remove + confirm → server list empty and secure storage `[]`.
 21. **Xtream VOD & series flow:** seed Xtream account → Settings tile opens library → Movies shows `The Quiet Orbit` + `Ember Coast` with `Films` / `Sci-Fi` chips → `Sci-Fi` chip hides `The Quiet Orbit`, `All` restores → play movie 201 (VideoPlayer initialized, no progress written) → back → switch to Series → `Vela Test Show` → episodes sheet lists `S01E01 · Pilot` + `S01E02 · Second Signal` → play episode 402 (VideoPlayer initialized, no progress written).
+22. **Live channel guide & channel numbers flow:** seed Xtream account → Live TV lists channels with `#1`…`#6` and `Now · ` EPG text → play `Aurora News` → open **Channel guide** sheet (`Channel guide`, entries, Now/Next lines from the merged guide) → type channel number `5` + Go → live player switches to `#5 · Home IPTV` (no longer Aurora News) → reopen guide, filter by name `Aurora`, tap `Aurora News` → player back on Aurora News.
 
 ```bash
 # iOS Simulator
@@ -297,7 +307,7 @@ flutter test integration_test/app_test.dart -d emulator-5554 \
   --dart-define=VELA_TEST_ADDON=http://10.0.2.2:8899
 ```
 
-Last run: **All tests passed (21/21)** on both (Android emulator ~228s test time; iOS Simulator ~141s test time, both plus build/startup).
+Last run: **All tests passed (22/22)** on both (Android emulator ~249s test time; iOS Simulator ~140s test time, both plus build/startup).
 
 Encrypted sync integration tests (separate file, 3 tests: device A enables sync, auto-pushes a changed setting without pressing Sync now, then adds a second profile "Kids" with violet accent (Kids can't set its own PIN — the call is rejected), switches back to Main and sets the Kids PIN from there; everything is auto-pushed (only the PIN salt/hash is in the payload); device B with fresh prefs + same email/passphrase restores Main's data/settings and both profiles — Kids keeps its own settings and requires the PIN to switch into (missing/wrong PIN rejected, correct PIN accepted); wrong passphrase is rejected). Start a fresh sync server first:
 
@@ -315,7 +325,7 @@ flutter test integration_test/sync_test.dart -d emulator-5554 \
   --dart-define=VELA_SYNC_SERVER=http://10.0.2.2:8787
 ```
 
-Last run: **All tests passed (3/3)** on both (Android emulator ~30s, iOS Simulator ~20s incl. build/startup). Device A seeds an intro marker and adds a WebDAV server + a Jellyfin server; device B restores all of them, with the sync config/key, PIN salt/hashes and media-server credentials only in OS secure storage (`vela.sync.v1` / `vela.media_servers.v1` absent from SharedPreferences). Restart the dev sync server with a fresh `/tmp/vela-sync-test.json` between platform runs so device A always starts with no cloud copy.
+Last run: **All tests passed (3/3)** on both (Android emulator ~34s, iOS Simulator ~21s incl. build/startup). Device A seeds an intro marker and adds a WebDAV server + a Jellyfin server; device B restores all of them, with the sync config/key, PIN salt/hashes and media-server credentials only in OS secure storage (`vela.sync.v1` / `vela.media_servers.v1` absent from SharedPreferences). Restart the dev sync server with a fresh `/tmp/vela-sync-test.json` between platform runs so device A always starts with no cloud copy.
 
 > Note: `flutter test integration_test` installs a test-entrypoint APK/Runner. Rebuild/reinstall the normal app (`flutter build apk --debug` + `adb install -r`) before launching it manually.
 
@@ -347,7 +357,7 @@ lib/
   widgets/                  shared UI, add-source/add-playlist/add-xtream/add-webdav/add-jellyfin/enable-sync sheets, source picker sheet
 tools/test_addon/           dev-only Node addon server + generated media/posters/subtitles
 tools/devbin/xcrun          local Xcode SDK wrapper for iOS builds without sudo xcode-select
-integration_test/           app_test.dart (first-run, M3U/EPG + local M3U import, Xtream edit/zapping/VOD & series, autoplay-next, accent, profiles, profile PIN, recovery, security lockout/relock, player speed/sleep timer, skip intro/next preview, local video files, WebDAV server, Jellyfin/Emby server) + sync_test.dart (E2EE cloud sync incl. profiles + PIN + intro markers + WebDAV/Jellyfin servers; verifies secure storage)
+integration_test/           app_test.dart (first-run, M3U/EPG + local M3U import, Xtream edit/zapping/VOD & series, live channel numbers + in-player channel guide, autoplay-next, accent, profiles, profile PIN, recovery, security lockout/relock, player speed/sleep timer, skip intro/next preview, local video files, WebDAV server, Jellyfin/Emby server) + sync_test.dart (E2EE cloud sync incl. profiles + PIN + intro markers + WebDAV/Jellyfin servers; verifies secure storage)
 server/                     sync backend: Node dev/self-host server + Cloudflare Worker/KV + README
 test/                       unit tests (core, account, profiles, m3u, xmltv, xtream, sync)
 screenshots/                real Android + iOS screenshots (mockups/ = original design mockups)
@@ -361,12 +371,12 @@ screenshots/                real Android + iOS screenshots (mockups/ = original 
 - The Node sync server stores data in a local JSON file (no backups/rate limits); the Cloudflare Worker needs your own free Cloudflare account + KV namespace to deploy permanently.
 - Sign-in/create account is intentionally before onboarding, so clearing app data returns to account creation.
 - Xtream support covers **live TV** (always requests `.m3u8` live URLs; providers that only allow `.ts` are not supported yet) plus **VOD movies and series episodes** as a flat library (direct `/movie/…` and `/series/…` container URLs, no transcoding/quality choice, no series metadata pages/season folders/search, no catch-up, no progress/history/subtitles for Xtream library playback). Accounts can be edited in place (re-verifies and reloads channels). Usernames/passwords are stored in OS secure storage (Keychain/Keystore) on this device and are sent only to your provider.
-- Live TV has no local M3U file picker, no channel-number zapping, no recording/timeshift/catch-up, and no reminder notifications. Live sources + EPG reload on launch/refresh (no background refresh while the app sits open).
+- Live TV has no local M3U file picker, no recording/timeshift/catch-up, and no reminder notifications; the in-player channel guide (M24) is a searchable queue list with number jump, not a full timeline grid inside the player. Live sources + EPG reload on launch/refresh (no background refresh while the app sits open).
 - EPG must be XMLTV (URL or `x-tvg-url`/`url-tvg` in the M3U header); no support for provider-specific EPG APIs yet. The guide shows a 24-hour window from 30 minutes before the current half-hour and renders up to 200 channels from the current filter. Whole XMLTV is held in memory (large guides may use significant RAM).
 - Live streams play via the platform HLS support (ExoPlayer/AVPlayer). Unsupported formats show the normal player error/retry. Channel favourites are matched by channel id (tvg-id or generated hash of name+URL).
-- Local M3U import (paste text or native .m3u/.m3u8/.txt picker, max 2 MB), **local video files** (native video picker, copied into app-private storage, max 4 GB each, device-only/not synced), **WebDAV media servers** (HTTP Basic auth only, read-only folder browsing) and **Jellyfin/Emby servers** (movies + episodes as one flat library list, sign-in each browse, direct static stream URL, no resume/subtitles/transcoding controls, token passed as `api_key` query) and **Xtream VOD movies + series episodes** (flat library, direct container URLs, no resume/subtitles) are implemented. **The live mini-guide overlay/channel-number input is the remaining 2C item**. Local playlists and media-server credentials live in the encrypted sync snapshot; very large local playlists count against the 3.5 MB cloud blob limit.
+- **2C sources are complete:** local M3U import (paste text or native .m3u/.m3u8/.txt picker, max 2 MB), **local video files** (native video picker, copied into app-private storage, max 4 GB each, device-only/not synced), **WebDAV media servers** (HTTP Basic auth only, read-only folder browsing), **Jellyfin/Emby servers** (movies + episodes as one flat library list, sign-in each browse, direct static stream URL, no resume/subtitles/transcoding controls, token passed as `api_key` query), **Xtream VOD movies + series episodes** (flat library, direct container URLs, no resume/subtitles) and the **in-player channel guide + channel-number jump** with channel numbers in the Live TV list. Local playlists and media-server credentials live in the encrypted sync snapshot; very large local playlists count against the 3.5 MB cloud blob limit.
 - iOS uses AVPlayer through `video_player`; no libmpv fallback yet (MKV/HEVC limited on iOS). Embedded subtitle tracks and ASS styling are not rendered.
-- Default Flutter app icon/splash; profiles, PIN lock, accent colors, autoplay-next, playback speed, sleep timer, next-episode preview, manual skip-intro markers, local M3U import, local video files, WebDAV and Jellyfin/Emby media servers exist; **no Picture-in-Picture, auto-detected intros, audio-track selection, ASS/embedded subtitle styling or external player handoff yet**. Playback speed is limited to the platform player's supported rates (0.5×–2×). Intro markers are manual, shared across profiles, and assume episodes of a series share similar intro timing.
+- Default Flutter app icon/splash; profiles, PIN lock, accent colors, autoplay-next, playback speed, sleep timer, next-episode preview, manual skip-intro markers, local M3U import, local video files, WebDAV and Jellyfin/Emby media servers, Xtream VOD/series and the live channel guide exist; **no Picture-in-Picture, auto-detected intros, audio-track selection, ASS/embedded subtitle styling or external player handoff yet**. Playback speed is limited to the platform player's supported rates (0.5×–2×). Intro markers are manual, shared across profiles, and assume episodes of a series share similar intro timing.
 - Accent colors are customizable (six presets); surfaces stay in the neutral dark theme (no light theme yet).
 - Physical iPhone installation not tested yet; the installed Mac provisioning profile targets another app ID, so a profile for `app.vela.vela` (or an App Store Connect API key / Xcode sign-in) is needed for a signed IPA.
 - Legal texts and `support@vela.app` are placeholders; review with a qualified attorney before publishing.
