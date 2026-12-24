@@ -483,5 +483,305 @@
         "type": "int"
       }
     }
-  }
+  },
+  "liveWatchChannel": "Ver canal",
+  "liveSourcePlaylistOne": "1 lista",
+  "liveSourcePlaylistMany": "{count} listas",
+  "@liveSourcePlaylistMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "liveSourceAccountOne": "1 cuenta",
+  "liveSourceAccountMany": "{count} cuentas",
+  "@liveSourceAccountMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "liveChannelsNoSources": "{count} canales · sin fuentes activas",
+  "@liveChannelsNoSources": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "liveChannelsWith": "{count} canales · {parts}",
+  "@liveChannelsWith": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "parts": {
+        "type": "String"
+      }
+    }
+  },
+  "liveOwnChannelsSubtitle": "Tus propios canales M3U o Xtream",
+  "liveChannelList": "Lista de canales",
+  "liveTvGuide": "Guía de TV",
+  "liveCloseSearch": "Cerrar búsqueda",
+  "liveSearchChannels": "Buscar canales",
+  "liveAddSource": "Añadir fuente en vivo",
+  "liveSearchHint": "Buscar canales o grupos…",
+  "liveNoSourcesTitle": "Aún no hay fuentes en vivo",
+  "liveNoSourcesBody": "Añade tu propia lista M3U o cuenta compatible con Xtream para ver canales aquí. Vela no incluye ningún canal.",
+  "liveLoading": "Cargando fuentes en vivo…",
+  "liveLoadFailedTitle": "No se pudieron cargar tus fuentes en vivo",
+  "liveLoadFailedBody": "Tus listas y cuentas no devolvieron ningún canal.",
+  "liveNoFavourites": "Aún no hay favoritos",
+  "liveNoMatches": "Ningún canal coincide",
+  "liveNoGroupChannels": "No hay canales en este grupo",
+  "liveNoFavouritesBody": "Toca la estrella en cualquier canal para fijarlo aquí.",
+  "liveNoMatchesBody": "Prueba con otro nombre de canal o grupo.",
+  "liveNoGroupBody": "Elige otro grupo arriba.",
+  "liveAll": "Todos",
+  "liveFavourites": "★ Favoritos",
+  "liveNow": "Ahora · {title}",
+  "@liveNow": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "liveNext": "A continuación · {title}",
+  "@liveNext": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "liveNoMoreListings": "No hay más programación",
+  "liveRemoveFav": "Quitar de favoritos",
+  "liveAddFav": "Añadir a favoritos",
+  "liveLoadingGuide": "Cargando guía…",
+  "liveNoGuideData": "Sin datos de guía",
+  "liveNoGuideBody": "Añade un enlace XMLTV / EPG a tu lista para ver Ahora y a continuación y la guía de TV.",
+  "liveGuide": "Guía",
+  "liveNoListings": "Sin programación",
+  "playerNoSourceStarted": "Ninguna fuente pudo empezar a reproducirse. Puede que estén sin conexión o en un formato no compatible.",
+  "playerMuted": "Silenciado",
+  "playerSoundOn": "Sonido activado",
+  "playerPipUnavailable": "Picture-in-Picture no está disponible ahora.",
+  "playerNoExternalApp": "No hay ninguna app disponible para abrir esta emisión.",
+  "playerAudioTrackPicked": "Pista de audio: {picked}",
+  "@playerAudioTrackPicked": {
+    "placeholders": {
+      "picked": {
+        "type": "String"
+      }
+    }
+  },
+  "playerIntroStartSet": "Inicio de intro marcado en {time}. Reproduce hasta el final de la intro y elige Marcar fin de intro aquí.",
+  "@playerIntroStartSet": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "playerIntroSetStartFirst": "Marca primero el inicio de la intro y avanza un poco.",
+  "playerIntroSaved": "Marcador de intro guardado ({start} – {end}).",
+  "@playerIntroSaved": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "playerIntroCleared": "Marcador de intro eliminado.",
+  "playerSleepTimer": "Temporizador de apagado",
+  "playerSleepSubtitle": "Detén la reproducción tras un tiempo o pausa al final de este episodio.",
+  "commonOff": "Desactivado",
+  "playerMinutes": "{count} minutos",
+  "@playerMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "playerEndOfEpisode": "Fin del episodio",
+  "playerPlaybackSpeed": "Velocidad de reproducción",
+  "playerSpeedSheetSubtitle": "Se aplica al vídeo y al audio y se mantiene en el siguiente episodio de este reproductor.",
+  "playerNormal": "Normal",
+  "playerSpeedCantChange": "Este reproductor no puede cambiar la velocidad de este vídeo.",
+  "playerSubtitleNoLines": "Ese archivo de subtítulos no tenía líneas legibles.",
+  "playerSubtitleLoadFailed": "No se pudo cargar ese archivo de subtítulos.",
+  "playerFindingSource": "Buscando la mejor fuente…",
+  "playerNoPlayableMessage": "Ninguno de tus addons devolvió una fuente reproducible para este título. Las fuentes solo de torrent no son compatibles.",
+  "playerStartFailed": "Algo salió mal al iniciar la reproducción.",
+  "playerNoSourcesTitle": "Sin fuentes reproducibles",
+  "playerCantPlayTitle": "No se pudo reproducir",
+  "playerTriedSources": "Se probaron {count} fuente(s).",
+  "@playerTriedSources": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "playerAutoPlayingIn": "Se reproducirá automáticamente en {seconds} s",
+  "@playerAutoPlayingIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "playerSleepEndedTapNext": "Temporizador terminado · toca Reproducir siguiente cuando quieras",
+  "playerAutoplayOff": "La reproducción automática del siguiente episodio está desactivada",
+  "playerReadyNext": "Listo para el siguiente episodio",
+  "playerPickSourceToContinue": "Elige una fuente para continuar",
+  "playerUpNext": "A CONTINUACIÓN",
+  "playerPlayNow": "Reproducir ahora",
+  "playerPlayNext": "Reproducir siguiente",
+  "playerResumedFrom": "Reanudado desde {time}",
+  "@playerResumedFrom": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "playerSkipIntro": "Saltar intro",
+  "playerNextTitle": "Siguiente: {title}",
+  "@playerNextTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "playerSleepEndedPaused": "Temporizador terminado · reproducción en pausa",
+  "playerPrevChannel": "Canal anterior",
+  "playerNextChannel": "Canal siguiente",
+  "playerChannelGuide": "Guía de canales",
+  "playerSubtitles": "Subtítulos",
+  "playerSubtitlesWith": "Subtítulos · {lang}",
+  "@playerSubtitlesWith": {
+    "placeholders": {
+      "lang": {
+        "type": "String"
+      }
+    }
+  },
+  "playerIntroMarkers": "Marcadores de intro",
+  "playerSleepEndOfEpisodeChip": "Apagado: fin del episodio",
+  "playerSleepChip": "Apagado {time}",
+  "@playerSleepChip": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "playerLiveBadge": "EN VIVO",
+  "playerNowNextBoth": "Ahora · {now}   A continuación · {next}",
+  "@playerNowNextBoth": {
+    "placeholders": {
+      "now": {
+        "type": "String"
+      },
+      "next": {
+        "type": "String"
+      }
+    }
+  },
+  "playerBack10": "Retroceder 10 segundos",
+  "playerForward10": "Avanzar 10 segundos",
+  "playerPause": "Pausa",
+  "playerPlay": "Reproducir",
+  "playerMoreOptions": "Más opciones de reproducción",
+  "playerFromYourAddons": "de tus addons",
+  "playerNoSubtitleTracks": "Ningún addon de subtítulos devolvió pistas para este título. Añade uno para ver idiomas aquí.",
+  "playerPlaybackOptions": "Opciones de reproducción",
+  "playerMoreWays": "Más formas de ver y escuchar.",
+  "playerAudioTrack": "Pista de audio",
+  "playerChooseAudioLanguage": "Elige el idioma de audio",
+  "playerPip": "Picture-in-Picture",
+  "playerPipSubtitle": "Sigue viendo en una ventana flotante",
+  "playerPlayInAnotherApp": "Reproducir en otra app",
+  "playerHandToExternal": "Enviar esta emisión a un reproductor externo",
+  "playerOnlyNetworkStreams": "Solo disponible para emisiones de red",
+  "playerKeyboardHint": "Teclado: Espacio reproducir/pausa · ←/→ ±10 s · M silenciar · Esc atrás",
+  "playerAudioUnsupported": "La selección de pista de audio no es compatible con este dispositivo.",
+  "playerAudioReadFailed": "No se pudieron leer las pistas de audio de esta emisión.",
+  "playerAudioSwitchFailed": "No se pudo cambiar a esa pista de audio.",
+  "playerAudioSheetSubtitle": "Elige el idioma o mezcla que quieras oír. Las opciones vienen de la propia emisión.",
+  "playerNoAudioTracks": "No hay pistas de audio seleccionables para esta emisión.",
+  "playerIntroSheetBody": "Guarda un tramo de intro por serie; cada episodio lo usa para ofrecer Saltar intro (o saltarlo automáticamente si está activado en Ajustes → Reproducción).",
+  "playerIntroNoSaved": "Aún no hay intro guardada para esta serie.",
+  "playerIntroSavedRange": "Intro guardada: {start} – {end}",
+  "@playerIntroSavedRange": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "playerIntroPending": "Inicio pendiente: {time} · reproduce hasta el final de la intro y marca el fin.",
+  "@playerIntroPending": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "playerCurrentPosition": "Posición actual: {time}",
+  "@playerCurrentPosition": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "playerSetIntroStart": "Marcar inicio de intro aquí",
+  "playerMarksStart": "Marca {time} como inicio de la intro",
+  "@playerMarksStart": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "playerSetIntroEnd": "Marcar fin de intro aquí",
+  "playerSetStartFirst": "Marca primero el inicio",
+  "playerSavesRange": "Guarda {start} – {end} para esta serie",
+  "@playerSavesRange": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "playerMovePastStart": "Avanza un poco más allá del inicio",
+  "playerClearIntro": "Borrar marcadores de intro",
+  "playerClearIntroSubtitle": "Elimina el tramo guardado y cualquier inicio pendiente",
+  "playerGuideChannels": "{count} canales",
+  "@playerGuideChannels": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "playerGuideSearchHint": "Escribe un número o nombre de canal",
+  "playerGuideNoMatch": "Ningún canal coincide con ese número o nombre."
 }

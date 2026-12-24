@@ -10,6 +10,7 @@ import 'package:vela/screens/auth_screen.dart';
 import 'package:vela/screens/detail_screen.dart';
 import 'package:vela/screens/home_screen.dart';
 import 'package:vela/screens/library_screen.dart';
+import 'package:vela/screens/live_tv_screen.dart';
 import 'package:vela/screens/onboarding_screen.dart';
 import 'package:vela/screens/profiles_screen.dart';
 import 'package:vela/screens/search_screen.dart';
@@ -73,6 +74,7 @@ void main() {
       ('onboarding', true, () => const OnboardingScreen(), 'Add your first source', 'Añade tu primera fuente'),
       ('home', true, () => const HomeScreen(), 'Your shelf is empty', 'Tu estantería está vacía'),
       ('library', true, () => const LibraryScreen(), 'Watchlist', 'Lista de guardados'),
+      ('live tv', true, () => const Scaffold(body: LiveTvScreen()), 'No live sources yet', 'Aún no hay fuentes en vivo'),
       ('search', true, () => const SearchScreen(), 'Search your sources', 'Busca en tus fuentes'),
       ('profiles', true, () => const ProfilesScreen(), 'New profile', 'Nuevo perfil'),
       ('settings', true, () => const SettingsScreen(), 'ACCOUNT', 'CUENTA'),
@@ -92,12 +94,13 @@ void main() {
     }
   });
 
-  testWidgets('labelled tap targets: auth, onboarding, home, library, search, profiles, settings', (tester) async {
+  testWidgets('labelled tap targets: auth, onboarding, home, library, live tv, search, profiles, settings', (tester) async {
     final cases = <(String, bool, Widget Function())>[
       ('auth', false, () => const AuthScreen()),
       ('onboarding', true, () => const OnboardingScreen()),
       ('home', true, () => const HomeScreen()),
       ('library', true, () => const LibraryScreen()),
+      ('live tv', true, () => const Scaffold(body: LiveTvScreen())),
       ('search', true, () => const SearchScreen()),
       ('profiles', true, () => const ProfilesScreen()),
       ('settings', true, () => const SettingsScreen()),
@@ -119,12 +122,13 @@ void main() {
   // every audited surface. Light mode is still best-effort (documented): the
   // sampled-pixel guideline flags a few small labels and the accent gradient
   // buttons there, so it is tracked as a separate light-theme polish item.
-  testWidgets('text contrast: auth, onboarding, home, library, profiles, settings in Dark and AMOLED', (tester) async {
+  testWidgets('text contrast: auth, onboarding, home, library, live tv, profiles, settings in Dark and AMOLED', (tester) async {
     final cases = <(String, bool, Widget Function())>[
       ('auth', false, () => const AuthScreen()),
       ('onboarding', true, () => const OnboardingScreen()),
       ('home', true, () => const HomeScreen()),
       ('library', true, () => const LibraryScreen()),
+      ('live tv', true, () => const Scaffold(body: LiveTvScreen())),
       ('profiles', true, () => const ProfilesScreen()),
       ('settings', true, () => const SettingsScreen()),
     ];

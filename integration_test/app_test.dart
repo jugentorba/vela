@@ -2066,6 +2066,15 @@ void main() {
     expect(find.text('Biblioteca'), findsWidgets);
     expect(find.text('Ajustes'), findsWidgets);
 
+    // Live TV empty state is Spanish too (reached with the 2 shortcut).
+    await tester.sendKeyEvent(LogicalKeyboardKey.digit2);
+    await _pumpUntil(tester, find.text('Aún no hay fuentes en vivo'), timeout: const Duration(seconds: 10));
+    expect(find.text('Añadir lista M3U'), findsOneWidget);
+    expect(find.text('Añadir cuenta Xtream'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.digit1);
+    await _pumpUntil(tester, find.text('Tu estantería está vacía'), timeout: const Duration(seconds: 10));
+    await tester.pump(const Duration(milliseconds: 400));
+
     // Avatar → Perfiles; tiles and the new-profile / set-PIN dialogs are Spanish.
     await tester.tap(find.byKey(const Key('home-avatar')).first);
     await _pumpUntil(tester, find.text('Perfiles'), timeout: const Duration(seconds: 10));

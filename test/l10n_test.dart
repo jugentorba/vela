@@ -14,7 +14,9 @@ import 'package:vela/screens/auth_screen.dart';
 import 'package:vela/screens/detail_screen.dart';
 import 'package:vela/screens/home_screen.dart';
 import 'package:vela/screens/library_screen.dart';
+import 'package:vela/screens/live_tv_screen.dart';
 import 'package:vela/screens/onboarding_screen.dart';
+import 'package:vela/screens/player_screen.dart';
 import 'package:vela/screens/profiles_screen.dart';
 import 'package:vela/screens/search_screen.dart';
 import 'package:vela/screens/settings_screen.dart';
@@ -588,6 +590,80 @@ void main() {
     expect(find.text('Biblioteca'), findsOneWidget);
     expect(find.byTooltip('Atrás'), findsOneWidget);
     expect(find.byTooltip('Elegir fuente'), findsOneWidget);
+    state.dispose();
+  });
+
+  test('generated AppL10n exposes Spanish Live TV and player strings', () {
+    final es = lookupAppL10n(const Locale('es'));
+    final en = lookupAppL10n(const Locale('en'));
+    expect(es.liveWatchChannel, 'Ver canal');
+    expect(es.liveChannelsWith(8, '1 lista'), '8 canales · 1 lista');
+    expect(es.liveSourcePlaylistMany(2), '2 listas');
+    expect(es.liveSourceAccountOne, '1 cuenta');
+    expect(es.liveNoSourcesTitle, 'Aún no hay fuentes en vivo');
+    expect(es.liveNow('Noticias'), 'Ahora · Noticias');
+    expect(es.liveNext('Cine'), 'A continuación · Cine');
+    expect(es.liveFavourites, '★ Favoritos');
+    expect(es.playerSubtitlesWith('Español'), 'Subtítulos · Español');
+    expect(es.playerPlaybackOptions, 'Opciones de reproducción');
+    expect(es.playerNowNextBoth('A', 'B'), 'Ahora · A   A continuación · B');
+    expect(es.playerTriedSources(3), 'Se probaron 3 fuente(s).');
+    expect(es.playerMinutes(30), '30 minutos');
+    expect(es.playerIntroSaved('00:05', '00:40'), 'Marcador de intro guardado (00:05 – 00:40).');
+    expect(es.playerAudioTrackPicked('Español'), 'Pista de audio: Español');
+    expect(es.playerSleepChip('4:30'), 'Apagado 4:30');
+    expect(es.playerChannelGuide, 'Guía de canales');
+    expect(es.commonOff, 'Desactivado');
+    // English stays identical.
+    expect(en.liveWatchChannel, 'Watch channel');
+    expect(en.liveSourcePlaylistMany(2), '2 playlists');
+    expect(en.liveChannelsNoSources(5), '5 channels · no active sources');
+    expect(en.liveNow('News'), 'Now · News');
+    expect(en.playerMuted, 'Muted');
+    expect(en.playerPlaybackSpeed, 'Playback speed');
+    expect(en.playerAutoPlayingIn(8), 'Playing automatically in 8s');
+    expect(en.playerMinutes(30), '30 minutes');
+    expect(en.playerNowNextBoth('A', 'B'), 'Now · A   Next · B');
+    expect(en.playerKeyboardHint, 'Keyboard: Space play/pause · ←/→ seek 10s · M mute · Esc back');
+  });
+
+  testWidgets('Spanish Live TV empty state and player no-sources state translate', (tester) async {
+    _usePhoneSurface(tester);
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final accounts = AccountStore(prefs, iterations: 25);
+    final state = AppState(Storage(prefs), accounts);
+    await state.init();
+    await state.createAccount(email: 'live-player-lang@example.com', name: 'Avery', password: 'password123');
+
+    // Live TV — no live sources yet.
+    await tester.pumpWidget(_localizedApp(state, const Scaffold(body: LiveTvScreen())));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(tester.takeException(), isNull);
+    expect(find.text('TV en vivo'), findsOneWidget);
+    expect(find.text('Tus propios canales M3U o Xtream'), findsOneWidget);
+    expect(find.text('Aún no hay fuentes en vivo'), findsOneWidget);
+    expect(find.textContaining('Añade tu propia lista M3U o cuenta compatible con Xtream'), findsOneWidget);
+    expect(find.text('Añadir lista M3U'), findsOneWidget);
+    expect(find.text('Añadir cuenta Xtream'), findsOneWidget);
+    expect(find.byTooltip('Buscar canales'), findsOneWidget);
+    expect(find.byTooltip('Añadir fuente en vivo'), findsOneWidget);
+
+    // Player — no playable sources (no addons configured).
+    await tester.pumpWidget(_localizedApp(
+      state,
+      const PlayerScreen(
+        item: MediaItem(id: 'movie/demo', type: 'movie', name: 'Demo'),
+        type: 'movie',
+        streamId: 'movie/demo',
+        displayTitle: 'Demo',
+      ),
+    ));
+    await _pumpUntil(tester, find.text('Sin fuentes reproducibles'), tries: 120);
+    expect(find.textContaining('Ninguno de tus addons devolvió una fuente reproducible'), findsOneWidget);
+    expect(find.text('Atrás'), findsOneWidget);
+    expect(find.text('Reintentar'), findsOneWidget);
+    expect(tester.takeException(), isNull);
     state.dispose();
   });
 }

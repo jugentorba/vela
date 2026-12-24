@@ -497,5 +497,305 @@
         "type": "int"
       }
     }
-  }
+  },
+  "liveWatchChannel": "Watch channel",
+  "liveSourcePlaylistOne": "1 playlist",
+  "liveSourcePlaylistMany": "{count} playlists",
+  "@liveSourcePlaylistMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "liveSourceAccountOne": "1 account",
+  "liveSourceAccountMany": "{count} accounts",
+  "@liveSourceAccountMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "liveChannelsNoSources": "{count} channels · no active sources",
+  "@liveChannelsNoSources": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "liveChannelsWith": "{count} channels · {parts}",
+  "@liveChannelsWith": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "parts": {
+        "type": "String"
+      }
+    }
+  },
+  "liveOwnChannelsSubtitle": "Your own M3U or Xtream channels",
+  "liveChannelList": "Channel list",
+  "liveTvGuide": "TV guide",
+  "liveCloseSearch": "Close search",
+  "liveSearchChannels": "Search channels",
+  "liveAddSource": "Add live source",
+  "liveSearchHint": "Search channels or groups…",
+  "liveNoSourcesTitle": "No live sources yet",
+  "liveNoSourcesBody": "Add your own M3U playlist or Xtream-compatible account to watch channels here. Vela ships with no channels.",
+  "liveLoading": "Loading live sources…",
+  "liveLoadFailedTitle": "Couldn't load your live sources",
+  "liveLoadFailedBody": "Your playlists and accounts did not return any channels.",
+  "liveNoFavourites": "No favourites yet",
+  "liveNoMatches": "No channels match",
+  "liveNoGroupChannels": "No channels in this group",
+  "liveNoFavouritesBody": "Tap the star on any channel to pin it here.",
+  "liveNoMatchesBody": "Try a different channel or group name.",
+  "liveNoGroupBody": "Pick another group above.",
+  "liveAll": "All",
+  "liveFavourites": "★ Favourites",
+  "liveNow": "Now · {title}",
+  "@liveNow": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "liveNext": "Next · {title}",
+  "@liveNext": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "liveNoMoreListings": "No more listings",
+  "liveRemoveFav": "Remove from favourites",
+  "liveAddFav": "Add to favourites",
+  "liveLoadingGuide": "Loading guide…",
+  "liveNoGuideData": "No guide data",
+  "liveNoGuideBody": "Add an XMLTV / EPG link to your playlist to see Now & Next and the TV guide.",
+  "liveGuide": "Guide",
+  "liveNoListings": "No listings",
+  "playerNoSourceStarted": "None of the sources could start playing. They may be offline or in an unsupported format.",
+  "playerMuted": "Muted",
+  "playerSoundOn": "Sound on",
+  "playerPipUnavailable": "Picture-in-Picture isn’t available right now.",
+  "playerNoExternalApp": "No app available to open this stream.",
+  "playerAudioTrackPicked": "Audio track: {picked}",
+  "@playerAudioTrackPicked": {
+    "placeholders": {
+      "picked": {
+        "type": "String"
+      }
+    }
+  },
+  "playerIntroStartSet": "Intro start set at {time}. Play to where the intro ends, then choose Set intro end here.",
+  "@playerIntroStartSet": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "playerIntroSetStartFirst": "Set the intro start first, then move past it.",
+  "playerIntroSaved": "Intro marker saved ({start} – {end}).",
+  "@playerIntroSaved": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "playerIntroCleared": "Intro marker cleared.",
+  "playerSleepTimer": "Sleep timer",
+  "playerSleepSubtitle": "Stop playback after a set time, or pause at the end of this episode.",
+  "commonOff": "Off",
+  "playerMinutes": "{count} minutes",
+  "@playerMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "playerEndOfEpisode": "End of episode",
+  "playerPlaybackSpeed": "Playback speed",
+  "playerSpeedSheetSubtitle": "Applies to video and audio, and carries over to the next episode in this player.",
+  "playerNormal": "Normal",
+  "playerSpeedCantChange": "This player can’t change speed for this video.",
+  "playerSubtitleNoLines": "That subtitle file had no readable lines.",
+  "playerSubtitleLoadFailed": "Could not load that subtitle file.",
+  "playerFindingSource": "Finding the best source…",
+  "playerNoPlayableMessage": "None of your addons returned a playable source for this title. Torrent-only sources are not supported.",
+  "playerStartFailed": "Something went wrong while starting playback.",
+  "playerNoSourcesTitle": "No playable sources",
+  "playerCantPlayTitle": "Couldn't play that",
+  "playerTriedSources": "Tried {count} source(s).",
+  "@playerTriedSources": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "playerAutoPlayingIn": "Playing automatically in {seconds}s",
+  "@playerAutoPlayingIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "playerSleepEndedTapNext": "Sleep timer ended · tap Play next when ready",
+  "playerAutoplayOff": "Autoplay next episode is off",
+  "playerReadyNext": "Ready for the next episode",
+  "playerPickSourceToContinue": "Pick a source to continue",
+  "playerUpNext": "UP NEXT",
+  "playerPlayNow": "Play now",
+  "playerPlayNext": "Play next",
+  "playerResumedFrom": "Resumed from {time}",
+  "@playerResumedFrom": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "playerSkipIntro": "Skip Intro",
+  "playerNextTitle": "Next: {title}",
+  "@playerNextTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "playerSleepEndedPaused": "Sleep timer ended · playback paused",
+  "playerPrevChannel": "Previous channel",
+  "playerNextChannel": "Next channel",
+  "playerChannelGuide": "Channel guide",
+  "playerSubtitles": "Subtitles",
+  "playerSubtitlesWith": "Subtitles · {lang}",
+  "@playerSubtitlesWith": {
+    "placeholders": {
+      "lang": {
+        "type": "String"
+      }
+    }
+  },
+  "playerIntroMarkers": "Intro markers",
+  "playerSleepEndOfEpisodeChip": "Sleep: end of episode",
+  "playerSleepChip": "Sleep {time}",
+  "@playerSleepChip": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "playerLiveBadge": "LIVE",
+  "playerNowNextBoth": "Now · {now}   Next · {next}",
+  "@playerNowNextBoth": {
+    "placeholders": {
+      "now": {
+        "type": "String"
+      },
+      "next": {
+        "type": "String"
+      }
+    }
+  },
+  "playerBack10": "Back 10 seconds",
+  "playerForward10": "Forward 10 seconds",
+  "playerPause": "Pause",
+  "playerPlay": "Play",
+  "playerMoreOptions": "More playback options",
+  "playerFromYourAddons": "from your addons",
+  "playerNoSubtitleTracks": "No subtitle addons returned tracks for this title. Add a subtitle addon to see languages here.",
+  "playerPlaybackOptions": "Playback options",
+  "playerMoreWays": "More ways to watch and listen.",
+  "playerAudioTrack": "Audio track",
+  "playerChooseAudioLanguage": "Choose the audio language",
+  "playerPip": "Picture-in-Picture",
+  "playerPipSubtitle": "Keep watching in a small floating window",
+  "playerPlayInAnotherApp": "Play in another app",
+  "playerHandToExternal": "Hand this stream to an external player",
+  "playerOnlyNetworkStreams": "Only available for network streams",
+  "playerKeyboardHint": "Keyboard: Space play/pause · ←/→ seek 10s · M mute · Esc back",
+  "playerAudioUnsupported": "Audio track selection isn’t supported on this device.",
+  "playerAudioReadFailed": "Couldn’t read the audio tracks for this stream.",
+  "playerAudioSwitchFailed": "Couldn’t switch to that audio track.",
+  "playerAudioSheetSubtitle": "Pick the language or mix to play. Options come from the stream itself.",
+  "playerNoAudioTracks": "No selectable audio tracks for this stream.",
+  "playerIntroSheetBody": "Save one intro range per series; every episode uses it to offer Skip Intro (or skip automatically if enabled in Settings → Playback).",
+  "playerIntroNoSaved": "No saved intro for this series yet.",
+  "playerIntroSavedRange": "Saved intro: {start} – {end}",
+  "@playerIntroSavedRange": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "playerIntroPending": "Pending start: {time} · play to the end of the intro, then set the end.",
+  "@playerIntroPending": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "playerCurrentPosition": "Current position: {time}",
+  "@playerCurrentPosition": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "playerSetIntroStart": "Set intro start here",
+  "playerMarksStart": "Marks {time} as the intro start",
+  "@playerMarksStart": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "playerSetIntroEnd": "Set intro end here",
+  "playerSetStartFirst": "Set the start first",
+  "playerSavesRange": "Saves {start} – {end} for this series",
+  "@playerSavesRange": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "playerMovePastStart": "Move a little past the start first",
+  "playerClearIntro": "Clear intro markers",
+  "playerClearIntroSubtitle": "Removes the saved range and any pending start",
+  "playerGuideChannels": "{count} channels",
+  "@playerGuideChannels": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "playerGuideSearchHint": "Type a channel number or name",
+  "playerGuideNoMatch": "No channels match that number or name."
 }

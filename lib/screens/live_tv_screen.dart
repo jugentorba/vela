@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../core/xmltv.dart';
+import '../l10n/app_localizations.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
@@ -38,7 +39,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
     final cfg = await showAddPlaylistSheet(context);
     if (cfg != null && mounted) {
       final count = context.read<AppState>().countChannelsForPlaylist(cfg.url);
-      showVelaSnack(context, 'Added ${cfg.name} · $count channels');
+      showVelaSnack(context, AppL10n.of(context).settingsAddedChannels(cfg.name, count));
     }
   }
 
@@ -46,7 +47,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
     final account = await showAddXtreamSheet(context);
     if (account != null && mounted) {
       final count = context.read<AppState>().countChannelsForXtream(account);
-      showVelaSnack(context, 'Added ${account.displayName} · $count channels');
+      showVelaSnack(context, AppL10n.of(context).settingsAddedChannels(account.displayName, count));
     }
   }
 
@@ -145,7 +146,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
             ],
             const SizedBox(height: 20),
             PrimaryButton(
-              label: 'Watch channel',
+              label: AppL10n.of(sheetContext).liveWatchChannel,
               icon: Icons.play_arrow_rounded,
               height: 52,
               onTap: () {
@@ -162,6 +163,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
+    final l = AppL10n.of(context);
     final all = state.channels;
     final groups = state.channelGroups;
     var selected = _group;
@@ -171,8 +173,8 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
     final enabledPlaylists = state.playlists.where((p) => p.enabled).length;
     final enabledXtream = state.xtreamAccounts.where((a) => a.enabled).length;
     final sourceParts = <String>[
-      if (enabledPlaylists > 0) '$enabledPlaylists playlist${enabledPlaylists == 1 ? '' : 's'}',
-      if (enabledXtream > 0) '$enabledXtream account${enabledXtream == 1 ? '' : 's'}',
+      if (enabledPlaylists > 0) enabledPlaylists == 1 ? l.liveSourcePlaylistOne : l.liveSourcePlaylistMany(enabledPlaylists),
+      if (enabledXtream > 0) enabledXtream == 1 ? l.liveSourceAccountOne : l.liveSourceAccountMany(enabledXtream),
     ];
 
     return Stack(
@@ -194,14 +196,14 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('Live TV', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -1.0)),
+                          Text(l.navLiveTv, style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -1.0)),
                           const SizedBox(height: 3),
                           Text(
                             state.hasLiveSources
                                 ? (sourceParts.isEmpty
-                                    ? '${all.length} channels · no active sources'
-                                    : '${all.length} channels · ${sourceParts.join(' · ')}')
-                                : 'Your own M3U or Xtream channels',
+                                    ? l.liveChannelsNoSources(all.length)
+                                    : l.liveChannelsWith(all.length, sourceParts.join(' · ')))
+                                : l.liveOwnChannelsSubtitle,
                             style: TextStyle(fontSize: 12, color: VelaColors.muted, fontWeight: FontWeight.w500),
                           ),
                         ],
@@ -210,14 +212,14 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                     if (all.isNotEmpty)
                       GlassIconButton(
                         icon: _guideMode ? Icons.view_list_rounded : Icons.calendar_view_day_rounded,
-                        tooltip: _guideMode ? 'Channel list' : 'TV guide',
+                        tooltip: _guideMode ? l.liveChannelList : l.liveTvGuide,
                         onDark: false,
                         onTap: () => setState(() => _guideMode = !_guideMode),
                       ),
                     const SizedBox(width: 8),
                     GlassIconButton(
                       icon: _searchOpen ? Icons.close_rounded : Icons.search_rounded,
-                      tooltip: _searchOpen ? 'Close search' : 'Search channels',
+                      tooltip: _searchOpen ? l.liveCloseSearch : l.liveSearchChannels,
                       onDark: false,
                       onTap: () => setState(() {
                         _searchOpen = !_searchOpen;
@@ -226,7 +228,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                     ),
                     SizedBox(width: 8),
                     PopupMenuButton<String>(
-                      tooltip: 'Add live source',
+                      tooltip: l.liveAddSource,
                       color: VelaColors.surface2,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
@@ -243,7 +245,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                             children: [
                               Icon(Icons.playlist_add_rounded, size: 20, color: VelaColors.accent2),
                               SizedBox(width: 10),
-                              Text('Add M3U playlist', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                              Text(l.settingsAddM3u, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                             ],
                           ),
                         ),
@@ -253,7 +255,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                             children: [
                               Icon(Icons.cast_connected_rounded, size: 20, color: VelaColors.info),
                               SizedBox(width: 10),
-                              Text('Add Xtream account', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                              Text(l.settingsAddXtream, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                             ],
                           ),
                         ),
@@ -282,14 +284,14 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                     onChanged: (_) => setState(() {}),
                     style: TextStyle(fontSize: 14, color: VelaColors.text),
                     decoration: InputDecoration(
-                      hintText: 'Search channels or groups…',
+                      hintText: l.liveSearchHint,
                       prefixIcon: Icon(Icons.search_rounded, size: 20, color: VelaColors.faint),
                       suffixIcon: _search.text.isEmpty
                           ? null
                           : IconButton(
                               icon: Icon(Icons.close_rounded, size: 18, color: VelaColors.muted),
                               onPressed: () => setState(_search.clear),
-                              tooltip: 'Clear',
+                              tooltip: l.commonClear,
                             ),
                       contentPadding: const EdgeInsets.symmetric(vertical: 12),
                     ),
@@ -305,6 +307,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
   }
 
   Widget _buildBody(BuildContext context, AppState state, List<IptvChannel> all, List<String> groups, String? selected) {
+    final l = AppL10n.of(context);
     if (!state.hasLiveSources) {
       return Center(
         child: SingleChildScrollView(
@@ -312,24 +315,24 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const EmptyState(
+              EmptyState(
                 icon: Icons.live_tv_rounded,
-                title: 'No live sources yet',
-                message: 'Add your own M3U playlist or Xtream-compatible account to watch channels here. Vela ships with no channels.',
+                title: l.liveNoSourcesTitle,
+                message: l.liveNoSourcesBody,
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 30),
                 child: Column(
                   children: [
                     PrimaryButton(
-                      label: 'Add M3U playlist',
+                      label: l.settingsAddM3u,
                       icon: Icons.playlist_add_rounded,
                       height: 50,
                       onTap: _addPlaylist,
                     ),
                     const SizedBox(height: 10),
                     GhostButton(
-                      label: 'Add Xtream account',
+                      label: l.settingsAddXtream,
                       icon: Icons.cast_connected_rounded,
                       onTap: _addXtream,
                     ),
@@ -348,7 +351,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
           children: [
             SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 2.4)),
             SizedBox(height: 16),
-            Text('Loading live sources…', style: TextStyle(color: VelaColors.muted, fontSize: 13)),
+            Text(l.liveLoading, style: TextStyle(color: VelaColors.muted, fontSize: 13)),
           ],
         ),
       );
@@ -361,9 +364,9 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
           padding: const EdgeInsets.only(bottom: 70),
           child: EmptyState(
             icon: Icons.playlist_remove_rounded,
-            title: 'Couldn\'t load your live sources',
-            message: firstError ?? 'Your playlists and accounts did not return any channels.',
-            actionLabel: 'Try again',
+            title: l.liveLoadFailedTitle,
+            message: firstError ?? l.liveLoadFailedBody,
+            actionLabel: l.homeTryAgain,
             onAction: () => state.refreshLiveSources(),
           ),
         ),
@@ -396,15 +399,15 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                   ? Icons.search_off_rounded
                   : Icons.tv_off_rounded,
           title: selected == _favoritesKey
-              ? 'No favourites yet'
+              ? l.liveNoFavourites
               : query.isNotEmpty
-                  ? 'No channels match'
-                  : 'No channels in this group',
+                  ? l.liveNoMatches
+                  : l.liveNoGroupChannels,
           message: selected == _favoritesKey
-              ? 'Tap the star on any channel to pin it here.'
+              ? l.liveNoFavouritesBody
               : query.isNotEmpty
-                  ? 'Try a different channel or group name.'
-                  : 'Pick another group above.',
+                  ? l.liveNoMatchesBody
+                  : l.liveNoGroupBody,
         ),
       ),
     );
@@ -418,10 +421,10 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 22),
             children: [
-              _GroupChip(label: 'All', selected: selected == null, onTap: () => setState(() => _group = null)),
+              _GroupChip(label: l.liveAll, selected: selected == null, onTap: () => setState(() => _group = null)),
               const SizedBox(width: 8),
               _GroupChip(
-                label: '★ Favourites',
+                label: l.liveFavourites,
                 selected: selected == _favoritesKey,
                 onTap: () => setState(() => _group = _favoritesKey),
               ),
@@ -511,6 +514,7 @@ class _ChannelTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppL10n.of(context);
     final logo = channel.logo;
     double? progress;
     if (now != null) {
@@ -588,7 +592,7 @@ class _ChannelTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${channel.group} · ${channel.playlistName ?? 'Live TV'}',
+                      '${channel.group} · ${channel.playlistName ?? l.navLiveTv}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 11.5, color: VelaColors.faint),
@@ -602,14 +606,14 @@ class _ChannelTile extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Now · ${now!.title}',
+                              l.liveNow(now!.title),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: VelaColors.accentText),
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              'Next · ${next?.title ?? 'No more listings'}',
+                              l.liveNext(next?.title ?? l.liveNoMoreListings),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(fontSize: 11, color: VelaColors.muted),
@@ -635,7 +639,7 @@ class _ChannelTile extends StatelessWidget {
               ),
               IconButton(
                 onPressed: onToggleFavorite,
-                tooltip: favorite ? 'Remove from favourites' : 'Add to favourites',
+                tooltip: favorite ? l.liveRemoveFav : l.liveAddFav,
                 icon: Icon(
                   favorite ? Icons.star_rounded : Icons.star_border_rounded,
                   size: 22,
@@ -703,6 +707,7 @@ class _GuideView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppL10n.of(context);
     final now = DateTime.now();
     // Start 30 minutes before the current half-hour so "now" sits near the
     // left of the guide and the next couple of hours are visible on a phone.
@@ -723,7 +728,7 @@ class _GuideView extends StatelessWidget {
             children: [
               SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 2.4)),
               SizedBox(height: 16),
-              Text('Loading guide…', style: TextStyle(color: VelaColors.muted, fontSize: 13)),
+              Text(l.liveLoadingGuide, style: TextStyle(color: VelaColors.muted, fontSize: 13)),
             ],
           ),
         );
@@ -734,8 +739,8 @@ class _GuideView extends StatelessWidget {
           child: EmptyState(
             compact: true,
             icon: Icons.calendar_month_outlined,
-            title: 'No guide data',
-            message: epgError ?? 'Add an XMLTV / EPG link to your playlist to see Now & Next and the TV guide.',
+            title: l.liveNoGuideData,
+            message: epgError ?? l.liveNoGuideBody,
           ),
         ),
       );
@@ -760,7 +765,7 @@ class _GuideView extends StatelessWidget {
                     alignment: Alignment.centerLeft,
                     padding: const EdgeInsets.only(left: 16),
                     child: Text(
-                      'Guide',
+                      l.liveGuide,
                       style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.6, color: VelaColors.faint),
                     ),
                   ),
@@ -941,7 +946,7 @@ class _GuideProgrammeRow extends StatelessWidget {
             Positioned(
               left: 12,
               top: 24,
-              child: Text('No listings', style: TextStyle(fontSize: 11.5, color: VelaColors.faint)),
+              child: Text(AppL10n.of(context).liveNoListings, style: TextStyle(fontSize: 11.5, color: VelaColors.faint)),
             ),
           for (final item in visible) _block(item.programme, item.index),
         ],

@@ -974,4 +974,451 @@ class AppL10nEs extends AppL10n {
   String detailSeason(int season) {
     return 'Temporada $season';
   }
+
+  @override
+  String get liveWatchChannel => 'Ver canal';
+
+  @override
+  String get liveSourcePlaylistOne => '1 lista';
+
+  @override
+  String liveSourcePlaylistMany(int count) {
+    return '$count listas';
+  }
+
+  @override
+  String get liveSourceAccountOne => '1 cuenta';
+
+  @override
+  String liveSourceAccountMany(int count) {
+    return '$count cuentas';
+  }
+
+  @override
+  String liveChannelsNoSources(int count) {
+    return '$count canales · sin fuentes activas';
+  }
+
+  @override
+  String liveChannelsWith(int count, String parts) {
+    return '$count canales · $parts';
+  }
+
+  @override
+  String get liveOwnChannelsSubtitle => 'Tus propios canales M3U o Xtream';
+
+  @override
+  String get liveChannelList => 'Lista de canales';
+
+  @override
+  String get liveTvGuide => 'Guía de TV';
+
+  @override
+  String get liveCloseSearch => 'Cerrar búsqueda';
+
+  @override
+  String get liveSearchChannels => 'Buscar canales';
+
+  @override
+  String get liveAddSource => 'Añadir fuente en vivo';
+
+  @override
+  String get liveSearchHint => 'Buscar canales o grupos…';
+
+  @override
+  String get liveNoSourcesTitle => 'Aún no hay fuentes en vivo';
+
+  @override
+  String get liveNoSourcesBody =>
+      'Añade tu propia lista M3U o cuenta compatible con Xtream para ver canales aquí. Vela no incluye ningún canal.';
+
+  @override
+  String get liveLoading => 'Cargando fuentes en vivo…';
+
+  @override
+  String get liveLoadFailedTitle => 'No se pudieron cargar tus fuentes en vivo';
+
+  @override
+  String get liveLoadFailedBody =>
+      'Tus listas y cuentas no devolvieron ningún canal.';
+
+  @override
+  String get liveNoFavourites => 'Aún no hay favoritos';
+
+  @override
+  String get liveNoMatches => 'Ningún canal coincide';
+
+  @override
+  String get liveNoGroupChannels => 'No hay canales en este grupo';
+
+  @override
+  String get liveNoFavouritesBody =>
+      'Toca la estrella en cualquier canal para fijarlo aquí.';
+
+  @override
+  String get liveNoMatchesBody => 'Prueba con otro nombre de canal o grupo.';
+
+  @override
+  String get liveNoGroupBody => 'Elige otro grupo arriba.';
+
+  @override
+  String get liveAll => 'Todos';
+
+  @override
+  String get liveFavourites => '★ Favoritos';
+
+  @override
+  String liveNow(String title) {
+    return 'Ahora · $title';
+  }
+
+  @override
+  String liveNext(String title) {
+    return 'A continuación · $title';
+  }
+
+  @override
+  String get liveNoMoreListings => 'No hay más programación';
+
+  @override
+  String get liveRemoveFav => 'Quitar de favoritos';
+
+  @override
+  String get liveAddFav => 'Añadir a favoritos';
+
+  @override
+  String get liveLoadingGuide => 'Cargando guía…';
+
+  @override
+  String get liveNoGuideData => 'Sin datos de guía';
+
+  @override
+  String get liveNoGuideBody =>
+      'Añade un enlace XMLTV / EPG a tu lista para ver Ahora y a continuación y la guía de TV.';
+
+  @override
+  String get liveGuide => 'Guía';
+
+  @override
+  String get liveNoListings => 'Sin programación';
+
+  @override
+  String get playerNoSourceStarted =>
+      'Ninguna fuente pudo empezar a reproducirse. Puede que estén sin conexión o en un formato no compatible.';
+
+  @override
+  String get playerMuted => 'Silenciado';
+
+  @override
+  String get playerSoundOn => 'Sonido activado';
+
+  @override
+  String get playerPipUnavailable =>
+      'Picture-in-Picture no está disponible ahora.';
+
+  @override
+  String get playerNoExternalApp =>
+      'No hay ninguna app disponible para abrir esta emisión.';
+
+  @override
+  String playerAudioTrackPicked(String picked) {
+    return 'Pista de audio: $picked';
+  }
+
+  @override
+  String playerIntroStartSet(String time) {
+    return 'Inicio de intro marcado en $time. Reproduce hasta el final de la intro y elige Marcar fin de intro aquí.';
+  }
+
+  @override
+  String get playerIntroSetStartFirst =>
+      'Marca primero el inicio de la intro y avanza un poco.';
+
+  @override
+  String playerIntroSaved(String start, String end) {
+    return 'Marcador de intro guardado ($start – $end).';
+  }
+
+  @override
+  String get playerIntroCleared => 'Marcador de intro eliminado.';
+
+  @override
+  String get playerSleepTimer => 'Temporizador de apagado';
+
+  @override
+  String get playerSleepSubtitle =>
+      'Detén la reproducción tras un tiempo o pausa al final de este episodio.';
+
+  @override
+  String get commonOff => 'Desactivado';
+
+  @override
+  String playerMinutes(int count) {
+    return '$count minutos';
+  }
+
+  @override
+  String get playerEndOfEpisode => 'Fin del episodio';
+
+  @override
+  String get playerPlaybackSpeed => 'Velocidad de reproducción';
+
+  @override
+  String get playerSpeedSheetSubtitle =>
+      'Se aplica al vídeo y al audio y se mantiene en el siguiente episodio de este reproductor.';
+
+  @override
+  String get playerNormal => 'Normal';
+
+  @override
+  String get playerSpeedCantChange =>
+      'Este reproductor no puede cambiar la velocidad de este vídeo.';
+
+  @override
+  String get playerSubtitleNoLines =>
+      'Ese archivo de subtítulos no tenía líneas legibles.';
+
+  @override
+  String get playerSubtitleLoadFailed =>
+      'No se pudo cargar ese archivo de subtítulos.';
+
+  @override
+  String get playerFindingSource => 'Buscando la mejor fuente…';
+
+  @override
+  String get playerNoPlayableMessage =>
+      'Ninguno de tus addons devolvió una fuente reproducible para este título. Las fuentes solo de torrent no son compatibles.';
+
+  @override
+  String get playerStartFailed => 'Algo salió mal al iniciar la reproducción.';
+
+  @override
+  String get playerNoSourcesTitle => 'Sin fuentes reproducibles';
+
+  @override
+  String get playerCantPlayTitle => 'No se pudo reproducir';
+
+  @override
+  String playerTriedSources(int count) {
+    return 'Se probaron $count fuente(s).';
+  }
+
+  @override
+  String playerAutoPlayingIn(int seconds) {
+    return 'Se reproducirá automáticamente en $seconds s';
+  }
+
+  @override
+  String get playerSleepEndedTapNext =>
+      'Temporizador terminado · toca Reproducir siguiente cuando quieras';
+
+  @override
+  String get playerAutoplayOff =>
+      'La reproducción automática del siguiente episodio está desactivada';
+
+  @override
+  String get playerReadyNext => 'Listo para el siguiente episodio';
+
+  @override
+  String get playerPickSourceToContinue => 'Elige una fuente para continuar';
+
+  @override
+  String get playerUpNext => 'A CONTINUACIÓN';
+
+  @override
+  String get playerPlayNow => 'Reproducir ahora';
+
+  @override
+  String get playerPlayNext => 'Reproducir siguiente';
+
+  @override
+  String playerResumedFrom(String time) {
+    return 'Reanudado desde $time';
+  }
+
+  @override
+  String get playerSkipIntro => 'Saltar intro';
+
+  @override
+  String playerNextTitle(String title) {
+    return 'Siguiente: $title';
+  }
+
+  @override
+  String get playerSleepEndedPaused =>
+      'Temporizador terminado · reproducción en pausa';
+
+  @override
+  String get playerPrevChannel => 'Canal anterior';
+
+  @override
+  String get playerNextChannel => 'Canal siguiente';
+
+  @override
+  String get playerChannelGuide => 'Guía de canales';
+
+  @override
+  String get playerSubtitles => 'Subtítulos';
+
+  @override
+  String playerSubtitlesWith(String lang) {
+    return 'Subtítulos · $lang';
+  }
+
+  @override
+  String get playerIntroMarkers => 'Marcadores de intro';
+
+  @override
+  String get playerSleepEndOfEpisodeChip => 'Apagado: fin del episodio';
+
+  @override
+  String playerSleepChip(String time) {
+    return 'Apagado $time';
+  }
+
+  @override
+  String get playerLiveBadge => 'EN VIVO';
+
+  @override
+  String playerNowNextBoth(String now, String next) {
+    return 'Ahora · $now   A continuación · $next';
+  }
+
+  @override
+  String get playerBack10 => 'Retroceder 10 segundos';
+
+  @override
+  String get playerForward10 => 'Avanzar 10 segundos';
+
+  @override
+  String get playerPause => 'Pausa';
+
+  @override
+  String get playerPlay => 'Reproducir';
+
+  @override
+  String get playerMoreOptions => 'Más opciones de reproducción';
+
+  @override
+  String get playerFromYourAddons => 'de tus addons';
+
+  @override
+  String get playerNoSubtitleTracks =>
+      'Ningún addon de subtítulos devolvió pistas para este título. Añade uno para ver idiomas aquí.';
+
+  @override
+  String get playerPlaybackOptions => 'Opciones de reproducción';
+
+  @override
+  String get playerMoreWays => 'Más formas de ver y escuchar.';
+
+  @override
+  String get playerAudioTrack => 'Pista de audio';
+
+  @override
+  String get playerChooseAudioLanguage => 'Elige el idioma de audio';
+
+  @override
+  String get playerPip => 'Picture-in-Picture';
+
+  @override
+  String get playerPipSubtitle => 'Sigue viendo en una ventana flotante';
+
+  @override
+  String get playerPlayInAnotherApp => 'Reproducir en otra app';
+
+  @override
+  String get playerHandToExternal =>
+      'Enviar esta emisión a un reproductor externo';
+
+  @override
+  String get playerOnlyNetworkStreams =>
+      'Solo disponible para emisiones de red';
+
+  @override
+  String get playerKeyboardHint =>
+      'Teclado: Espacio reproducir/pausa · ←/→ ±10 s · M silenciar · Esc atrás';
+
+  @override
+  String get playerAudioUnsupported =>
+      'La selección de pista de audio no es compatible con este dispositivo.';
+
+  @override
+  String get playerAudioReadFailed =>
+      'No se pudieron leer las pistas de audio de esta emisión.';
+
+  @override
+  String get playerAudioSwitchFailed =>
+      'No se pudo cambiar a esa pista de audio.';
+
+  @override
+  String get playerAudioSheetSubtitle =>
+      'Elige el idioma o mezcla que quieras oír. Las opciones vienen de la propia emisión.';
+
+  @override
+  String get playerNoAudioTracks =>
+      'No hay pistas de audio seleccionables para esta emisión.';
+
+  @override
+  String get playerIntroSheetBody =>
+      'Guarda un tramo de intro por serie; cada episodio lo usa para ofrecer Saltar intro (o saltarlo automáticamente si está activado en Ajustes → Reproducción).';
+
+  @override
+  String get playerIntroNoSaved => 'Aún no hay intro guardada para esta serie.';
+
+  @override
+  String playerIntroSavedRange(String start, String end) {
+    return 'Intro guardada: $start – $end';
+  }
+
+  @override
+  String playerIntroPending(String time) {
+    return 'Inicio pendiente: $time · reproduce hasta el final de la intro y marca el fin.';
+  }
+
+  @override
+  String playerCurrentPosition(String time) {
+    return 'Posición actual: $time';
+  }
+
+  @override
+  String get playerSetIntroStart => 'Marcar inicio de intro aquí';
+
+  @override
+  String playerMarksStart(String time) {
+    return 'Marca $time como inicio de la intro';
+  }
+
+  @override
+  String get playerSetIntroEnd => 'Marcar fin de intro aquí';
+
+  @override
+  String get playerSetStartFirst => 'Marca primero el inicio';
+
+  @override
+  String playerSavesRange(String start, String end) {
+    return 'Guarda $start – $end para esta serie';
+  }
+
+  @override
+  String get playerMovePastStart => 'Avanza un poco más allá del inicio';
+
+  @override
+  String get playerClearIntro => 'Borrar marcadores de intro';
+
+  @override
+  String get playerClearIntroSubtitle =>
+      'Elimina el tramo guardado y cualquier inicio pendiente';
+
+  @override
+  String playerGuideChannels(int count) {
+    return '$count canales';
+  }
+
+  @override
+  String get playerGuideSearchHint => 'Escribe un número o nombre de canal';
+
+  @override
+  String get playerGuideNoMatch =>
+      'Ningún canal coincide con ese número o nombre.';
 }

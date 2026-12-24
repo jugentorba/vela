@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:video_player/video_player.dart';
 
 import '../core/audio_tracks.dart';
+import '../l10n/app_localizations.dart';
 import '../core/external_player.dart';
 import '../core/pip.dart';
 import '../core/sleep_timer.dart';
@@ -263,7 +264,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     if (!mounted || _disposed) return;
     setState(() {
       _phase = _Phase.error;
-      _error = 'None of the sources could start playing. They may be offline or in an unsupported format.';
+      _error = AppL10n.of(context).playerNoSourceStarted;
     });
   }
 
@@ -668,7 +669,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
     }
     if (!mounted) return;
     setState(() => _muted = next);
-    showVelaSnack(context, next ? 'Muted' : 'Sound on');
+    final l = AppL10n.of(context);
+    showVelaSnack(context, next ? l.playerMuted : l.playerSoundOn);
     _wakeControls();
   }
 
@@ -735,7 +737,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   Future<void> _enterPip() async {
     final ok = await _pip.enter();
     if (!mounted) return;
-    if (!ok) showVelaSnack(context, 'Picture-in-Picture isn’t available right now.');
+    if (!ok) showVelaSnack(context, AppL10n.of(context).playerPipUnavailable);
   }
 
   Future<void> _launchExternal() async {
@@ -751,7 +753,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final launch = widget.externalLauncher ?? launchInExternalPlayer;
     final ok = await launch(uri);
     if (!mounted) return;
-    if (!ok) showVelaSnack(context, 'No app available to open this stream.');
+    if (!ok) showVelaSnack(context, AppL10n.of(context).playerNoExternalApp);
     _wakeControls();
   }
 
@@ -768,13 +770,14 @@ class _PlayerScreenState extends State<PlayerScreen> {
     );
     if (!mounted || picked == null) return;
     setState(() => _audioTrackSummary = picked);
-    showVelaSnack(context, 'Audio track: $picked');
+    showVelaSnack(context, AppL10n.of(context).playerAudioTrackPicked(picked));
     _wakeControls();
   }
 
   Future<void> _openIntroSheet() async {
     final key = widget.seriesKey;
     if (key == null) return;
+    final l = AppL10n.of(context);
     _wakeControls();
     final action = await showModalBottomSheet<String>(
       context: context,
@@ -790,11 +793,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final nowMs = _positionMs;
     if (action == 'start') {
       setState(() => _pendingIntroStartMs = nowMs);
-      showVelaSnack(context, 'Intro start set at ${_formatTime(nowMs)}. Play to where the intro ends, then choose Set intro end here.');
+      showVelaSnack(context, l.playerIntroStartSet(_formatTime(nowMs)));
     } else if (action == 'end') {
       final start = _pendingIntroStartMs;
       if (start == null || nowMs <= start + 250) {
-        showVelaSnack(context, 'Set the intro start first, then move past it.');
+        showVelaSnack(context, l.playerIntroSetStartFirst);
         return;
       }
       final marker = IntroMarker(startMs: start, endMs: nowMs);
@@ -805,7 +808,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
         _pendingIntroStartMs = null;
         _introAutoSkipped = false;
       });
-      showVelaSnack(context, 'Intro marker saved (${_formatTime(marker.startMs)} – ${_formatTime(marker.endMs)}).');
+      showVelaSnack(context, l.playerIntroSaved(_formatTime(marker.startMs), _formatTime(marker.endMs)));
     } else if (action == 'clear') {
       await _state.clearIntroMarker(key);
       if (!mounted) return;
@@ -815,7 +818,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
         _skipIntroVisible = false;
         _introAutoSkipped = false;
       });
-      showVelaSnack(context, 'Intro marker cleared.');
+      showVelaSnack(context, l.playerIntroCleared);
     }
   }
 
@@ -855,18 +858,19 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   Future<void> _openSleepTimerSheet() async {
     _wakeControls();
+    final l = AppL10n.of(context);
     final selected = await showModalBottomSheet<int>(
       context: context,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (_) => _PlayerOptionsSheet<int>(
-        title: 'Sleep timer',
-        subtitle: 'Stop playback after a set time, or pause at the end of this episode.',
+        title: l.playerSleepTimer,
+        subtitle: l.playerSleepSubtitle,
         options: [
-          _PlayerSheetOption(value: 0, label: 'Off', selected: _sleepPreset == 0, key: const ValueKey('player-sleep-off')),
+          _PlayerSheetOption(value: 0, label: l.commonOff, selected: _sleepPreset == 0, key: const ValueKey('player-sleep-off')),
           for (final m in const [15, 30, 45, 60])
-            _PlayerSheetOption(value: m, label: '$m minutes', selected: _sleepPreset == m, key: ValueKey('player-sleep-$m')),
-          _PlayerSheetOption(value: -1, label: 'End of episode', selected: _sleepPreset == -1, key: const ValueKey('player-sleep-end')),
+            _PlayerSheetOption(value: m, label: l.playerMinutes(m), selected: _sleepPreset == m, key: ValueKey('player-sleep-$m')),
+          _PlayerSheetOption(value: -1, label: l.playerEndOfEpisode, selected: _sleepPreset == -1, key: const ValueKey('player-sleep-end')),
         ],
       ),
     );
@@ -884,19 +888,20 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   Future<void> _openSpeedSheet() async {
     _wakeControls();
+    final l = AppL10n.of(context);
     final selected = await showModalBottomSheet<double>(
       context: context,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (_) => _PlayerOptionsSheet<double>(
-        title: 'Playback speed',
-        subtitle: 'Applies to video and audio, and carries over to the next episode in this player.',
+        title: l.playerPlaybackSpeed,
+        subtitle: l.playerSpeedSheetSubtitle,
         options: [
           for (final s in _speedOptions)
             _PlayerSheetOption(
               value: s,
               label: _speedLabel(s),
-              subtitle: s == 1.0 ? 'Normal' : null,
+              subtitle: s == 1.0 ? l.playerNormal : null,
               selected: (_playbackSpeed - s).abs() < 0.001,
               key: ValueKey('player-speed-${s.toString()}'),
             ),
@@ -912,7 +917,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     try {
       await controller.setPlaybackSpeed(speed);
     } catch (_) {
-      if (mounted) showVelaSnack(context, 'This player can’t change speed for this video.');
+      if (mounted) showVelaSnack(context, AppL10n.of(context).playerSpeedCantChange);
       return;
     }
     if (!mounted) return;
@@ -964,9 +969,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
         setState(() => _visibleCueText = cue?.text);
         _wakeControls();
       }
-      if (cues.isEmpty) showVelaSnack(context, 'That subtitle file had no readable lines.');
+      if (cues.isEmpty) showVelaSnack(context, AppL10n.of(context).playerSubtitleNoLines);
     } catch (_) {
-      if (mounted) showVelaSnack(context, 'Could not load that subtitle file.');
+      if (mounted) showVelaSnack(context, AppL10n.of(context).playerSubtitleLoadFailed);
     }
   }
 
@@ -1001,6 +1006,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 
   Widget _buildStatus() {
+    final l = AppL10n.of(context);
     if (_phase == _Phase.loading) {
       return Center(
         child: SingleChildScrollView(
@@ -1013,7 +1019,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
               const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.4)),
               const SizedBox(height: 16),
               Text(
-                'Finding the best source…',
+                l.playerFindingSource,
                 style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: VelaColors.text),
                 textAlign: TextAlign.center,
               ),
@@ -1032,9 +1038,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     }
 
     final isNoSources = _phase == _Phase.noSources;
-    final message = isNoSources
-        ? 'None of your addons returned a playable source for this title. Torrent-only sources are not supported.'
-        : (_error ?? 'Something went wrong while starting playback.');
+    final message = isNoSources ? l.playerNoPlayableMessage : (_error ?? l.playerStartFailed);
     return SafeArea(
       child: Center(
         child: SingleChildScrollView(
@@ -1043,19 +1047,22 @@ class _PlayerScreenState extends State<PlayerScreen> {
             children: [
               EmptyState(
                 icon: isNoSources ? Icons.search_off_rounded : Icons.error_outline_rounded,
-                title: isNoSources ? 'No playable sources' : 'Couldn\'t play that',
+                title: isNoSources ? l.playerNoSourcesTitle : l.playerCantPlayTitle,
                 message: message,
                 compact: true,
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                // Wrap so the two buttons flow onto separate lines at large
+                // accessibility text sizes or with longer translations.
+                child: Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 10,
+                  runSpacing: 10,
                   children: [
-                    GhostButton(label: 'Back', icon: Icons.arrow_back_rounded, onTap: () => Navigator.of(context).pop()),
-                    const SizedBox(width: 10),
+                    GhostButton(label: l.commonBack, icon: Icons.arrow_back_rounded, onTap: () => Navigator.of(context).pop()),
                     GhostButton(
-                      label: 'Try again',
+                      label: l.homeTryAgain,
                       icon: Icons.refresh_rounded,
                       filled: true,
                       onTap: () {
@@ -1074,7 +1081,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                 Padding(
                   padding: const EdgeInsets.only(top: 14),
                   child: Text(
-                    'Tried ${_allCandidates.where((c) => c.playable).length} source(s).',
+                    l.playerTriedSources(_allCandidates.where((c) => c.playable).length),
                     style: TextStyle(fontSize: 11.5, color: VelaColors.faint),
                   ),
                 ),
@@ -1086,15 +1093,16 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 
   Widget _buildUpNextOverlay() {
+    final l = AppL10n.of(context);
     final next = _upNextTarget!;
     final auto = _upNextSeconds > 0;
     final hint = auto
-        ? 'Playing automatically in ${_upNextSeconds}s'
+        ? l.playerAutoPlayingIn(_upNextSeconds)
         : (_sleepElapsedNotice
-            ? 'Sleep timer ended · tap Play next when ready'
+            ? l.playerSleepEndedTapNext
             : (!_state.settings.autoplayNext
-                ? 'Autoplay next episode is off'
-                : (_state.settings.autoPickBestSource ? 'Ready for the next episode' : 'Pick a source to continue')));
+                ? l.playerAutoplayOff
+                : (_state.settings.autoPickBestSource ? l.playerReadyNext : l.playerPickSourceToContinue)));
     return Positioned(
       left: 16,
       right: 16,
@@ -1120,7 +1128,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          'UP NEXT',
+                          l.playerUpNext,
                           style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.4, color: VelaColors.accentText),
                         ),
                         const SizedBox(height: 3),
@@ -1141,10 +1149,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  GhostButton(label: 'Cancel', height: 38, onTap: _dismissUpNext),
+                  GhostButton(label: l.commonCancel, height: 38, onTap: _dismissUpNext),
                   const SizedBox(width: 8),
                   GhostButton(
-                    label: auto ? 'Play now' : 'Play next',
+                    label: auto ? l.playerPlayNow : l.playerPlayNext,
                     icon: Icons.play_arrow_rounded,
                     filled: true,
                     height: 38,
@@ -1182,6 +1190,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 
   Widget _buildOverlay() {
+    final l = AppL10n.of(context);
     final controller = _controller!;
     final value = controller.value;
     final isPlaying = value.isPlaying;
@@ -1250,7 +1259,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                     border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
                   ),
                   child: Text(
-                    'Resumed from ${_formatTime(_resumeHintMs)}',
+                    l.playerResumedFrom(_formatTime(_resumeHintMs)),
                     style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: VelaColors.text),
                   ),
                 ),
@@ -1265,7 +1274,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
             child: _PlayerActionPill(
               key: const Key('player-skip-intro'),
               icon: Icons.skip_next_rounded,
-              label: 'Skip Intro',
+              label: l.playerSkipIntro,
               onTap: _skipIntro,
             ),
           ),
@@ -1297,7 +1306,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                       const SizedBox(width: 5),
                       Flexible(
                         child: Text(
-                          'Next: ${_nextTarget!.displayTitle}',
+                          l.playerNextTitle(_nextTarget!.displayTitle),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: VelaColors.text),
@@ -1330,7 +1339,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                     children: [
                       Icon(Icons.bedtime_rounded, size: 14, color: VelaColors.accentText),
                       const SizedBox(width: 6),
-                      Text('Sleep timer ended · playback paused', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: VelaColors.text)),
+                      Text(l.playerSleepEndedPaused, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: VelaColors.text)),
                     ],
                   ),
                 ),
@@ -1367,7 +1376,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                             GlassIconButton(
                               key: const Key('player-back'),
                               icon: Icons.arrow_back_rounded,
-                              tooltip: 'Back',
+                              tooltip: l.commonBack,
                               onTap: () => Navigator.of(context).pop(),
                             ),
                             if (widget.isLive && widget.queue != null && widget.queue!.length > 1) ...[
@@ -1375,41 +1384,41 @@ class _PlayerScreenState extends State<PlayerScreen> {
                               GlassIconButton(
                                 key: const Key('player-prev-channel'),
                                 icon: Icons.skip_previous_rounded,
-                                tooltip: 'Previous channel',
+                                tooltip: l.playerPrevChannel,
                                 onTap: () => _zapChannel(-1),
                               ),
                               const SizedBox(width: 6),
                               GlassIconButton(
                                 key: const Key('player-next-channel'),
                                 icon: Icons.skip_next_rounded,
-                                tooltip: 'Next channel',
+                                tooltip: l.playerNextChannel,
                                 onTap: () => _zapChannel(1),
                               ),
                               const SizedBox(width: 6),
                               GlassIconButton(
                                 key: const Key('player-live-guide'),
                                 icon: Icons.list_alt_rounded,
-                                tooltip: 'Channel guide',
+                                tooltip: l.playerChannelGuide,
                                 onTap: _openLiveGuide,
                               ),
                             ],
                             const SizedBox(width: 10),
                             GlassIconButton(
                               icon: Icons.subtitles_rounded,
-                              tooltip: _subtitleLang == null ? 'Subtitles' : 'Subtitles · $_subtitleLang',
+                              tooltip: _subtitleLang == null ? l.playerSubtitles : l.playerSubtitlesWith(_subtitleLang!),
                               onTap: _openSubtitles,
                             ),
                             const SizedBox(width: 10),
                             GlassIconButton(
                               icon: Icons.speed_rounded,
-                              tooltip: 'Playback speed',
+                              tooltip: l.playerPlaybackSpeed,
                               onTap: _openSpeedSheet,
                             ),
                             if (widget.seriesKey != null && !widget.isLive) ...[
                               const SizedBox(width: 10),
                               GlassIconButton(
                                 icon: Icons.movie_filter_outlined,
-                                tooltip: 'Intro markers',
+                                tooltip: l.playerIntroMarkers,
                                 onTap: _openIntroSheet,
                               ),
                             ],
@@ -1448,7 +1457,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                               _PlayerPill(
                                 key: const Key('player-sleep-chip'),
                                 icon: Icons.bedtime_rounded,
-                                label: _sleepEndOfEpisode ? 'Sleep: end of episode' : 'Sleep ${_formatSleep(_sleepRemainingSec)}',
+                                label: _sleepEndOfEpisode ? l.playerSleepEndOfEpisodeChip : l.playerSleepChip(_formatSleep(_sleepRemainingSec)),
                               ),
                             ],
                           ],
@@ -1488,12 +1497,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                         borderRadius: BorderRadius.circular(8),
                                         border: Border.all(color: const Color(0x55FF7A6B)),
                                       ),
-                                      child: const Row(
+                                      child: Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          SizedBox(width: 6, height: 6, child: DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, color: Color(0xFFFF6B5E)))),
-                                          SizedBox(width: 6),
-                                          Text('LIVE', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, letterSpacing: 1.2, color: Color(0xFFFFC4BC))),
+                                          const SizedBox(width: 6, height: 6, child: DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, color: Color(0xFFFF6B5E)))),
+                                          const SizedBox(width: 6),
+                                          Text(l.playerLiveBadge, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, letterSpacing: 1.2, color: Color(0xFFFFC4BC))),
                                         ],
                                       ),
                                     ),
@@ -1505,8 +1514,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                         children: [
                                           Text(
                                             widget.queue != null && widget.queue!.length > 1
-                                                ? '#${_queueIndex + 1} · ${_winner?.addonName ?? 'Live TV'}'
-                                                : (_winner?.addonName ?? 'Live TV'),
+                                                ? '#${_queueIndex + 1} · ${_winner?.addonName ?? l.navLiveTv}'
+                                                : (_winner?.addonName ?? l.navLiveTv),
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: VelaColors.textDim),
@@ -1515,7 +1524,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                             Padding(
                                               padding: const EdgeInsets.only(top: 2),
                                               child: Text(
-                                                'Now · ${liveGuide.now!.title}${liveGuide.next != null ? '   Next · ${liveGuide.next!.title}' : ''}',
+                                                liveGuide.next != null
+                                                    ? l.playerNowNextBoth(liveGuide.now!.title, liveGuide.next!.title)
+                                                    : l.liveNow(liveGuide.now!.title),
                                                 key: const Key('live-player-now-next'),
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
@@ -1569,12 +1580,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                 IconButton(
                                   onPressed: () => _seekRelative(-10000),
                                   icon: const Icon(Icons.replay_10_rounded, size: 30, color: Colors.white),
-                                  tooltip: 'Back 10 seconds',
+                                  tooltip: l.playerBack10,
                                 ),
                                 const SizedBox(width: 18),
                                 Semantics(
                                   button: true,
-                                  label: isPlaying ? 'Pause' : 'Play',
+                                  label: isPlaying ? l.playerPause : l.playerPlay,
                                   child: GestureDetector(
                                     key: const Key('player-play-toggle'),
                                     onTap: _togglePlay,
@@ -1597,7 +1608,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                 IconButton(
                                   onPressed: () => _seekRelative(10000),
                                   icon: const Icon(Icons.forward_10_rounded, size: 30, color: Colors.white),
-                                  tooltip: 'Forward 10 seconds',
+                                  tooltip: l.playerForward10,
                                 ),
                                 const SizedBox(width: 6),
                                 IconButton(
@@ -1608,13 +1619,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                     size: 24,
                                     color: _sleepPreset != 0 ? VelaColors.accent2 : Colors.white,
                                   ),
-                                  tooltip: 'Sleep timer',
+                                  tooltip: l.playerSleepTimer,
                                 ),
                                 IconButton(
                                   key: const Key('player-more-button'),
                                   onPressed: _openMoreSheet,
                                   icon: const Icon(Icons.more_horiz_rounded, size: 28, color: Colors.white),
-                                  tooltip: 'More playback options',
+                                  tooltip: l.playerMoreOptions,
                                 ),
                               ],
                             ),
@@ -1669,6 +1680,7 @@ class _SubtitleSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppL10n.of(context);
     return Container(
       decoration: BoxDecoration(
         color: VelaColors.surface,
@@ -1692,9 +1704,9 @@ class _SubtitleSheet extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(22, 16, 22, 10),
                 child: Row(
                   children: [
-                    Text('Subtitles', style: velaH2(context)),
+                    Text(l.playerSubtitles, style: velaH2(context)),
                     const Spacer(),
-                    Text('from your addons', style: TextStyle(fontSize: 12, color: VelaColors.faint)),
+                    Text(l.playerFromYourAddons, style: TextStyle(fontSize: 12, color: VelaColors.faint)),
                   ],
                 ),
               ),
@@ -1716,7 +1728,7 @@ class _SubtitleSheet extends StatelessWidget {
                         _row(
                           context,
                           leading: Icons.subtitles_off_rounded,
-                          title: 'Off',
+                          title: l.commonOff,
                           subtitle: null,
                           selected: activeLang == null,
                           onTap: () => onSelect(null),
@@ -1725,7 +1737,7 @@ class _SubtitleSheet extends StatelessWidget {
                           Padding(
                             padding: EdgeInsets.fromLTRB(10, 16, 10, 10),
                             child: Text(
-                              'No subtitle addons returned tracks for this title. Add a subtitle addon to see languages here.',
+                              l.playerNoSubtitleTracks,
                               style: velaMutedStyle,
                             ),
                           ),
@@ -1811,6 +1823,7 @@ class _MorePlaybackSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppL10n.of(context);
     return Container(
       key: const Key('more-playback-sheet'),
       decoration: BoxDecoration(
@@ -1832,9 +1845,9 @@ class _MorePlaybackSheet extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Playback options', style: velaH2(context)),
+                    Text(l.playerPlaybackOptions, style: velaH2(context)),
                     const SizedBox(height: 4),
-                    Text('More ways to watch and listen.', style: TextStyle(fontSize: 12, height: 1.4, color: VelaColors.muted)),
+                    Text(l.playerMoreWays, style: TextStyle(fontSize: 12, height: 1.4, color: VelaColors.muted)),
                   ],
                 ),
               ),
@@ -1847,23 +1860,23 @@ class _MorePlaybackSheet extends StatelessWidget {
                       _MoreRow(
                         key: const Key('more-audio-row'),
                         icon: Icons.audiotrack_rounded,
-                        title: 'Audio track',
-                        subtitle: audioSummary ?? 'Choose the audio language',
+                        title: l.playerAudioTrack,
+                        subtitle: audioSummary ?? l.playerChooseAudioLanguage,
                         onTap: () => Navigator.of(context).pop('audio'),
                       ),
                       if (showPip)
                         _MoreRow(
                           key: const Key('more-pip-row'),
                           icon: Icons.picture_in_picture_alt_rounded,
-                          title: 'Picture-in-Picture',
-                          subtitle: 'Keep watching in a small floating window',
+                          title: l.playerPip,
+                          subtitle: l.playerPipSubtitle,
                           onTap: () => Navigator.of(context).pop('pip'),
                         ),
                       _MoreRow(
                         key: const Key('more-external-row'),
                         icon: Icons.open_in_new_rounded,
-                        title: 'Play in another app',
-                        subtitle: externalEnabled ? 'Hand this stream to an external player' : 'Only available for network streams',
+                        title: l.playerPlayInAnotherApp,
+                        subtitle: externalEnabled ? l.playerHandToExternal : l.playerOnlyNetworkStreams,
                         onTap: externalEnabled ? () => Navigator.of(context).pop('external') : null,
                       ),
                     ],
@@ -1873,7 +1886,7 @@ class _MorePlaybackSheet extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(22, 8, 22, 0),
                 child: Text(
-                  'Keyboard: Space play/pause · ←/→ seek 10s · M mute · Esc back',
+                  l.playerKeyboardHint,
                   key: const Key('more-keyboard-hint'),
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 11, color: VelaColors.faint),
@@ -1974,7 +1987,7 @@ class _AudioTracksSheetState extends State<_AudioTracksSheet> {
         setState(() {
           _loading = false;
           _tracks = const [];
-          _error = 'Audio track selection isn’t supported on this device.';
+          _error = 'unsupported';
         });
         return;
       }
@@ -1999,7 +2012,7 @@ class _AudioTracksSheetState extends State<_AudioTracksSheet> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = 'Couldn’t read the audio tracks for this stream.';
+        _error = 'read';
       });
     }
   }
@@ -2013,7 +2026,7 @@ class _AudioTracksSheetState extends State<_AudioTracksSheet> {
     } catch (_) {
       if (!mounted) return;
       setState(() => _selectingId = null);
-      showVelaSnack(context, 'Couldn’t switch to that audio track.');
+      showVelaSnack(context, AppL10n.of(context).playerAudioSwitchFailed);
       return;
     }
     if (!mounted) return;
@@ -2022,6 +2035,7 @@ class _AudioTracksSheetState extends State<_AudioTracksSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppL10n.of(context);
     return Container(
       key: const Key('audio-tracks-sheet'),
       decoration: BoxDecoration(
@@ -2043,9 +2057,9 @@ class _AudioTracksSheetState extends State<_AudioTracksSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Audio track', style: velaH2(context)),
+                    Text(l.playerAudioTrack, style: velaH2(context)),
                     const SizedBox(height: 4),
-                    Text('Pick the language or mix to play. Options come from the stream itself.', style: TextStyle(fontSize: 12, height: 1.4, color: VelaColors.muted)),
+                    Text(l.playerAudioSheetSubtitle, style: TextStyle(fontSize: 12, height: 1.4, color: VelaColors.muted)),
                   ],
                 ),
               ),
@@ -2061,16 +2075,16 @@ class _AudioTracksSheetState extends State<_AudioTracksSheet> {
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Text(_error!, textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: VelaColors.muted, height: 1.4)),
+                                Text(_error == 'unsupported' ? l.playerAudioUnsupported : l.playerAudioReadFailed, textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: VelaColors.muted, height: 1.4)),
                                 const SizedBox(height: 12),
-                                GhostButton(label: 'Try again', icon: Icons.refresh_rounded, height: 42, onTap: _load),
+                                GhostButton(label: l.homeTryAgain, icon: Icons.refresh_rounded, height: 42, onTap: _load),
                               ],
                             ),
                           )
                         : _tracks.isEmpty
                             ? Padding(
                                 padding: const EdgeInsets.all(24),
-                                child: Text('No selectable audio tracks for this stream.', style: TextStyle(fontSize: 13, color: VelaColors.muted)),
+                                child: Text(l.playerNoAudioTracks, style: TextStyle(fontSize: 13, color: VelaColors.muted)),
                               )
                             : SingleChildScrollView(
                                 padding: const EdgeInsets.fromLTRB(14, 8, 14, 4),
@@ -2342,12 +2356,12 @@ class _IntroSheet extends StatelessWidget {
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(4, 16, 4, 4),
-                  child: Text('Intro markers', style: velaH2(context)),
+                  child: Text(AppL10n.of(context).playerIntroMarkers, style: velaH2(context)),
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
                   child: Text(
-                    'Save one intro range per series; every episode uses it to offer Skip Intro (or skip automatically if enabled in Settings → Playback).',
+                    AppL10n.of(context).playerIntroSheetBody,
                     style: TextStyle(fontSize: 12, height: 1.4, color: VelaColors.muted),
                   ),
                 ),
@@ -2362,17 +2376,19 @@ class _IntroSheet extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        saved == null || !saved.isValid ? 'No saved intro for this series yet.' : 'Saved intro: ${_fmt(saved.startMs)} – ${_fmt(saved.endMs)}',
+                        saved == null || !saved.isValid
+                            ? AppL10n.of(context).playerIntroNoSaved
+                            : AppL10n.of(context).playerIntroSavedRange(_fmt(saved.startMs), _fmt(saved.endMs)),
                         style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                       ),
                       if (pending != null)
                         Padding(
                           padding: const EdgeInsets.only(top: 3),
-                          child: Text('Pending start: ${_fmt(pending)} · play to the end of the intro, then set the end.', style: TextStyle(fontSize: 11.5, color: VelaColors.muted)),
+                          child: Text(AppL10n.of(context).playerIntroPending(_fmt(pending)), style: TextStyle(fontSize: 11.5, color: VelaColors.muted)),
                         ),
                       Padding(
                         padding: const EdgeInsets.only(top: 3),
-                        child: Text('Current position: ${_fmt(positionMs)}', style: TextStyle(fontSize: 11.5, color: VelaColors.faint)),
+                        child: Text(AppL10n.of(context).playerCurrentPosition(_fmt(positionMs)), style: TextStyle(fontSize: 11.5, color: VelaColors.faint)),
                       ),
                     ],
                   ),
@@ -2381,15 +2397,19 @@ class _IntroSheet extends StatelessWidget {
                 _IntroAction(
                   key: const Key('intro-set-start'),
                   icon: Icons.flag_outlined,
-                  title: 'Set intro start here',
-                  subtitle: 'Marks ${_fmt(positionMs)} as the intro start',
+                  title: AppL10n.of(context).playerSetIntroStart,
+                  subtitle: AppL10n.of(context).playerMarksStart(_fmt(positionMs)),
                   onTap: () => Navigator.of(context).pop('start'),
                 ),
                 _IntroAction(
                   key: const Key('intro-set-end'),
                   icon: Icons.flag_rounded,
-                  title: 'Set intro end here',
-                  subtitle: pending == null ? 'Set the start first' : (canSetEnd ? 'Saves ${_fmt(pending)} – ${_fmt(positionMs)} for this series' : 'Move a little past the start first'),
+                  title: AppL10n.of(context).playerSetIntroEnd,
+                  subtitle: pending == null
+                      ? AppL10n.of(context).playerSetStartFirst
+                      : (canSetEnd
+                          ? AppL10n.of(context).playerSavesRange(_fmt(pending), _fmt(positionMs))
+                          : AppL10n.of(context).playerMovePastStart),
                   enabled: canSetEnd,
                   onTap: () => Navigator.of(context).pop('end'),
                 ),
@@ -2397,8 +2417,8 @@ class _IntroSheet extends StatelessWidget {
                   _IntroAction(
                     key: const Key('intro-clear'),
                     icon: Icons.delete_outline_rounded,
-                    title: 'Clear intro markers',
-                    subtitle: 'Removes the saved range and any pending start',
+                    title: AppL10n.of(context).playerClearIntro,
+                    subtitle: AppL10n.of(context).playerClearIntroSubtitle,
                     destructive: true,
                     onTap: () => Navigator.of(context).pop('clear'),
                   ),
@@ -2522,12 +2542,14 @@ class _LiveGuideSheetState extends State<_LiveGuideSheet> {
       if (p.isNowAt(now)) current = p;
       if (p.start.isAfter(now) && (upcoming == null || p.start.isBefore(upcoming.start))) upcoming = p;
     }
-    if (current == null) return upcoming == null ? 'No guide data' : 'Next · ${upcoming.title}';
-    return 'Now · ${current.title}${upcoming != null ? '   Next · ${upcoming.title}' : ''}';
+    final l = AppL10n.of(context);
+    if (current == null) return upcoming == null ? l.liveNoGuideData : l.liveNext(upcoming.title);
+    return upcoming != null ? l.playerNowNextBoth(current.title, upcoming.title) : l.liveNow(current.title);
   }
 
   @override
   Widget build(BuildContext context) {
+    final l = AppL10n.of(context);
     final filtered = _filtered;
     return Container(
       decoration: BoxDecoration(
@@ -2548,10 +2570,10 @@ class _LiveGuideSheetState extends State<_LiveGuideSheet> {
                 padding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
                 child: Row(
                   children: [
-                    const Expanded(
-                      child: Text('Channel guide', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: -0.4)),
+                    Expanded(
+                      child: Text(l.playerChannelGuide, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: -0.4)),
                     ),
-                    Text('${widget.entries.length} channels', style: TextStyle(fontSize: 11.5, color: VelaColors.faint)),
+                    Text(l.playerGuideChannels(widget.entries.length), style: TextStyle(fontSize: 11.5, color: VelaColors.faint)),
                   ],
                 ),
               ),
@@ -2565,12 +2587,12 @@ class _LiveGuideSheetState extends State<_LiveGuideSheet> {
                   onSubmitted: (_) => _submitQuery(),
                   style: TextStyle(fontSize: 14, color: VelaColors.text),
                   decoration: InputDecoration(
-                    hintText: 'Type a channel number or name',
+                    hintText: l.playerGuideSearchHint,
                     prefixIcon: Icon(Icons.dialpad_rounded, size: 19, color: VelaColors.faint),
                     suffixIcon: _query.isEmpty
                         ? null
                         : IconButton(
-                            tooltip: 'Clear',
+                            tooltip: l.commonClear,
                             onPressed: () {
                               _search.clear();
                               setState(() => _query = '');
@@ -2584,7 +2606,7 @@ class _LiveGuideSheetState extends State<_LiveGuideSheet> {
                 child: filtered.isEmpty
                     ? Padding(
                         padding: EdgeInsets.all(24),
-                        child: Text('No channels match that number or name.', style: TextStyle(fontSize: 13, color: VelaColors.muted)),
+                        child: Text(l.playerGuideNoMatch, style: TextStyle(fontSize: 13, color: VelaColors.muted)),
                       )
                     : ListView.separated(
                         shrinkWrap: true,

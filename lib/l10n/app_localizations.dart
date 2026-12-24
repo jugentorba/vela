@@ -1794,6 +1794,750 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Season {season}'**
   String detailSeason(int season);
+
+  /// No description provided for @liveWatchChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch channel'**
+  String get liveWatchChannel;
+
+  /// No description provided for @liveSourcePlaylistOne.
+  ///
+  /// In en, this message translates to:
+  /// **'1 playlist'**
+  String get liveSourcePlaylistOne;
+
+  /// No description provided for @liveSourcePlaylistMany.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} playlists'**
+  String liveSourcePlaylistMany(int count);
+
+  /// No description provided for @liveSourceAccountOne.
+  ///
+  /// In en, this message translates to:
+  /// **'1 account'**
+  String get liveSourceAccountOne;
+
+  /// No description provided for @liveSourceAccountMany.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} accounts'**
+  String liveSourceAccountMany(int count);
+
+  /// No description provided for @liveChannelsNoSources.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} channels · no active sources'**
+  String liveChannelsNoSources(int count);
+
+  /// No description provided for @liveChannelsWith.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} channels · {parts}'**
+  String liveChannelsWith(int count, String parts);
+
+  /// No description provided for @liveOwnChannelsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own M3U or Xtream channels'**
+  String get liveOwnChannelsSubtitle;
+
+  /// No description provided for @liveChannelList.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel list'**
+  String get liveChannelList;
+
+  /// No description provided for @liveTvGuide.
+  ///
+  /// In en, this message translates to:
+  /// **'TV guide'**
+  String get liveTvGuide;
+
+  /// No description provided for @liveCloseSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Close search'**
+  String get liveCloseSearch;
+
+  /// No description provided for @liveSearchChannels.
+  ///
+  /// In en, this message translates to:
+  /// **'Search channels'**
+  String get liveSearchChannels;
+
+  /// No description provided for @liveAddSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Add live source'**
+  String get liveAddSource;
+
+  /// No description provided for @liveSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search channels or groups…'**
+  String get liveSearchHint;
+
+  /// No description provided for @liveNoSourcesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No live sources yet'**
+  String get liveNoSourcesTitle;
+
+  /// No description provided for @liveNoSourcesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your own M3U playlist or Xtream-compatible account to watch channels here. Vela ships with no channels.'**
+  String get liveNoSourcesBody;
+
+  /// No description provided for @liveLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading live sources…'**
+  String get liveLoading;
+
+  /// No description provided for @liveLoadFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your live sources'**
+  String get liveLoadFailedTitle;
+
+  /// No description provided for @liveLoadFailedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your playlists and accounts did not return any channels.'**
+  String get liveLoadFailedBody;
+
+  /// No description provided for @liveNoFavourites.
+  ///
+  /// In en, this message translates to:
+  /// **'No favourites yet'**
+  String get liveNoFavourites;
+
+  /// No description provided for @liveNoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No channels match'**
+  String get liveNoMatches;
+
+  /// No description provided for @liveNoGroupChannels.
+  ///
+  /// In en, this message translates to:
+  /// **'No channels in this group'**
+  String get liveNoGroupChannels;
+
+  /// No description provided for @liveNoFavouritesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the star on any channel to pin it here.'**
+  String get liveNoFavouritesBody;
+
+  /// No description provided for @liveNoMatchesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Try a different channel or group name.'**
+  String get liveNoMatchesBody;
+
+  /// No description provided for @liveNoGroupBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick another group above.'**
+  String get liveNoGroupBody;
+
+  /// No description provided for @liveAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get liveAll;
+
+  /// No description provided for @liveFavourites.
+  ///
+  /// In en, this message translates to:
+  /// **'★ Favourites'**
+  String get liveFavourites;
+
+  /// No description provided for @liveNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Now · {title}'**
+  String liveNow(String title);
+
+  /// No description provided for @liveNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next · {title}'**
+  String liveNext(String title);
+
+  /// No description provided for @liveNoMoreListings.
+  ///
+  /// In en, this message translates to:
+  /// **'No more listings'**
+  String get liveNoMoreListings;
+
+  /// No description provided for @liveRemoveFav.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from favourites'**
+  String get liveRemoveFav;
+
+  /// No description provided for @liveAddFav.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to favourites'**
+  String get liveAddFav;
+
+  /// No description provided for @liveLoadingGuide.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading guide…'**
+  String get liveLoadingGuide;
+
+  /// No description provided for @liveNoGuideData.
+  ///
+  /// In en, this message translates to:
+  /// **'No guide data'**
+  String get liveNoGuideData;
+
+  /// No description provided for @liveNoGuideBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an XMLTV / EPG link to your playlist to see Now & Next and the TV guide.'**
+  String get liveNoGuideBody;
+
+  /// No description provided for @liveGuide.
+  ///
+  /// In en, this message translates to:
+  /// **'Guide'**
+  String get liveGuide;
+
+  /// No description provided for @liveNoListings.
+  ///
+  /// In en, this message translates to:
+  /// **'No listings'**
+  String get liveNoListings;
+
+  /// No description provided for @playerNoSourceStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'None of the sources could start playing. They may be offline or in an unsupported format.'**
+  String get playerNoSourceStarted;
+
+  /// No description provided for @playerMuted.
+  ///
+  /// In en, this message translates to:
+  /// **'Muted'**
+  String get playerMuted;
+
+  /// No description provided for @playerSoundOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound on'**
+  String get playerSoundOn;
+
+  /// No description provided for @playerPipUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture-in-Picture isn’t available right now.'**
+  String get playerPipUnavailable;
+
+  /// No description provided for @playerNoExternalApp.
+  ///
+  /// In en, this message translates to:
+  /// **'No app available to open this stream.'**
+  String get playerNoExternalApp;
+
+  /// No description provided for @playerAudioTrackPicked.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio track: {picked}'**
+  String playerAudioTrackPicked(String picked);
+
+  /// No description provided for @playerIntroStartSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Intro start set at {time}. Play to where the intro ends, then choose Set intro end here.'**
+  String playerIntroStartSet(String time);
+
+  /// No description provided for @playerIntroSetStartFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Set the intro start first, then move past it.'**
+  String get playerIntroSetStartFirst;
+
+  /// No description provided for @playerIntroSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Intro marker saved ({start} – {end}).'**
+  String playerIntroSaved(String start, String end);
+
+  /// No description provided for @playerIntroCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'Intro marker cleared.'**
+  String get playerIntroCleared;
+
+  /// No description provided for @playerSleepTimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep timer'**
+  String get playerSleepTimer;
+
+  /// No description provided for @playerSleepSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop playback after a set time, or pause at the end of this episode.'**
+  String get playerSleepSubtitle;
+
+  /// No description provided for @commonOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get commonOff;
+
+  /// No description provided for @playerMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} minutes'**
+  String playerMinutes(int count);
+
+  /// No description provided for @playerEndOfEpisode.
+  ///
+  /// In en, this message translates to:
+  /// **'End of episode'**
+  String get playerEndOfEpisode;
+
+  /// No description provided for @playerPlaybackSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback speed'**
+  String get playerPlaybackSpeed;
+
+  /// No description provided for @playerSpeedSheetSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Applies to video and audio, and carries over to the next episode in this player.'**
+  String get playerSpeedSheetSubtitle;
+
+  /// No description provided for @playerNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get playerNormal;
+
+  /// No description provided for @playerSpeedCantChange.
+  ///
+  /// In en, this message translates to:
+  /// **'This player can’t change speed for this video.'**
+  String get playerSpeedCantChange;
+
+  /// No description provided for @playerSubtitleNoLines.
+  ///
+  /// In en, this message translates to:
+  /// **'That subtitle file had no readable lines.'**
+  String get playerSubtitleNoLines;
+
+  /// No description provided for @playerSubtitleLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load that subtitle file.'**
+  String get playerSubtitleLoadFailed;
+
+  /// No description provided for @playerFindingSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding the best source…'**
+  String get playerFindingSource;
+
+  /// No description provided for @playerNoPlayableMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'None of your addons returned a playable source for this title. Torrent-only sources are not supported.'**
+  String get playerNoPlayableMessage;
+
+  /// No description provided for @playerStartFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong while starting playback.'**
+  String get playerStartFailed;
+
+  /// No description provided for @playerNoSourcesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No playable sources'**
+  String get playerNoSourcesTitle;
+
+  /// No description provided for @playerCantPlayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t play that'**
+  String get playerCantPlayTitle;
+
+  /// No description provided for @playerTriedSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Tried {count} source(s).'**
+  String playerTriedSources(int count);
+
+  /// No description provided for @playerAutoPlayingIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Playing automatically in {seconds}s'**
+  String playerAutoPlayingIn(int seconds);
+
+  /// No description provided for @playerSleepEndedTapNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep timer ended · tap Play next when ready'**
+  String get playerSleepEndedTapNext;
+
+  /// No description provided for @playerAutoplayOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Autoplay next episode is off'**
+  String get playerAutoplayOff;
+
+  /// No description provided for @playerReadyNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready for the next episode'**
+  String get playerReadyNext;
+
+  /// No description provided for @playerPickSourceToContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a source to continue'**
+  String get playerPickSourceToContinue;
+
+  /// No description provided for @playerUpNext.
+  ///
+  /// In en, this message translates to:
+  /// **'UP NEXT'**
+  String get playerUpNext;
+
+  /// No description provided for @playerPlayNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Play now'**
+  String get playerPlayNow;
+
+  /// No description provided for @playerPlayNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Play next'**
+  String get playerPlayNext;
+
+  /// No description provided for @playerResumedFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Resumed from {time}'**
+  String playerResumedFrom(String time);
+
+  /// No description provided for @playerSkipIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip Intro'**
+  String get playerSkipIntro;
+
+  /// No description provided for @playerNextTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: {title}'**
+  String playerNextTitle(String title);
+
+  /// No description provided for @playerSleepEndedPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep timer ended · playback paused'**
+  String get playerSleepEndedPaused;
+
+  /// No description provided for @playerPrevChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous channel'**
+  String get playerPrevChannel;
+
+  /// No description provided for @playerNextChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Next channel'**
+  String get playerNextChannel;
+
+  /// No description provided for @playerChannelGuide.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel guide'**
+  String get playerChannelGuide;
+
+  /// No description provided for @playerSubtitles.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitles'**
+  String get playerSubtitles;
+
+  /// No description provided for @playerSubtitlesWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitles · {lang}'**
+  String playerSubtitlesWith(String lang);
+
+  /// No description provided for @playerIntroMarkers.
+  ///
+  /// In en, this message translates to:
+  /// **'Intro markers'**
+  String get playerIntroMarkers;
+
+  /// No description provided for @playerSleepEndOfEpisodeChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep: end of episode'**
+  String get playerSleepEndOfEpisodeChip;
+
+  /// No description provided for @playerSleepChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep {time}'**
+  String playerSleepChip(String time);
+
+  /// No description provided for @playerLiveBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'LIVE'**
+  String get playerLiveBadge;
+
+  /// No description provided for @playerNowNextBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'Now · {now}   Next · {next}'**
+  String playerNowNextBoth(String now, String next);
+
+  /// No description provided for @playerBack10.
+  ///
+  /// In en, this message translates to:
+  /// **'Back 10 seconds'**
+  String get playerBack10;
+
+  /// No description provided for @playerForward10.
+  ///
+  /// In en, this message translates to:
+  /// **'Forward 10 seconds'**
+  String get playerForward10;
+
+  /// No description provided for @playerPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get playerPause;
+
+  /// No description provided for @playerPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get playerPlay;
+
+  /// No description provided for @playerMoreOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'More playback options'**
+  String get playerMoreOptions;
+
+  /// No description provided for @playerFromYourAddons.
+  ///
+  /// In en, this message translates to:
+  /// **'from your addons'**
+  String get playerFromYourAddons;
+
+  /// No description provided for @playerNoSubtitleTracks.
+  ///
+  /// In en, this message translates to:
+  /// **'No subtitle addons returned tracks for this title. Add a subtitle addon to see languages here.'**
+  String get playerNoSubtitleTracks;
+
+  /// No description provided for @playerPlaybackOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback options'**
+  String get playerPlaybackOptions;
+
+  /// No description provided for @playerMoreWays.
+  ///
+  /// In en, this message translates to:
+  /// **'More ways to watch and listen.'**
+  String get playerMoreWays;
+
+  /// No description provided for @playerAudioTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio track'**
+  String get playerAudioTrack;
+
+  /// No description provided for @playerChooseAudioLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the audio language'**
+  String get playerChooseAudioLanguage;
+
+  /// No description provided for @playerPip.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture-in-Picture'**
+  String get playerPip;
+
+  /// No description provided for @playerPipSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep watching in a small floating window'**
+  String get playerPipSubtitle;
+
+  /// No description provided for @playerPlayInAnotherApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Play in another app'**
+  String get playerPlayInAnotherApp;
+
+  /// No description provided for @playerHandToExternal.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand this stream to an external player'**
+  String get playerHandToExternal;
+
+  /// No description provided for @playerOnlyNetworkStreams.
+  ///
+  /// In en, this message translates to:
+  /// **'Only available for network streams'**
+  String get playerOnlyNetworkStreams;
+
+  /// No description provided for @playerKeyboardHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Keyboard: Space play/pause · ←/→ seek 10s · M mute · Esc back'**
+  String get playerKeyboardHint;
+
+  /// No description provided for @playerAudioUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio track selection isn’t supported on this device.'**
+  String get playerAudioUnsupported;
+
+  /// No description provided for @playerAudioReadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t read the audio tracks for this stream.'**
+  String get playerAudioReadFailed;
+
+  /// No description provided for @playerAudioSwitchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t switch to that audio track.'**
+  String get playerAudioSwitchFailed;
+
+  /// No description provided for @playerAudioSheetSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the language or mix to play. Options come from the stream itself.'**
+  String get playerAudioSheetSubtitle;
+
+  /// No description provided for @playerNoAudioTracks.
+  ///
+  /// In en, this message translates to:
+  /// **'No selectable audio tracks for this stream.'**
+  String get playerNoAudioTracks;
+
+  /// No description provided for @playerIntroSheetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Save one intro range per series; every episode uses it to offer Skip Intro (or skip automatically if enabled in Settings → Playback).'**
+  String get playerIntroSheetBody;
+
+  /// No description provided for @playerIntroNoSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved intro for this series yet.'**
+  String get playerIntroNoSaved;
+
+  /// No description provided for @playerIntroSavedRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved intro: {start} – {end}'**
+  String playerIntroSavedRange(String start, String end);
+
+  /// No description provided for @playerIntroPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending start: {time} · play to the end of the intro, then set the end.'**
+  String playerIntroPending(String time);
+
+  /// No description provided for @playerCurrentPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Current position: {time}'**
+  String playerCurrentPosition(String time);
+
+  /// No description provided for @playerSetIntroStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Set intro start here'**
+  String get playerSetIntroStart;
+
+  /// No description provided for @playerMarksStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Marks {time} as the intro start'**
+  String playerMarksStart(String time);
+
+  /// No description provided for @playerSetIntroEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Set intro end here'**
+  String get playerSetIntroEnd;
+
+  /// No description provided for @playerSetStartFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Set the start first'**
+  String get playerSetStartFirst;
+
+  /// No description provided for @playerSavesRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Saves {start} – {end} for this series'**
+  String playerSavesRange(String start, String end);
+
+  /// No description provided for @playerMovePastStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Move a little past the start first'**
+  String get playerMovePastStart;
+
+  /// No description provided for @playerClearIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear intro markers'**
+  String get playerClearIntro;
+
+  /// No description provided for @playerClearIntroSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Removes the saved range and any pending start'**
+  String get playerClearIntroSubtitle;
+
+  /// No description provided for @playerGuideChannels.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} channels'**
+  String playerGuideChannels(int count);
+
+  /// No description provided for @playerGuideSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a channel number or name'**
+  String get playerGuideSearchHint;
+
+  /// No description provided for @playerGuideNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No channels match that number or name.'**
+  String get playerGuideNoMatch;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {
