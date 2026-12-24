@@ -13,6 +13,7 @@ import '../core/profile_pin.dart';
 import '../core/xmltv.dart';
 import '../core/xtream_client.dart';
 import '../core/stream_ranker.dart';
+import '../core/subtitle_style.dart';
 import '../core/sync_client.dart';
 import '../core/sync_crypto.dart';
 import '../core/sync_merge.dart';
@@ -2354,6 +2355,33 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     final valid = VelaThemeMode.ids.contains(id) ? id : 'dark';
     settings = settings.copyWith(theme: valid);
     VelaColors.applyTheme(valid);
+    await _storage.saveSettings(settings, profileId: activeProfileId);
+    notifyListeners();
+    _markSyncDirty();
+  }
+
+  /// Subtitle text size: small / medium / large / xlarge (invalid → medium).
+  Future<void> setSubtitleSize(String id) async {
+    final valid = SubtitleSize.ids.contains(id) ? id : 'medium';
+    settings = settings.copyWith(subtitleSize: valid);
+    await _storage.saveSettings(settings, profileId: activeProfileId);
+    notifyListeners();
+    _markSyncDirty();
+  }
+
+  /// Subtitle background opacity: off / low / medium / high (invalid → medium).
+  Future<void> setSubtitleBackground(String id) async {
+    final valid = SubtitleBackground.ids.contains(id) ? id : 'medium';
+    settings = settings.copyWith(subtitleBackground: valid);
+    await _storage.saveSettings(settings, profileId: activeProfileId);
+    notifyListeners();
+    _markSyncDirty();
+  }
+
+  /// Subtitle text colour: white / yellow / green (invalid → white).
+  Future<void> setSubtitleColor(String id) async {
+    final valid = SubtitleColor.ids.contains(id) ? id : 'white';
+    settings = settings.copyWith(subtitleColor: valid);
     await _storage.saveSettings(settings, profileId: activeProfileId);
     notifyListeners();
     _markSyncDirty();

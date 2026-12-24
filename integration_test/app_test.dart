@@ -1602,6 +1602,85 @@ void main() {
     expect(Theme.of(tester.element(find.byType(Scaffold).first)).scaffoldBackgroundColor, const Color(0xFF0A0B10));
   });
 
+  testWidgets('subtitle appearance: settings sheet preview -> player subtitles use the style', (tester) async {
+    const addonBase = String.fromEnvironment('VELA_TEST_ADDON', defaultValue: 'http://127.0.0.1:8899');
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    await const FlutterSecureStorage().deleteAll();
+    final accounts = AccountStore(prefs, iterations: 25);
+    await accounts.createAccount(email: 'subs-tester@example.com', name: 'Avery', password: 'password123');
+    await prefs.setBool('vela.onboarded.v1', true);
+    await prefs.setString('vela.addons.v1', jsonEncode([
+      {'url': addonBase, 'enabled': true},
+    ]));
+
+    await _launchApp(tester);
+    await _pumpUntil(tester, find.text('Vela Test Films'), timeout: const Duration(seconds: 25));
+
+    // Settings → Playback → Subtitle appearance.
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await _pumpUntil(tester, find.byIcon(Icons.settings_rounded), timeout: const Duration(seconds: 10));
+    await tester.pump(const Duration(milliseconds: 400));
+    final scrollable = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(find.text('Subtitle appearance'), 220, scrollable: scrollable);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Subtitle appearance'));
+    await _pumpUntil(tester, find.byKey(const Key('subtitle-style-sheet')), timeout: const Duration(seconds: 10));
+
+    Text previewText() => tester.widget<Text>(find.byKey(const Key('subtitle-preview-text')));
+    Container previewBox() => tester.widget<Container>(find.byKey(const Key('subtitle-preview-box')));
+    // Defaults: medium size, medium background, white text.
+    expect(previewText().style!.fontSize, 18);
+    expect(previewText().style!.color, const Color(0xFFFFFFFF));
+    expect((previewBox().decoration as BoxDecoration).color, Colors.black.withValues(alpha: 0.62));
+
+    // Choose Extra large, Strong background, Yellow text — preview updates live.
+    await tester.ensureVisible(find.byKey(const ValueKey('subtitle-size-xlarge')));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.byKey(const ValueKey('subtitle-size-xlarge')));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.ensureVisible(find.byKey(const ValueKey('subtitle-bg-high')));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.byKey(const ValueKey('subtitle-bg-high')));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.ensureVisible(find.byKey(const ValueKey('subtitle-color-yellow')));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.byKey(const ValueKey('subtitle-color-yellow')));
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(previewText().style!.fontSize, 27);
+    expect(previewText().style!.color, const Color(0xFFFFE082));
+    expect((previewBox().decoration as BoxDecoration).color, Colors.black.withValues(alpha: 0.85));
+    final persisted = jsonDecode(prefs.getString('vela.settings.v1')!) as Map<String, dynamic>;
+    expect(persisted['subtitleSize'], 'xlarge');
+    expect(persisted['subtitleBackground'], 'high');
+    expect(persisted['subtitleColor'], 'yellow');
+
+    // Close the sheet.
+    Navigator.of(tester.element(find.byKey(const Key('subtitle-style-sheet')))).pop();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    // Play The Quiet Orbit, pick English subtitles and wait for a rendered cue.
+    await tester.tap(find.text('Home').last);
+    await tester.pump(const Duration(milliseconds: 400));
+    await _pumpUntil(tester, find.text('More info'), timeout: const Duration(seconds: 10));
+    await tester.tap(find.text('More info'));
+    await _pumpUntil(tester, find.text('Play'), timeout: const Duration(seconds: 10));
+    await tester.tap(find.text('Play'));
+    await _pumpUntil(tester, find.byType(VideoPlayer), timeout: const Duration(seconds: 30));
+    await tester.pump(const Duration(milliseconds: 700));
+    await tester.tap(find.byTooltip('Subtitles'));
+    await _pumpUntil(tester, find.text('English'), timeout: const Duration(seconds: 10));
+    await tester.tap(find.text('English'));
+    await _pumpUntil(tester, find.byKey(const Key('player-subtitle-text')), timeout: const Duration(seconds: 20));
+    final cue = tester.widget<Text>(find.byKey(const Key('player-subtitle-text')));
+    expect(cue.style!.fontSize, 27);
+    expect(cue.style!.color, const Color(0xFFFFE082));
+    final box = tester.widget<Container>(find.byKey(const Key('player-subtitle-box')));
+    expect((box.decoration as BoxDecoration).color, Colors.black.withValues(alpha: 0.85));
+    expect(box.padding, const EdgeInsets.symmetric(horizontal: 18, vertical: 9));
+  });
+
   testWidgets('playback extras: multi-audio picker, external handoff & PiP', (tester) async {
     const addonBase = String.fromEnvironment('VELA_TEST_ADDON', defaultValue: 'http://127.0.0.1:8899');
     // Tapping the More button while controls are hidden falls through to the
@@ -1786,4 +1865,5 @@ void main() {
       expect(find.byType(VideoPlayer), findsOneWidget);
     }
   });
+
 }

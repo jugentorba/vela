@@ -61,7 +61,7 @@ void main() {
     VelaColors.applyTheme('light');
     VelaColors.applyAccent('ocean');
     expect(VelaColors.accent2, isNot(const Color(0xFF79C6FF)));
-    expect(VelaColors.accentText, Color.lerp(const Color(0xFF3BA7FF), Colors.black, 0.22));
+    expect(VelaColors.accentText, Color.lerp(const Color(0xFF3BA7FF), Colors.black, 0.48));
     expect(VelaColors.danger, const Color(0xFFC0392B));
     VelaColors.applyTheme('dark');
     expect(VelaColors.accent2, const Color(0xFF79C6FF));

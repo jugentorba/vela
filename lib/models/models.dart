@@ -580,6 +580,13 @@ class AppSettings {
 
   /// App appearance: 'dark' (default), 'amoled' (true black) or 'light'.
   final String theme;
+
+  /// Subtitle appearance in the player: size ('small'/'medium'/'large'/'xlarge'),
+  /// background pill opacity ('off'/'low'/'medium'/'high') and text colour
+  /// ('white'/'yellow'/'green'). See `core/subtitle_style.dart`.
+  final String subtitleSize;
+  final String subtitleBackground;
+  final String subtitleColor;
   final bool showHeroSpotlight;
   final double posterScale;
   final List<HomeSectionPref> homeSections;
@@ -594,6 +601,9 @@ class AppSettings {
     this.autoSkipIntro = false,
     this.accent = 'ember',
     this.theme = 'dark',
+    this.subtitleSize = 'medium',
+    this.subtitleBackground = 'medium',
+    this.subtitleColor = 'white',
     this.showHeroSpotlight = true,
     this.posterScale = 1.0,
     this.homeSections = const [],
@@ -609,6 +619,9 @@ class AppSettings {
     bool? autoSkipIntro,
     String? accent,
     String? theme,
+    String? subtitleSize,
+    String? subtitleBackground,
+    String? subtitleColor,
     bool? showHeroSpotlight,
     double? posterScale,
     List<HomeSectionPref>? homeSections,
@@ -623,6 +636,9 @@ class AppSettings {
         autoSkipIntro: autoSkipIntro ?? this.autoSkipIntro,
         accent: accent ?? this.accent,
         theme: theme ?? this.theme,
+        subtitleSize: subtitleSize ?? this.subtitleSize,
+        subtitleBackground: subtitleBackground ?? this.subtitleBackground,
+        subtitleColor: subtitleColor ?? this.subtitleColor,
         showHeroSpotlight: showHeroSpotlight ?? this.showHeroSpotlight,
         posterScale: posterScale ?? this.posterScale,
         homeSections: homeSections ?? this.homeSections,
@@ -638,6 +654,9 @@ class AppSettings {
         'autoSkipIntro': autoSkipIntro,
         'accent': accent,
         'theme': theme,
+        'subtitleSize': subtitleSize,
+        'subtitleBackground': subtitleBackground,
+        'subtitleColor': subtitleColor,
         'showHeroSpotlight': showHeroSpotlight,
         'posterScale': posterScale,
         'homeSections': homeSections.map((s) => s.toJson()).toList(),
@@ -666,6 +685,9 @@ class AppSettings {
       autoSkipIntro: json['autoSkipIntro'] == true,
       accent: const ['ember', 'ocean', 'violet', 'emerald', 'rose', 'amber'].contains(json['accent']?.toString()) ? json['accent'].toString() : 'ember',
       theme: const ['dark', 'amoled', 'light'].contains(json['theme']?.toString()) ? json['theme'].toString() : 'dark',
+      subtitleSize: const ['small', 'medium', 'large', 'xlarge'].contains(json['subtitleSize']?.toString()) ? json['subtitleSize'].toString() : 'medium',
+      subtitleBackground: const ['off', 'low', 'medium', 'high'].contains(json['subtitleBackground']?.toString()) ? json['subtitleBackground'].toString() : 'medium',
+      subtitleColor: const ['white', 'yellow', 'green'].contains(json['subtitleColor']?.toString()) ? json['subtitleColor'].toString() : 'white',
       showHeroSpotlight: json['showHeroSpotlight'] != false,
       posterScale: scale < 0.7 ? 0.7 : (scale > 1.4 ? 1.4 : scale),
       homeSections: sections,

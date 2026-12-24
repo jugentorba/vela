@@ -10,6 +10,7 @@ import '../core/audio_tracks.dart';
 import '../core/external_player.dart';
 import '../core/pip.dart';
 import '../core/sleep_timer.dart';
+import '../core/subtitle_style.dart';
 import '../core/xmltv.dart';
 import '../core/subtitles.dart';
 import '../models/models.dart';
@@ -1132,6 +1133,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final durationMs = _durationMs > 0 ? _durationMs : 1;
     final sliderValue = _positionMs.clamp(0, durationMs).toDouble();
     final liveGuide = widget.isLive ? _liveNowNext() : (now: null, next: null);
+    final subtitleStyle = SubtitleStyle.fromSettings(_state.settings);
 
     return Stack(
       fit: StackFit.expand,
@@ -1145,20 +1147,24 @@ class _PlayerScreenState extends State<PlayerScreen> {
             child: IgnorePointer(
               child: Center(
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.62),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
+                  key: const Key('player-subtitle-box'),
+                  padding: EdgeInsets.symmetric(horizontal: subtitleStyle.padH(), vertical: subtitleStyle.padV()),
+                  decoration: subtitleStyle.backgroundOpacity > 0
+                      ? BoxDecoration(
+                          color: Colors.black.withValues(alpha: subtitleStyle.backgroundOpacity),
+                          borderRadius: BorderRadius.circular(8),
+                        )
+                      : null,
                   child: Text(
                     _visibleCueText!,
+                    key: const Key('player-subtitle-text'),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
+                    style: TextStyle(
+                      color: subtitleStyle.textColor,
+                      fontSize: subtitleStyle.fontSize(),
                       fontWeight: FontWeight.w600,
                       height: 1.3,
-                      shadows: [Shadow(color: Colors.black, blurRadius: 4)],
+                      shadows: subtitleStyle.needsShadow ? const [Shadow(color: Colors.black, blurRadius: 4)] : null,
                     ),
                   ),
                 ),
@@ -1511,19 +1517,24 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                   tooltip: 'Back 10 seconds',
                                 ),
                                 const SizedBox(width: 18),
-                                GestureDetector(
-                                  onTap: _togglePlay,
-                                  child: Container(
-                                    width: 56,
-                                    height: 56,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: VelaColors.text,
-                                    ),
-                                    child: Icon(
-                                      isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                                      color: const Color(0xFF14121A),
-                                      size: 34,
+                                Semantics(
+                                  button: true,
+                                  label: isPlaying ? 'Pause' : 'Play',
+                                  child: GestureDetector(
+                                    key: const Key('player-play-toggle'),
+                                    onTap: _togglePlay,
+                                    child: Container(
+                                      width: 56,
+                                      height: 56,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: VelaColors.text,
+                                      ),
+                                      child: Icon(
+                                        isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                                        color: const Color(0xFF14121A),
+                                        size: 34,
+                                      ),
                                     ),
                                   ),
                                 ),

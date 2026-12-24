@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/accessibility.dart';
 import '../models/models.dart';
 import '../theme.dart';
 
@@ -458,7 +459,13 @@ class PosterCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final poster = item.poster;
-    return SizedBox(
+    // Screen readers get one descriptive label instead of the noisy children.
+    final semanticsLabel = posterSemanticsLabel(item, progress: progress, badge: badge);
+    return Semantics(
+      button: true,
+      label: semanticsLabel,
+      excludeSemantics: true,
+      child: SizedBox(
       width: width,
       child: Material(
         color: Colors.transparent,
@@ -558,6 +565,7 @@ class PosterCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
       ),
     );
   }

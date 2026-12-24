@@ -9,6 +9,7 @@ import '../widgets/add_playlist_sheet.dart';
 import '../widgets/add_source_sheet.dart';
 import '../widgets/accent_sheet.dart';
 import '../widgets/theme_sheet.dart';
+import '../widgets/subtitle_style_sheet.dart';
 import '../widgets/responsive.dart';
 import '../widgets/add_xtream_sheet.dart';
 import '../widgets/add_jellyfin_sheet.dart';
@@ -681,6 +682,12 @@ class SettingsScreen extends StatelessWidget {
                   value: state.settings.allowCamSources,
                   onChanged: (v) => state.setAllowCamSources(v),
                 ),
+                _NavRow(
+                  key: const Key('subtitle-style-row'),
+                  icon: Icons.closed_caption_rounded,
+                  title: 'Subtitle appearance',
+                  onTap: () => showSubtitleStyleSheet(context),
+                ),
               ]),
             ),
           ),
@@ -732,7 +739,7 @@ class SettingsScreen extends StatelessWidget {
                           children: [
                             const Text('Vela', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                             const SizedBox(height: 2),
-                            Text('Version 1.27.0 (M28)', style: TextStyle(fontSize: 12, color: VelaColors.muted)),
+                            Text('Version 1.28.0 (M29)', style: TextStyle(fontSize: 12, color: VelaColors.muted)),
                             const SizedBox(height: 8),
                             Text(
                               'A neutral media hub for your own sources. Nothing is preloaded and no content is hosted or provided.',
@@ -750,7 +757,7 @@ class SettingsScreen extends StatelessWidget {
                   onTap: () => showLicensePage(
                     context: context,
                     applicationName: 'Vela',
-                    applicationVersion: '1.27.0',
+                    applicationVersion: '1.28.0',
                     applicationLegalese: 'Vela is a neutral media player. It ships with no content or addons.',
                   ),
                 ),
@@ -1387,7 +1394,7 @@ class _PillChoice extends StatelessWidget {
 }
 
 class _NavRow extends StatelessWidget {
-  const _NavRow({required this.icon, required this.title, required this.onTap});
+  const _NavRow({super.key, required this.icon, required this.title, required this.onTap});
 
   final IconData icon;
   final String title;

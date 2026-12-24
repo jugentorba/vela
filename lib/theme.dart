@@ -82,8 +82,8 @@ const _darkPalette = _VelaPalette(
   surface3: Color(0xFF232733),
   text: Color(0xFFF4EEE6),
   textDim: Color(0xFFD6CFC7),
-  muted: Color(0xFF9A96A0),
-  faint: Color(0xFF6F6B77),
+  muted: Color(0xFFA3A0AA),
+  faint: Color(0xFF88848F),
   gold: Color(0xFFFFD27A),
   green: Color(0xFF8BE0A8),
   blue: Color(0xFF6AA9FF),
@@ -101,8 +101,8 @@ const _amoledPalette = _VelaPalette(
   surface3: Color(0xFF1E1E26),
   text: Color(0xFFF7F3EE),
   textDim: Color(0xFFDBD5CE),
-  muted: Color(0xFF9D99A4),
-  faint: Color(0xFF716E79),
+  muted: Color(0xFFA6A2AC),
+  faint: Color(0xFF88848F),
   gold: Color(0xFFFFD27A),
   green: Color(0xFF8BE0A8),
   blue: Color(0xFF6AA9FF),
@@ -120,8 +120,8 @@ const _lightPalette = _VelaPalette(
   surface3: Color(0xFFE3DED5),
   text: Color(0xFF1A1B22),
   textDim: Color(0xFF33343E),
-  muted: Color(0xFF625F6A),
-  faint: Color(0xFF87838F),
+  muted: Color(0xFF55525C),
+  faint: Color(0xFF6A6672),
   gold: Color(0xFFA66A08),
   green: Color(0xFF1D8752),
   blue: Color(0xFF2C6BCB),
@@ -170,10 +170,10 @@ class VelaColors {
   static Color get accent => _active.primary;
   /// Secondary accent. Slightly darkened in light mode so labels on light
   /// surfaces keep their contrast.
-  static Color get accent2 => isLight ? Color.lerp(_active.secondary, Colors.black, 0.34)! : _active.secondary;
+  static Color get accent2 => isLight ? Color.lerp(_active.secondary, Colors.black, 0.5)! : _active.secondary;
   /// Light accent tint for small labels (EPG "Now", UP NEXT, badges).
   static Color get accentText => isLight
-      ? Color.lerp(_active.primary, Colors.black, 0.22)!
+      ? Color.lerp(_active.primary, Colors.black, 0.48)!
       : Color.lerp(_active.secondary, Colors.white, 0.28)!;
   /// Even lighter accent tint for secondary highlights.
   static Color get accentSoft => isLight
@@ -229,6 +229,8 @@ ThemeData buildVelaTheme() {
     visualDensity: VisualDensity.standard,
   );
   return base.copyWith(
+    // Visible keyboard focus ring colour on top of Material controls.
+    focusColor: VelaColors.accent.withValues(alpha: 0.28),
     textTheme: base.textTheme.apply(bodyColor: VelaColors.text, displayColor: VelaColors.text),
     dividerColor: VelaColors.divider,
     iconTheme: IconThemeData(color: VelaColors.text),
