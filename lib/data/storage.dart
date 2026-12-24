@@ -22,6 +22,7 @@ class Storage {
   static const _kChannelFavorites = 'vela.iptv.favorites.v1';
   static const _kXtreamAccounts = 'vela.xtream.v1';
   static const _kSyncConfig = 'vela.sync.v1';
+  static const _kSyncBase = 'vela.sync.base.v1';
   static const _kMediaServers = 'vela.media_servers.v1';
   static const _kPinGuard = 'vela.pin.guard.v1';
   static const _kIntroMarkers = 'vela.intro.markers.v1';
@@ -376,6 +377,18 @@ class Storage {
 
   Future<void> clearSyncConfig() => _deleteSecret(_kSyncConfig);
 
+  /// Encrypted last-synced snapshot (AES-GCM ciphertext, keyed by the sync key
+  /// stored in OS secure storage). Used as the common ancestor for three-way
+  /// merges; safe to keep in preferences because it is ciphertext only.
+  String? loadSyncBaseBlob() {
+    final raw = _prefs.getString(_kSyncBase);
+    return (raw == null || raw.isEmpty) ? null : raw;
+  }
+
+  Future<void> saveSyncBaseBlob(String blob) => _prefs.setString(_kSyncBase, blob);
+
+  Future<void> clearSyncBaseBlob() => _prefs.remove(_kSyncBase);
+
   /// Removes all on-device media/library/settings/profile data (used when
   /// deleting the local account). The account record itself is handled by
   /// AccountStore.
@@ -385,6 +398,7 @@ class Storage {
     await _deleteSecret(_kPlaylists);
     await _deleteSecret(_kXtreamAccounts);
     await _deleteSecret(_kSyncConfig);
+    await _prefs.remove(_kSyncBase);
     await _deleteSecret(_kMediaServers);
     await _prefs.remove(_kPinGuard);
     await _prefs.remove(_kIntroMarkers);

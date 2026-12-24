@@ -150,6 +150,10 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 413, { error: 'payload_too_large' });
     }
     const deviceName = typeof body.deviceName === 'string' ? body.deviceName.slice(0, 64) : null;
+    // Optional auth rotation (e.g. client migrated its cloud copy to a newer
+    // KDF): authenticated with the current token, the stored auth hash is
+    // replaced by the hash of the new token.
+    const rotatedAuth = typeof body.authToken === 'string' && body.authToken.length > 0 && body.authToken.length <= 256 ? body.authToken : null;
     const existing = store[accountId];
     const now = Date.now();
     if (existing) {
@@ -158,6 +162,7 @@ const server = http.createServer(async (req, res) => {
       existing.blob = body.blob;
       existing.updatedAt = now;
       if (deviceName) existing.deviceName = deviceName;
+      if (rotatedAuth) existing.authHash = sha256Hex(rotatedAuth);
       await persist();
       return sendJson(res, 200, { revision: existing.revision, updatedAt: existing.updatedAt, deviceName: existing.deviceName || null });
     }

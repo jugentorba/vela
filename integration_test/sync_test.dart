@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,6 +8,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:vela/core/sync_crypto.dart';
 import 'package:vela/data/account_store.dart';
 import 'package:vela/main.dart' as app;
 import 'package:vela/models/models.dart';
@@ -89,6 +91,70 @@ const _syncedLibrary = [
     'imdbRating': 8.1,
   }
 ];
+
+
+Future<({int status, Map<String, dynamic>? json})> _httpJson(String method, String url, {String? auth, Object? body}) async {
+  final client = HttpClient();
+  try {
+    final req = await client.openUrl(method, Uri.parse(url));
+    req.headers.set('Accept', 'application/json');
+    if (auth != null) req.headers.set('X-Vela-Auth', auth);
+    if (body != null) {
+      req.headers.contentType = ContentType.json;
+      req.write(jsonEncode(body));
+    }
+    final res = await req.close();
+    final text = await res.transform(utf8.decoder).join();
+    Map<String, dynamic>? decoded;
+    try {
+      final d = jsonDecode(text);
+      if (d is Map) decoded = Map<String, dynamic>.from(d);
+    } catch (_) {}
+    return (status: res.statusCode, json: decoded);
+  } finally {
+    client.close();
+  }
+}
+
+Map<String, dynamic> _migrationCloudPayload() => {
+      'version': 2,
+      'data': {
+        'addons': [
+          {'url': _addonBase, 'enabled': true},
+        ],
+        'playlists': <dynamic>[],
+        'xtreamAccounts': <dynamic>[],
+        'introMarkers': <String, dynamic>{},
+        'mediaServers': <dynamic>[],
+        'onboarded': true,
+        'profiles': [
+          {'id': 'main', 'name': 'Main', 'createdAt': 0},
+        ],
+        'profilesData': {
+          'main': {
+            'library': <dynamic>[],
+            'progress': <String, dynamic>{},
+            // Full AppSettings shape (what _encodeSyncPayload produces), so
+            // a follow-up sync after restore is a no-op.
+            'settings': {
+              'autoPickBestSource': true,
+              'fastStart': true,
+              'preferredQuality': '720p',
+              'allowCamSources': false,
+              'autoplayNext': true,
+              'relockOnBackground': true,
+              'autoSkipIntro': false,
+              'accent': 'ocean',
+              'theme': 'dark',
+              'showHeroSpotlight': true,
+              'posterScale': 1.0,
+              'homeSections': <dynamic>[],
+            },
+            'channelFavorites': <dynamic>[],
+          },
+        },
+      },
+    };
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -270,5 +336,149 @@ void main() {
     await _openSyncSheet(tester, server: _syncServer, passphrase: 'definitely-wrong-pass');
     await _pumpUntil(tester, find.textContaining('Wrong passphrase'), timeout: const Duration(seconds: 45));
     expect(find.textContaining('Wrong passphrase'), findsWidgets);
+  });
+
+  testWidgets('merge: local edits and edits from another device combine per item', (tester) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    await const FlutterSecureStorage().deleteAll();
+    final accounts = AccountStore(prefs, iterations: 25);
+    await accounts.createAccount(email: _syncEmail, name: 'Merge Phone', password: 'password123');
+
+    await _launchApp(tester);
+    await _pumpUntil(tester, find.text('Skip for now'), timeout: const Duration(seconds: 15));
+    await tester.ensureVisible(find.text('Skip for now'));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.text('Skip for now'));
+    await tester.pump(const Duration(milliseconds: 500));
+    await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 15));
+
+    final state = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
+    await state.enableSync(serverUrl: _syncServer, passphrase: _syncPassphrase);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(state.syncMessage, 'Restored your data from the cloud');
+    final cfgA = state.syncConfig!;
+    final baseBlob = prefs.getString('vela.sync.base.v1');
+    expect(baseBlob, isNotNull);
+    expect(state.settings.preferredQuality, '720p');
+    expect(state.settings.accent, 'ember');
+
+    // Device A edits locally and goes offline before the debounced upload.
+    await state.setPreferredQuality('1080p');
+    await state.setAccent('ocean');
+    await state.disableSync(); // cancels the pending upload and clears config/base
+    expect(prefs.getString('vela.sync.base.v1'), isNull);
+    expect(prefs.getString('vela.sync.v1'), isNull);
+
+    // Another device edits the same cloud copy: adds a "Guest" profile.
+    final keys = await deriveSyncKeys(email: _syncEmail, passphrase: _syncPassphrase);
+    final authToken = syncAuthTokenForKey(keys.keyBytes);
+    final pulled = await _httpJson('GET', '$_syncServer/v1/sync/${keys.accountId}', auth: authToken);
+    expect(pulled.status, 200);
+    final cloudMap = jsonDecode(await SyncPayloadCodec.decrypt(pulled.json!['blob'] as String, keys.keyBytes)) as Map<String, dynamic>;
+    final cloudData = cloudMap['data'] as Map<String, dynamic>;
+    (cloudData['profiles'] as List).add({'id': 'guest', 'name': 'Guest', 'createdAt': 123});
+    (cloudData['profilesData'] as Map<String, dynamic>)['guest'] = {
+      'library': <dynamic>[],
+      'progress': <String, dynamic>{},
+      'settings': {'accent': 'emerald', 'theme': 'dark', 'preferredQuality': 'best'},
+      'channelFavorites': <dynamic>[],
+    };
+    final bBlob = await SyncPayloadCodec.encrypt(jsonEncode(cloudMap), keys.keyBytes);
+    final pushedB = await _httpJson('PUT', '$_syncServer/v1/sync/${keys.accountId}', auth: authToken, body: {'blob': bBlob, 'deviceName': 'other device'});
+    expect(pushedB.status, 200);
+    final revAfterB = pushedB.json!['revision'] as int;
+    expect(revAfterB, cfgA.lastRevision + 1);
+
+    // Device A comes back online with its saved config/base; syncNow merges.
+    state.syncConfig = cfgA;
+    await prefs.setString('vela.sync.base.v1', baseBlob!);
+    await state.syncNow();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(state.syncMessage, startsWith('Merged changes from another device'));
+    expect(state.settings.preferredQuality, '1080p'); // Device A's edits kept
+    expect(state.settings.accent, 'ocean');
+    expect(state.profiles.map((p) => p.name).toList(), ['Main', 'Kids', 'Guest']);
+    expect(state.activeProfile.name, 'Main');
+    expect(prefs.getString('vela.settings.v1.guest'), contains('"accent":"emerald"'));
+
+    // Merged snapshot was pushed as the next revision and contains both sides.
+    final after = await _httpJson('GET', '$_syncServer/v1/sync/${keys.accountId}', auth: authToken);
+    expect(after.status, 200);
+    expect(after.json!['revision'], revAfterB + 1);
+    final mergedMap = jsonDecode(await SyncPayloadCodec.decrypt(after.json!['blob'] as String, keys.keyBytes)) as Map<String, dynamic>;
+    final mergedData = mergedMap['data'] as Map<String, dynamic>;
+    final mainSettings = ((mergedData['profilesData'] as Map)['main'] as Map)['settings'] as Map;
+    expect(mainSettings['preferredQuality'], '1080p');
+    expect(mainSettings['accent'], 'ocean');
+    expect((mergedData['profiles'] as List).cast<Map>().map((p) => p['name']).toList(), containsAll(['Main', 'Kids', 'Guest']));
+    expect(state.syncConfig!.lastRevision, revAfterB + 1);
+
+    await state.disableSync();
+    await tester.pump(const Duration(milliseconds: 300));
+  });
+
+  testWidgets('KDF migration: legacy cloud copy is re-encrypted with the v2 key and rotated auth', (tester) async {
+    final keys = await deriveSyncKeys(email: _syncEmail, passphrase: _syncPassphrase);
+    final legacy = await deriveLegacySyncKeys(email: _syncEmail, passphrase: _syncPassphrase);
+    final newAuth = syncAuthTokenForKey(keys.keyBytes);
+    final legacyAuth = syncAuthTokenForKey(legacy.keyBytes);
+    final accountId = keys.accountId;
+
+    // Replace the earlier cloud record with a pre-M27 (legacy KDF) record.
+    await _httpJson('DELETE', '$_syncServer/v1/sync/$accountId', auth: newAuth);
+    final legacyPayload = jsonEncode(_migrationCloudPayload());
+    final legacyBlob = await SyncPayloadCodec.encrypt(legacyPayload, legacy.keyBytes);
+    final created = await _httpJson('PUT', '$_syncServer/v1/sync/$accountId', auth: legacyAuth, body: {'blob': legacyBlob, 'deviceName': 'old build'});
+    expect(created.status, 201);
+    expect(created.json!['revision'], 1);
+
+    // Fresh device enables sync with email + passphrase.
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    await const FlutterSecureStorage().deleteAll();
+    final accounts = AccountStore(prefs, iterations: 25);
+    await accounts.createAccount(email: _syncEmail, name: 'Upgrade Phone', password: 'password123');
+
+    await _launchApp(tester);
+    await _pumpUntil(tester, find.text('Skip for now'), timeout: const Duration(seconds: 15));
+    await tester.ensureVisible(find.text('Skip for now'));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.text('Skip for now'));
+    await tester.pump(const Duration(milliseconds: 500));
+    await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 15));
+
+    final state = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
+    await state.enableSync(serverUrl: _syncServer, passphrase: _syncPassphrase);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(state.syncMessage, 'Restored your data from the cloud · security upgraded');
+    expect(state.syncConfig!.kdfVersion, 2);
+    expect(state.syncConfig!.keyBase64, base64Encode(keys.keyBytes));
+    expect(state.addons.map((a) => a.url).toList(), [_addonBase]);
+    expect(state.settings.accent, 'ocean');
+    expect(state.settings.preferredQuality, '720p');
+
+    // The server now accepts only the new auth token and stores v2 ciphertext.
+    final oldAuthTry = await _httpJson('GET', '$_syncServer/v1/sync/$accountId', auth: legacyAuth);
+    expect(oldAuthTry.status, 401);
+    final newAuthTry = await _httpJson('GET', '$_syncServer/v1/sync/$accountId', auth: newAuth);
+    expect(newAuthTry.status, 200);
+    expect(newAuthTry.json!['revision'], 2);
+    final migratedPlain = await SyncPayloadCodec.decrypt(newAuthTry.json!['blob'] as String, keys.keyBytes);
+    expect(jsonDecode(migratedPlain), jsonDecode(legacyPayload));
+    await expectLater(
+      SyncPayloadCodec.decrypt(newAuthTry.json!['blob'] as String, legacy.keyBytes),
+      throwsA(isA<SyncCryptoException>()),
+    );
+
+    // Follow-up syncs use the rotated token and need no upload.
+    await state.syncNow();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(state.syncMessage, 'Up to date');
+    final still = await _httpJson('GET', '$_syncServer/v1/sync/$accountId', auth: newAuth);
+    expect(still.json!['revision'], 2);
+
+    await state.disableSync();
+    await tester.pump(const Duration(milliseconds: 300));
   });
 }

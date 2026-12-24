@@ -59,10 +59,10 @@ All sync calls send `X-Vela-Auth: <auth token>`.
 |---|---|---|
 | GET | `/health` | `{ok:true, service:"vela-sync", version:1}` |
 | GET | `/v1/sync/:accountId` | `200 {blob, revision, updatedAt, deviceName}` · `404 not_found` · `401 unauthorized` |
-| PUT | `/v1/sync/:accountId` body `{blob, deviceName?}` | `201` first write, `200` updated `{revision, updatedAt, deviceName}` · `401` if auth hash differs |
+| PUT | `/v1/sync/:accountId` body `{blob, deviceName?, authToken?}` | `201` first write, `200` updated `{revision, updatedAt, deviceName}` · `401` if auth hash differs · optional `authToken` rotates the stored auth hash after the current token authenticated (used when a client migrates its cloud copy to a newer KDF) |
 | DELETE | `/v1/sync/:accountId` | `200 {ok:true}` · `404` · `401` |
 
-Limits: body ≤ 4 MB, encrypted blob ≤ 3.5 MB.
+Limits: body ≤ 4 MB, encrypted blob ≤ 3.5 MB. Clients on M27+ derive keys with PBKDF2 210k iterations (v2 KDF) and transparently migrate cloud copies created with the legacy 60k KDF by re-encrypting with the new key and rotating the auth hash.
 
 ## Sync protocol (last-write-wins for this milestone)
 

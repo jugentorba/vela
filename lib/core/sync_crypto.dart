@@ -21,17 +21,51 @@ class SyncKeys {
   /// Knowledge proof sent to the server in `X-Vela-Auth`; derived from the key.
   final String authToken;
 
-  const SyncKeys({required this.accountId, required this.keyBytes, required this.authToken});
+  /// KDF version used to derive these keys (1 = legacy 60k, 2 = 210k).
+  final int kdfVersion;
+  final int iterations;
+
+  const SyncKeys({
+    required this.accountId,
+    required this.keyBytes,
+    required this.authToken,
+    this.kdfVersion = kSyncKdfVersion,
+    this.iterations = kSyncKdfIterationsV2,
+  });
 }
 
-/// Number of PBKDF2-HMAC-SHA256 iterations used for the prototype.
-/// (A future hardening pass should raise this and move the key to Keychain/Keystore.)
-const int kSyncKdfIterations = 60000;
+/// PBKDF2-HMAC-SHA256 iteration counts for the sync key derivation.
+///
+/// - v1 (pre-M27 builds): 60,000 iterations, salt `vela-sync-salt-v1|email`.
+/// - v2 (M27+): 210,000 iterations (3.5×), salt `vela-sync-salt-v2|email`.
+///
+/// Cloud copies created with v1 are migrated transparently the next time sync
+/// is enabled with the passphrase: the payload is decrypted with the legacy
+/// key, re-encrypted with the v2 key and the server auth hash is rotated.
+const int kSyncKdfIterationsLegacy = 60000;
+const int kSyncKdfIterationsV2 = 210000;
+const int kSyncKdfVersion = 2;
+
+/// Current default iteration count (v2). Kept under the old name for callers.
+const int kSyncKdfIterations = kSyncKdfIterationsV2;
 
 /// Derives the sync account id, AES key and auth token from the account email
-/// and the user's sync passphrase. Everything is deterministic across devices,
-/// so the same email + passphrase on another device yields the same keys.
-Future<SyncKeys> deriveSyncKeys({required String email, required String passphrase}) async {
+/// and the user's sync passphrase using the current (v2) KDF. Everything is
+/// deterministic across devices, so the same email + passphrase on another
+/// device yields the same keys.
+Future<SyncKeys> deriveSyncKeys({required String email, required String passphrase}) =>
+    deriveSyncKeysForVersion(email: email, passphrase: passphrase, version: kSyncKdfVersion);
+
+/// Derives keys with the legacy v1 KDF (60,000 iterations). Only used to read
+/// and migrate cloud copies created by pre-M27 builds.
+Future<SyncKeys> deriveLegacySyncKeys({required String email, required String passphrase}) =>
+    deriveSyncKeysForVersion(email: email, passphrase: passphrase, version: 1);
+
+Future<SyncKeys> deriveSyncKeysForVersion({
+  required String email,
+  required String passphrase,
+  required int version,
+}) async {
   final normalized = email.trim().toLowerCase();
   if (normalized.isEmpty) {
     throw const SyncCryptoException('Sign in to your Vela account first.');
@@ -39,11 +73,14 @@ Future<SyncKeys> deriveSyncKeys({required String email, required String passphra
   if (passphrase.length < 8) {
     throw const SyncCryptoException('Use at least 8 characters for your sync passphrase.');
   }
+  final legacy = version <= 1;
+  final iterations = legacy ? kSyncKdfIterationsLegacy : kSyncKdfIterationsV2;
+  final salt = legacy ? 'vela-sync-salt-v1|$normalized' : 'vela-sync-salt-v2|$normalized';
 
-  final pbkdf2 = Pbkdf2(macAlgorithm: Hmac.sha256(), iterations: kSyncKdfIterations, bits: 256);
+  final pbkdf2 = Pbkdf2(macAlgorithm: Hmac.sha256(), iterations: iterations, bits: 256);
   final derived = await pbkdf2.deriveKey(
     secretKey: SecretKey(utf8.encode(passphrase)),
-    nonce: utf8.encode('vela-sync-salt-v1|$normalized'),
+    nonce: utf8.encode(salt),
   );
   final keyBytes = Uint8List.fromList(await derived.extractBytes());
 
@@ -51,6 +88,8 @@ Future<SyncKeys> deriveSyncKeys({required String email, required String passphra
     accountId: syncAccountIdForEmail(normalized),
     keyBytes: keyBytes,
     authToken: syncAuthTokenForKey(keyBytes),
+    kdfVersion: legacy ? 1 : kSyncKdfVersion,
+    iterations: iterations,
   );
 }
 

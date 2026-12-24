@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:crypto/crypto.dart' as crypto;
 import 'package:path_provider/path_provider.dart';
 
 import 'package:flutter/foundation.dart';
@@ -16,6 +15,7 @@ import '../core/xtream_client.dart';
 import '../core/stream_ranker.dart';
 import '../core/sync_client.dart';
 import '../core/sync_crypto.dart';
+import '../core/sync_merge.dart';
 import '../core/webdav_client.dart';
 import '../data/account_store.dart';
 import '../data/local_media_store.dart';
@@ -32,7 +32,8 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     this.localMediaStore,
     this.webDavClient,
     this.jellyfinClient,
-  });
+    SyncClient? syncClient,
+  }) : _syncHttpClient = syncClient ?? SyncClient();
 
   final Storage _storage;
   final AccountStore _accounts;
@@ -48,7 +49,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   final Map<String, int> _pinLockedUntil = {};
   final AddonClient _client = AddonClient();
   final XtreamClient _xtreamClient = XtreamClient();
-  final SyncClient _syncHttpClient = SyncClient();
+  final SyncClient _syncHttpClient;
 
   bool ready = false;
   bool onboarded = false;
@@ -1400,8 +1401,19 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
+  bool _disposed = false;
+
+  /// Async work (catalog refreshes, sync passes) may finish after the state
+  /// was disposed in tests; never notify a disposed ChangeNotifier.
+  @override
+  void notifyListeners() {
+    if (_disposed) return;
+    super.notifyListeners();
+  }
+
   @override
   void dispose() {
+    _disposed = true;
     _stopSyncRuntime();
     if (_lifecycleObserved) {
       WidgetsBinding.instance.removeObserver(this);
@@ -1412,7 +1424,34 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   String _deviceLabel() => '${defaultTargetPlatform.name} device';
 
-  String _hashSyncPayload(String payload) => crypto.sha256.convert(utf8.encode(payload)).toString();
+  String _hashSyncPayload(String payload) => syncPayloadHash(payload);
+
+  /// Decrypts the stored common-ancestor snapshot used for three-way merges.
+  /// Returns null when it is missing or cannot be decrypted with [keyBytes].
+  Future<Map<String, dynamic>?> _loadSyncBase(Uint8List keyBytes) async {
+    final blob = _storage.loadSyncBaseBlob();
+    if (blob == null) return null;
+    try {
+      final plain = await SyncPayloadCodec.decrypt(blob, keyBytes);
+      final decoded = jsonDecode(plain);
+      if (decoded is! Map) return null;
+      return Map<String, dynamic>.from(decoded);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Persists the last-synced snapshot (encrypted with the sync key) so future
+  /// conflicting pulls can be merged per item instead of overwriting.
+  Future<void> _saveSyncBase(String payload, Uint8List keyBytes) async {
+    try {
+      final blob = await SyncPayloadCodec.encrypt(payload, keyBytes);
+      await _storage.saveSyncBaseBlob(blob);
+    } catch (_) {
+      // A missing base only means the next conflicting sync falls back to
+      // last-write-wins; never fail a successful sync because of it.
+    }
+  }
 
   /// Deterministic JSON snapshot of everything that syncs (version 2:
   /// shared sources + every profile with its own library, progress,
@@ -1664,6 +1703,12 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   /// Links this device to encrypted cloud sync. If the account already has
   /// cloud data, it is decrypted and restored on this device; otherwise the
   /// current local data is uploaded as the first encrypted backup.
+  ///
+  /// KDF migration: keys are derived with the current v2 KDF (210k PBKDF2
+  /// iterations). If the cloud copy still belongs to a pre-M27 build (legacy
+  /// 60k KDF / old auth token), it is decrypted with the legacy key,
+  /// re-encrypted with the v2 key and re-uploaded while rotating the server
+  /// auth hash.
   Future<void> enableSync({required String serverUrl, required String passphrase}) async {
     if (!signedIn || account == null) {
       throw const SyncException('Sign in to your Vela account first.');
@@ -1674,35 +1719,90 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     syncMessage = null;
     notifyListeners();
     try {
+      final acct = account!;
       final normalized = SyncClient.normalizeServer(serverUrl);
-      final keys = await deriveSyncKeys(email: account!.email, passphrase: passphrase);
-      final remote = await _syncHttpClient.pull(
-        serverUrl: normalized,
-        accountId: keys.accountId,
-        authToken: keys.authToken,
-      );
+      final keys = await deriveSyncKeys(email: acct.email, passphrase: passphrase);
       final now = DateTime.now().millisecondsSinceEpoch;
+      final accountId = keys.accountId;
+
+      SyncRemoteState? remote;
+      var migratedFromLegacy = false;
+      try {
+        remote = await _syncHttpClient.pull(serverUrl: normalized, accountId: accountId, authToken: keys.authToken);
+      } on SyncException catch (e) {
+        if (e.statusCode != 401) rethrow;
+        // The record exists but rejects the v2 auth token: either it was
+        // created by a pre-M27 build with the legacy 60k KDF, or the
+        // passphrase is wrong. Derive the legacy keys to find out.
+        final legacy = await deriveLegacySyncKeys(email: acct.email, passphrase: passphrase);
+        SyncRemoteState? legacyRemote;
+        try {
+          legacyRemote = await _syncHttpClient.pull(serverUrl: normalized, accountId: accountId, authToken: legacy.authToken);
+        } on SyncException catch (legacyError) {
+          if (legacyError.statusCode == 401) {
+            throw const SyncException('Wrong passphrase for the existing cloud data on this account.', statusCode: 401);
+          }
+          rethrow;
+        }
+        if (legacyRemote == null) {
+          throw const SyncException('Wrong passphrase for the existing cloud data on this account.', statusCode: 401);
+        }
+        final plain = await SyncPayloadCodec.decrypt(legacyRemote.blob, legacy.keyBytes);
+        final decoded = jsonDecode(plain);
+        if (decoded is! Map) throw const SyncException('Cloud data is not in a Vela sync format.');
+        final newBlob = await SyncPayloadCodec.encrypt(plain, keys.keyBytes);
+        SyncRemoteState pushedRemote;
+        try {
+          pushedRemote = await _syncHttpClient.push(
+            serverUrl: normalized,
+            accountId: accountId,
+            authToken: legacy.authToken,
+            blob: newBlob,
+            deviceName: _deviceLabel(),
+            rotateAuthToken: keys.authToken,
+          );
+        } on SyncException {
+          // The rotating push may have reached the server even if its response
+          // was lost; verify with the new key before giving up.
+          final check = await _syncHttpClient.pull(serverUrl: normalized, accountId: accountId, authToken: keys.authToken);
+          if (check == null) rethrow;
+          pushedRemote = check;
+        }
+        final verified = jsonDecode(await SyncPayloadCodec.decrypt(pushedRemote.blob, keys.keyBytes));
+        if (verified is! Map) throw const SyncException('Cloud data is not in a Vela sync format.');
+        remote = SyncRemoteState(
+          blob: pushedRemote.blob,
+          revision: pushedRemote.revision,
+          updatedAt: pushedRemote.updatedAt,
+          updatedBy: pushedRemote.updatedBy,
+        );
+        migratedFromLegacy = true;
+      }
+
       if (remote != null) {
         final plain = await SyncPayloadCodec.decrypt(remote.blob, keys.keyBytes);
         final decoded = jsonDecode(plain);
         if (decoded is! Map) throw const SyncException('Cloud data is not in a Vela sync format.');
+        final payload = jsonEncode(decoded);
         await _applySyncData(Map<String, dynamic>.from(decoded));
         syncConfig = SyncConfig(
           serverUrl: normalized,
           keyBase64: base64Encode(keys.keyBytes),
           lastRevision: remote.revision,
           lastSyncedAt: remote.updatedAt > 0 ? remote.updatedAt : now,
-          lastSyncedHash: _hashSyncPayload(_encodeSyncPayload()),
+          lastSyncedHash: syncPayloadHash(payload),
           enabled: true,
+          kdfVersion: kSyncKdfVersion,
         );
         await _storage.saveSyncConfig(syncConfig!);
-        syncMessage = 'Restored your data from the cloud';
+        await _saveSyncBase(payload, keys.keyBytes);
+        syncMessage = migratedFromLegacy ? 'Restored your data from the cloud · security upgraded' : 'Restored your data from the cloud';
       } else {
         final localPayload = _encodeSyncPayload();
         final blob = await SyncPayloadCodec.encrypt(localPayload, keys.keyBytes);
         final pushed = await _syncHttpClient.push(
           serverUrl: normalized,
-          accountId: keys.accountId,
+          accountId: accountId,
           authToken: keys.authToken,
           blob: blob,
           deviceName: _deviceLabel(),
@@ -1712,10 +1812,12 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
           keyBase64: base64Encode(keys.keyBytes),
           lastRevision: pushed.revision,
           lastSyncedAt: pushed.updatedAt > 0 ? pushed.updatedAt : now,
-          lastSyncedHash: _hashSyncPayload(localPayload),
+          lastSyncedHash: syncPayloadHash(localPayload),
           enabled: true,
+          kdfVersion: kSyncKdfVersion,
         );
         await _storage.saveSyncConfig(syncConfig!);
+        await _saveSyncBase(localPayload, keys.keyBytes);
         syncMessage = 'Encrypted backup created in the cloud';
       }
       _startSyncRuntimeIfNeeded();
@@ -1741,10 +1843,16 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Manual (silent=false) or automatic (silent=true) sync pass.
   ///
-  /// Simple last-write-wins protocol:
-  /// - remote revision unchanged since our last sync → push local changes if any
-  /// - remote revision is newer → pull and apply the cloud snapshot
-  /// - no cloud copy yet → upload local snapshot
+  /// Per-item three-way merge protocol (server stays zero-knowledge):
+  /// - no cloud copy → upload the local snapshot and remember it as the base
+  /// - remote content == local content → align revision/base only
+  /// - local unchanged, remote newer → fast-forward (apply the cloud snapshot)
+  /// - local changed, remote unchanged → push the local snapshot
+  /// - both changed → merge base/local/remote per item ([mergeSyncPayloads]),
+  ///   apply the merged result locally and push it when it differs from the
+  ///   remote copy. Conflicts resolve deterministically on every device.
+  /// - no stored base yet (upgrading from pre-M27 builds) → previous
+  ///   last-write-wins behaviour for that first conflicting sync.
   Future<void> syncNow({bool silent = false}) async {
     final cfg = syncConfig;
     final acct = account;
@@ -1761,6 +1869,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       final remote = await _syncHttpClient.pull(serverUrl: cfg.serverUrl, accountId: accountId, authToken: authToken);
 
       if (remote == null) {
+        // No cloud copy yet (first device or server data reset): upload ours.
         final localPayload = _encodeSyncPayload();
         final blob = await SyncPayloadCodec.encrypt(localPayload, keyBytes);
         final pushed = await _syncHttpClient.push(
@@ -1776,50 +1885,116 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
           lastSyncedHash: _hashSyncPayload(localPayload),
         );
         await _storage.saveSyncConfig(syncConfig!);
+        await _saveSyncBase(localPayload, keyBytes);
         syncMessage = 'Synced to the cloud';
-      } else if (remote.revision == cfg.lastRevision) {
-        final localPayload = _encodeSyncPayload();
-        final localHash = _hashSyncPayload(localPayload);
-        if (localHash == cfg.lastSyncedHash) {
-          syncConfig = cfg.copyWith(lastSyncedAt: now);
-          await _storage.saveSyncConfig(syncConfig!);
-          syncMessage = 'Up to date';
-        } else {
-          final blob = await SyncPayloadCodec.encrypt(localPayload, keyBytes);
-          final pushed = await _syncHttpClient.push(
-            serverUrl: cfg.serverUrl,
-            accountId: accountId,
-            authToken: authToken,
-            blob: blob,
-            deviceName: _deviceLabel(),
-          );
-          syncConfig = cfg.copyWith(
-            lastRevision: pushed.revision,
-            lastSyncedAt: pushed.updatedAt > 0 ? pushed.updatedAt : now,
-            lastSyncedHash: localHash,
-          );
-          await _storage.saveSyncConfig(syncConfig!);
-          syncMessage = 'Synced to the cloud';
-        }
-      } else {
-        final plain = await SyncPayloadCodec.decrypt(remote.blob, keyBytes);
-        final decoded = jsonDecode(plain);
-        if (decoded is! Map) throw const SyncException('Cloud data is not in a Vela sync format.');
-        await _applySyncData(Map<String, dynamic>.from(decoded));
+        return;
+      }
+
+      final localPayload = _encodeSyncPayload();
+      final localHash = _hashSyncPayload(localPayload);
+      final localChanged = localHash != cfg.lastSyncedHash;
+
+      Future<void> applyAndAlign(Map<String, dynamic> payloadMap, {required String payloadText, required int revision, required int updatedAt}) async {
+        await _applySyncData(payloadMap);
         syncConfig = cfg.copyWith(
-          lastRevision: remote.revision,
-          lastSyncedAt: remote.updatedAt > 0 ? remote.updatedAt : now,
-          lastSyncedHash: _hashSyncPayload(_encodeSyncPayload()),
+          lastRevision: revision,
+          lastSyncedAt: updatedAt > 0 ? updatedAt : now,
+          lastSyncedHash: _hashSyncPayload(payloadText),
         );
         await _storage.saveSyncConfig(syncConfig!);
+        await _saveSyncBase(payloadText, keyBytes);
+      }
+
+      final remotePlain = await SyncPayloadCodec.decrypt(remote.blob, keyBytes);
+      final remoteDecoded = jsonDecode(remotePlain);
+      if (remoteDecoded is! Map) throw const SyncException('Cloud data is not in a Vela sync format.');
+      final remoteMap = Map<String, dynamic>.from(remoteDecoded);
+      final remoteHash = _hashSyncPayload(remotePlain);
+
+      if (remote.revision == cfg.lastRevision && !localChanged) {
+        // Remote revision unchanged and nothing local to push.
+        if (_storage.loadSyncBaseBlob() == null) await _saveSyncBase(localPayload, keyBytes);
+        syncConfig = cfg.copyWith(lastSyncedAt: now);
+        await _storage.saveSyncConfig(syncConfig!);
+        syncMessage = 'Up to date';
+        return;
+      }
+
+      if (remoteHash == localHash) {
+        // Same content on both sides (e.g. our push echoed back or identical
+        // edits): just align revision metadata and remember the base.
+        await applyAndAlign(remoteMap, payloadText: localPayload, revision: remote.revision, updatedAt: remote.updatedAt);
+        syncMessage = 'Up to date';
+        return;
+      }
+
+      if (!localChanged) {
+        // Only the cloud changed → fast-forward to the remote snapshot.
+        await applyAndAlign(remoteMap, payloadText: remotePlain, revision: remote.revision, updatedAt: remote.updatedAt);
         syncMessage = 'Updated from the cloud';
+        return;
+      }
+
+      // Local changed too. Merge per item when we know the common ancestor.
+      final base = await _loadSyncBase(keyBytes);
+      if (base == null) {
+        // No ancestor yet (first sync after upgrading from a pre-merge build):
+        // keep the previous behaviour for this pull and establish a base.
+        await applyAndAlign(remoteMap, payloadText: remotePlain, revision: remote.revision, updatedAt: remote.updatedAt);
+        syncMessage = 'Updated from the cloud';
+        return;
+      }
+
+      final merged = mergeSyncPayloads(base: base, local: jsonDecode(localPayload) as Map<String, dynamic>, remote: remoteMap);
+      final mergedPayload = jsonEncode(merged.payload);
+      final mergedHash = _hashSyncPayload(mergedPayload);
+      final applyNeeded = mergedHash != localHash;
+      final pushNeeded = mergedHash != remoteHash;
+      if (applyNeeded) await _applySyncData(merged.payload);
+
+      var revision = remote.revision;
+      var updatedAt = remote.updatedAt;
+      if (pushNeeded) {
+        final blob = await SyncPayloadCodec.encrypt(mergedPayload, keyBytes);
+        final pushed = await _syncHttpClient.push(
+          serverUrl: cfg.serverUrl,
+          accountId: accountId,
+          authToken: authToken,
+          blob: blob,
+          deviceName: _deviceLabel(),
+        );
+        revision = pushed.revision;
+        if (pushed.updatedAt > 0) updatedAt = pushed.updatedAt;
+      }
+      syncConfig = cfg.copyWith(
+        lastRevision: revision,
+        lastSyncedAt: updatedAt > 0 ? updatedAt : now,
+        lastSyncedHash: mergedHash,
+      );
+      await _storage.saveSyncConfig(syncConfig!);
+      await _saveSyncBase(mergedPayload, keyBytes);
+
+      if (merged.conflicts > 0) {
+        syncMessage = 'Merged changes from another device · ${merged.conflicts} conflict${merged.conflicts == 1 ? '' : 's'} resolved';
+      } else if (applyNeeded && !pushNeeded) {
+        syncMessage = 'Updated from the cloud';
+      } else if (pushNeeded && !applyNeeded) {
+        syncMessage = 'Synced to the cloud';
+      } else {
+        syncMessage = 'Merged changes from another device';
       }
     } on SyncCryptoException catch (e) {
       syncError = e.message;
       if (!silent) throw SyncException(e.message);
     } on SyncException catch (e) {
-      syncError = e.message;
-      if (!silent) rethrow;
+      if (e.statusCode == 401 && (syncConfig?.kdfVersion ?? kSyncKdfVersion) < kSyncKdfVersion) {
+        const message = 'Cloud data uses a newer security format. Turn sync off and on again with your passphrase.';
+        syncError = message;
+        if (!silent) throw const SyncException(message);
+      } else {
+        syncError = e.message;
+        if (!silent) rethrow;
+      }
     } on FormatException {
       const message = 'Cloud data is damaged or not in a Vela sync format.';
       syncError = message;
@@ -1839,6 +2014,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> disableSync() async {
     _stopSyncRuntime();
     await _storage.clearSyncConfig();
+    await _storage.clearSyncBaseBlob();
     syncConfig = null;
     syncBusy = false;
     syncError = null;

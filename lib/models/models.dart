@@ -945,6 +945,9 @@ class SyncConfig {
   final String lastSyncedHash;
   final bool enabled;
 
+  /// KDF version used for [keyBase64] (1 = legacy 60k PBKDF2, 2 = 210k).
+  final int kdfVersion;
+
   const SyncConfig({
     required this.serverUrl,
     required this.keyBase64,
@@ -952,6 +955,7 @@ class SyncConfig {
     this.lastSyncedAt = 0,
     this.lastSyncedHash = '',
     this.enabled = true,
+    this.kdfVersion = 1,
   });
 
   SyncConfig copyWith({
@@ -961,6 +965,7 @@ class SyncConfig {
     int? lastSyncedAt,
     String? lastSyncedHash,
     bool? enabled,
+    int? kdfVersion,
   }) =>
       SyncConfig(
         serverUrl: serverUrl ?? this.serverUrl,
@@ -969,6 +974,7 @@ class SyncConfig {
         lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
         lastSyncedHash: lastSyncedHash ?? this.lastSyncedHash,
         enabled: enabled ?? this.enabled,
+        kdfVersion: kdfVersion ?? this.kdfVersion,
       );
 
   Map<String, dynamic> toJson() => {
@@ -978,6 +984,7 @@ class SyncConfig {
         'lastSyncedAt': lastSyncedAt,
         'lastSyncedHash': lastSyncedHash,
         'enabled': enabled,
+        'kdfVersion': kdfVersion,
       };
 
   factory SyncConfig.fromJson(Map<String, dynamic> json) => SyncConfig(
@@ -987,6 +994,7 @@ class SyncConfig {
         lastSyncedAt: (json['lastSyncedAt'] as num?)?.toInt() ?? 0,
         lastSyncedHash: (json['lastSyncedHash'] ?? '').toString(),
         enabled: json['enabled'] != false,
+        kdfVersion: (json['kdfVersion'] as num?)?.toInt() ?? 1,
       );
 }
 

@@ -89,6 +89,8 @@ export default {
       if (!body || typeof body.blob !== 'string' || body.blob.length < 20) return json(400, { error: 'missing_blob' });
       if (body.blob.length > MAX_BLOB_CHARS) return json(413, { error: 'payload_too_large' });
       const deviceName = typeof body.deviceName === 'string' ? body.deviceName.slice(0, 64) : null;
+      // Optional auth rotation (newer KDF migration), authenticated with the current token.
+      const rotatedAuth = typeof body.authToken === 'string' && body.authToken.length > 0 && body.authToken.length <= 256 ? body.authToken : null;
 
       const existing = await env.VELA_SYNC.get(key, 'json');
       const now = Date.now();
@@ -101,6 +103,7 @@ export default {
           blob: body.blob,
           updatedAt: now,
           deviceName: deviceName || existing.deviceName || null,
+          authHash: rotatedAuth ? await sha256Hex(rotatedAuth) : existing.authHash,
         };
       } else {
         record = { authHash, blob: body.blob, revision: 1, createdAt: now, updatedAt: now, deviceName };
