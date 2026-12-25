@@ -857,5 +857,11 @@
       }
     }
   },
-  "playerLanguageMulti": "Multi"
+  "playerLanguageMulti": "Multi",
+  "playerSeekBackFeedback": "−10 s",
+  "playerSeekForwardFeedback": "+10 s",
+  "playerSpeedBoostLabel": "2×",
+  "playerAudioLanguagesTitle": "Audio language",
+  "playerAudioLanguagesHint": "Pick a language. If this source doesn't have it, Vela looks in other sources.",
+  "playerOtherSourcesTitle": "Other sources"
 }

@@ -1503,4 +1503,23 @@ class AppL10nEs extends AppL10n {
 
   @override
   String get playerLanguageMulti => 'Multi';
+
+  @override
+  String get playerSeekBackFeedback => '−10 s';
+
+  @override
+  String get playerSeekForwardFeedback => '+10 s';
+
+  @override
+  String get playerSpeedBoostLabel => '2×';
+
+  @override
+  String get playerAudioLanguagesTitle => 'Idioma de audio';
+
+  @override
+  String get playerAudioLanguagesHint =>
+      'Elige un idioma. Si esta fuente no lo tiene, Vela lo busca en otras fuentes.';
+
+  @override
+  String get playerOtherSourcesTitle => 'Otras fuentes';
 }

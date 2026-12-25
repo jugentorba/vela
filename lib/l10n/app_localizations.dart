@@ -2670,6 +2670,42 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Multi'**
   String get playerLanguageMulti;
+
+  /// No description provided for @playerSeekBackFeedback.
+  ///
+  /// In en, this message translates to:
+  /// **'−10 s'**
+  String get playerSeekBackFeedback;
+
+  /// No description provided for @playerSeekForwardFeedback.
+  ///
+  /// In en, this message translates to:
+  /// **'+10 s'**
+  String get playerSeekForwardFeedback;
+
+  /// No description provided for @playerSpeedBoostLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'2×'**
+  String get playerSpeedBoostLabel;
+
+  /// No description provided for @playerAudioLanguagesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio language'**
+  String get playerAudioLanguagesTitle;
+
+  /// No description provided for @playerAudioLanguagesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a language. If this source doesn\'t have it, Vela looks in other sources.'**
+  String get playerAudioLanguagesHint;
+
+  /// No description provided for @playerOtherSourcesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Other sources'**
+  String get playerOtherSourcesTitle;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

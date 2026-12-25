@@ -1737,6 +1737,12 @@ void main() {
     expect(find.text('Unlock with biometrics'), findsOneWidget);
 
     // Failed biometric attempt keeps the gate and explains the PIN fallback.
+    // Wait for the lock-gate switcher transition to settle so the button is
+    // actually hit-testable (iOS can still be fading in).
+    final bioReadyDeadline = DateTime.now().add(const Duration(seconds: 6));
+    while (DateTime.now().isBefore(bioReadyDeadline) && find.byKey(const Key('lock-biometric-button')).hitTestable().evaluate().isEmpty) {
+      await tester.pump(const Duration(milliseconds: 150));
+    }
     fakeBio.outcome = BiometricOutcome.failed;
     await tester.tap(find.byKey(const Key('lock-biometric-button')));
     await _pumpUntil(tester, find.text('Biometric unlock failed. Use your PIN instead.'), timeout: const Duration(seconds: 10));
@@ -2115,7 +2121,7 @@ void main() {
   });
 
 
-  testWidgets('player: portrait layout, lighter auto-pick, source switcher, brightness & volume sliders', (tester) async {
+  testWidgets('player: landscape-first + rotate, lighter auto-pick, source switcher, hidden edge gestures (HUD, double-tap seek, hold 2x)', (tester) async {
     const addonBase = String.fromEnvironment('VELA_TEST_ADDON', defaultValue: 'http://127.0.0.1:8899');
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
@@ -2128,10 +2134,29 @@ void main() {
     ]));
 
     Future<void> wakeControls() async {
-      if (find.byKey(const Key('player-sources-button')).evaluate().isEmpty) {
-        await tester.tap(find.byType(VideoPlayer), warnIfMissed: false);
-        await tester.pump(const Duration(milliseconds: 350));
+      final btn = find.byKey(const Key('player-sources-button'));
+      if (btn.hitTestable().evaluate().isEmpty) {
+        final size = MediaQuery.sizeOf(tester.element(find.byType(PlayerScreen)));
+        await tester.tapAt(Offset(size.width / 2, size.height * 0.45));
+        await tester.pump(const Duration(milliseconds: 450));
       }
+    }
+
+    Future<void> waitOrientation(Orientation expected) async {
+      final deadline = DateTime.now().add(const Duration(seconds: 10));
+      while (DateTime.now().isBefore(deadline)) {
+        await tester.pump(const Duration(milliseconds: 200));
+        if (find.byType(PlayerScreen).evaluate().isEmpty) break;
+        if (MediaQuery.orientationOf(tester.element(find.byType(PlayerScreen))) == expected) return;
+      }
+      throw TestFailure('Orientation did not become $expected');
+    }
+
+    Future<void> doubleTapAt(Offset p) async {
+      await tester.tapAt(p);
+      await tester.pump(const Duration(milliseconds: 80));
+      await tester.tapAt(p);
+      await tester.pump(const Duration(milliseconds: 120));
     }
 
     await _launchApp(tester);
@@ -2141,12 +2166,16 @@ void main() {
     await _pumpUntil(tester, find.text('Play'), timeout: const Duration(seconds: 10));
     await tester.tap(find.text('Play'));
     await _pumpUntil(tester, find.byType(VideoPlayer), timeout: const Duration(seconds: 30));
-    await tester.pump(const Duration(milliseconds: 900));
+    await tester.pump(const Duration(milliseconds: 700));
 
-    // The player no longer forces landscape: it stays usable in portrait.
-    final playerContext = tester.element(find.byType(PlayerScreen));
-    expect(MediaQuery.of(playerContext).orientation, Orientation.portrait);
-    expect(find.byKey(const Key('player-rotate-button')), findsOneWidget);
+    // The player starts in landscape; the rotate button switches to portrait.
+    await waitOrientation(Orientation.landscape);
+    expect(MediaQuery.orientationOf(tester.element(find.byType(PlayerScreen))), Orientation.landscape);
+    await wakeControls();
+    await tester.tap(find.byKey(const Key('player-rotate-button')));
+    await waitOrientation(Orientation.portrait);
+    expect(MediaQuery.orientationOf(tester.element(find.byType(PlayerScreen))), Orientation.portrait);
+    await tester.pump(const Duration(milliseconds: 500));
 
     // Lighter auto-pick: the 720p source plays instead of the heavier 1080p/4K ones.
     await _pumpUntil(tester, find.textContaining('720p'), timeout: const Duration(seconds: 10));
@@ -2154,6 +2183,10 @@ void main() {
     expect(find.textContaining('1080p'), findsNothing);
     final controller = tester.widget<VideoPlayer>(find.byType(VideoPlayer)).controller;
     expect(controller.value.isPlaying, isTrue);
+
+    // Brightness/volume HUDs are hidden until an edge is dragged.
+    expect(find.byKey(const Key('player-volume-hud')), findsNothing);
+    expect(find.byKey(const Key('player-brightness-hud')), findsNothing);
 
     // Source switcher: lists every source ordered by quality with provider info.
     await wakeControls();
@@ -2178,30 +2211,75 @@ void main() {
     expect(switched.value.isInitialized, isTrue);
     expect(switched.value.position.inMilliseconds, greaterThanOrEqualTo(beforeSwitchMs - 1500));
     expect(find.byKey(const Key('player-sources-sheet')), findsNothing);
-
-    // Brightness slider on the left edge dims the video; dragging to the top restores it.
     await tester.pump(const Duration(milliseconds: 400));
-    await wakeControls();
+
+    final size = MediaQuery.sizeOf(tester.element(find.byType(PlayerScreen)));
+
+    // Double-tap on the right side seeks forward 10 s; left side seeks back 10 s.
+    final p0 = switched.value.position.inMilliseconds;
+    await doubleTapAt(Offset(size.width - 40, size.height * 0.5));
+    expect(find.byKey(const Key('player-seek-feedback')), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 700));
+    final p1 = switched.value.position.inMilliseconds;
+    expect(p1 - p0, greaterThan(7000));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byKey(const Key('player-seek-feedback')), findsNothing);
+    await doubleTapAt(Offset(40, size.height * 0.5));
+    expect(find.byKey(const Key('player-seek-feedback')), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 700));
+    final p2 = switched.value.position.inMilliseconds;
+    expect(p1 - p2, greaterThan(7000));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    // Hold the screen: plays at 2x while held, then restores the chosen speed.
+    final hold = await tester.startGesture(Offset(size.width / 2, size.height * 0.45));
+    await tester.pump(const Duration(milliseconds: 750));
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(find.byKey(const Key('player-speed-boost-indicator')), findsOneWidget);
+    expect(switched.value.playbackSpeed, closeTo(2.0, 0.05));
+    await hold.up();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.byKey(const Key('player-speed-boost-indicator')), findsNothing);
+    expect(switched.value.playbackSpeed, closeTo(1.0, 0.05));
+
+    // Volume: dragging the right edge down shows the HUD and lowers volume;
+    // dragging up restores it; the HUD hides again after the drag.
+    await tester.dragFrom(Offset(size.width - 20, size.height * 0.45), Offset(0, size.height * 0.2));
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(find.byKey(const Key('player-volume-hud')), findsOneWidget);
+    final lowered = tester.widget<VideoPlayer>(find.byType(VideoPlayer)).controller.value.volume;
+    expect(lowered, lessThan(0.95));
+    await tester.pump(const Duration(milliseconds: 1000));
+    expect(find.byKey(const Key('player-volume-hud')), findsNothing);
+    await tester.dragFrom(Offset(size.width - 20, size.height * 0.55), Offset(0, -size.height * 0.4));
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(tester.widget<VideoPlayer>(find.byType(VideoPlayer)).controller.value.volume, closeTo(1.0, 0.02));
+    await tester.pump(const Duration(milliseconds: 1000));
+
+    // Brightness: dragging the left edge down dims the video and shows the HUD;
+    // dragging up restores full brightness.
     expect(find.byKey(const Key('player-brightness-overlay')), findsNothing);
-    await tester.drag(find.byKey(const Key('player-brightness-slider')), const Offset(0, 40));
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.dragFrom(Offset(20, size.height * 0.45), Offset(0, size.height * 0.18));
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(find.byKey(const Key('player-brightness-hud')), findsOneWidget);
     expect(find.byKey(const Key('player-brightness-overlay')), findsOneWidget);
-    await tester.drag(find.byKey(const Key('player-brightness-slider')), const Offset(0, -220));
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 1000));
+    expect(find.byKey(const Key('player-brightness-hud')), findsNothing);
+    await tester.dragFrom(Offset(20, size.height * 0.6), Offset(0, -size.height * 0.5));
+    await tester.pump(const Duration(milliseconds: 200));
     expect(find.byKey(const Key('player-brightness-overlay')), findsNothing);
+    await tester.pump(const Duration(milliseconds: 1000));
 
-    // Volume slider on the right edge changes the player volume.
+    // Rotate back to landscape, then back to portrait before leaving so the
+    // next flows start from a portrait device.
     await wakeControls();
-    await tester.drag(find.byKey(const Key('player-volume-slider')), const Offset(0, 50));
-    await tester.pump(const Duration(milliseconds: 300));
-    final afterDown = tester.widget<VideoPlayer>(find.byType(VideoPlayer)).controller.value.volume;
-    expect(afterDown, lessThan(0.9));
-    await tester.drag(find.byKey(const Key('player-volume-slider')), const Offset(0, -260));
-    await tester.pump(const Duration(milliseconds: 300));
-    final afterUp = tester.widget<VideoPlayer>(find.byType(VideoPlayer)).controller.value.volume;
-    expect(afterUp, closeTo(1.0, 0.01));
-
-    // Leave the player.
+    await tester.tap(find.byKey(const Key('player-rotate-button')));
+    await waitOrientation(Orientation.landscape);
+    await tester.pump(const Duration(milliseconds: 500));
+    await wakeControls();
+    await tester.tap(find.byKey(const Key('player-rotate-button')));
+    await waitOrientation(Orientation.portrait);
+    await tester.pump(const Duration(milliseconds: 500));
     await wakeControls();
     await tester.tap(find.byKey(const Key('player-back')));
     await _pumpUntil(tester, find.text('Play'), timeout: const Duration(seconds: 10));
@@ -2230,31 +2308,58 @@ void main() {
     await _pumpUntil(tester, find.text('Play'), timeout: const Duration(seconds: 10));
     await tester.tap(find.text('Play'));
     await _pumpUntil(tester, find.byType(VideoPlayer), timeout: const Duration(seconds: 30));
+    // Wait for the player to settle in landscape.
+    final orientDeadline = DateTime.now().add(const Duration(seconds: 8));
+    while (DateTime.now().isBefore(orientDeadline)) {
+      await tester.pump(const Duration(milliseconds: 200));
+      if (find.byType(PlayerScreen).evaluate().isNotEmpty &&
+          MediaQuery.orientationOf(tester.element(find.byType(PlayerScreen))) == Orientation.landscape) {
+        break;
+      }
+    }
+    await tester.pump(const Duration(milliseconds: 400));
     // The player lists the stream's audio tracks and picks Spanish automatically.
     await _pumpUntil(tester, find.text('Audio: Spanish'), timeout: const Duration(seconds: 20));
     expect(find.text('Audio: Spanish'), findsOneWidget);
     expect(tester.widget<VideoPlayer>(find.byType(VideoPlayer)).controller.value.isPlaying, isTrue);
 
     // The More sheet shows the auto-selected track as the audio summary.
-    // Controls may have auto-hidden: tapping the hidden button wakes them, so
-    // retry until the sheet opens.
-    for (var attempt = 0; attempt < 6 && find.byKey(const Key('more-playback-sheet')).evaluate().isEmpty; attempt++) {
-      await tester.tap(find.byKey(const Key('player-more-button')), warnIfMissed: false);
-      final end = DateTime.now().add(const Duration(milliseconds: 900));
-      while (DateTime.now().isBefore(end) && find.byKey(const Key('more-playback-sheet')).evaluate().isEmpty) {
-        await tester.pump(const Duration(milliseconds: 150));
-      }
-      if (find.byKey(const Key('more-playback-sheet')).evaluate().isEmpty) {
-        await tester.tap(find.byType(VideoPlayer), warnIfMissed: false);
-        await tester.pump(const Duration(milliseconds: 250));
+    // Controls may have auto-hidden (a single tap wakes them after the
+    // double-tap window), so wake them first, then tap the visible button.
+    for (var attempt = 0; attempt < 10 && find.byKey(const Key('more-playback-sheet')).evaluate().isEmpty; attempt++) {
+      final btn = find.byKey(const Key('player-more-button'));
+      if (btn.hitTestable().evaluate().isNotEmpty) {
+        await tester.tap(btn);
+        final end = DateTime.now().add(const Duration(milliseconds: 900));
+        while (DateTime.now().isBefore(end) && find.byKey(const Key('more-playback-sheet')).evaluate().isEmpty) {
+          await tester.pump(const Duration(milliseconds: 150));
+        }
+      } else {
+        final size = MediaQuery.sizeOf(tester.element(find.byType(PlayerScreen)));
+        await tester.tapAt(Offset(size.width / 2, size.height * 0.45));
+        await tester.pump(const Duration(milliseconds: 500));
       }
     }
     await _pumpUntil(tester, find.byKey(const Key('more-playback-sheet')), timeout: const Duration(seconds: 10));
     expect(find.text('Change source'), findsOneWidget);
     expect(find.descendant(of: find.byKey(const Key('more-audio-row')), matching: find.text('Spanish')), findsOneWidget);
-    // Close the sheet by tapping the barrier above it.
-    await tester.tapAt(const Offset(8, 8));
-    await tester.pump(const Duration(milliseconds: 500));
+
+    // The Audio track sheet lists language chips; picking English switches the
+    // track on this source (manual audio language change).
+    await tester.ensureVisible(find.byKey(const Key('more-audio-row')));
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.tap(find.byKey(const Key('more-audio-row')));
+    await _pumpUntil(tester, find.byKey(const Key('audio-tracks-sheet')), timeout: const Duration(seconds: 10));
+    await _pumpUntil(tester, find.text('Spanish'), timeout: const Duration(seconds: 15));
+    expect(find.byKey(const ValueKey('audio-language-pick-es')), findsOneWidget);
+    expect(find.byKey(const ValueKey('audio-language-pick-en')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('audio-language-pick-en')));
+    await _pumpUntil(tester, find.text('Audio track: English'), timeout: const Duration(seconds: 10));
+    final sheetCloseDeadline = DateTime.now().add(const Duration(seconds: 5));
+    while (DateTime.now().isBefore(sheetCloseDeadline) && find.byKey(const Key('audio-tracks-sheet')).evaluate().isNotEmpty) {
+      await tester.pump(const Duration(milliseconds: 150));
+    }
+    expect(find.byKey(const Key('audio-tracks-sheet')), findsNothing);
     await state.setAudioLanguage('any');
   });
 
@@ -2263,16 +2368,26 @@ void main() {
     // Tapping the More button while controls are hidden falls through to the
     // tap layer (which wakes them), so retry until the sheet opens.
     Future<void> openMore() async {
-      for (var attempt = 0; attempt < 6; attempt++) {
-        await tester.tap(find.byKey(const Key('player-more-button')), warnIfMissed: false);
-        final end = DateTime.now().add(const Duration(milliseconds: 900));
-        while (DateTime.now().isBefore(end)) {
-          await tester.pump(const Duration(milliseconds: 150));
-          if (find.byKey(const Key('more-playback-sheet')).evaluate().isNotEmpty) return;
+      for (var attempt = 0; attempt < 12; attempt++) {
+        if (find.byKey(const Key('more-playback-sheet')).evaluate().isNotEmpty) return;
+        final btn = find.byKey(const Key('player-more-button'));
+        if (btn.hitTestable().evaluate().isNotEmpty) {
+          await tester.tap(btn);
+          final end = DateTime.now().add(const Duration(milliseconds: 1200));
+          while (DateTime.now().isBefore(end)) {
+            await tester.pump(const Duration(milliseconds: 150));
+            if (find.byKey(const Key('more-playback-sheet')).evaluate().isNotEmpty) return;
+          }
+        } else {
+          // Controls are hidden: a single tap on the video wakes them (after the
+          // double-tap window). Wait until the button is actually hit-testable.
+          final size = MediaQuery.sizeOf(tester.element(find.byType(PlayerScreen)));
+          await tester.tapAt(Offset(size.width / 2, size.height * 0.45));
+          final wakeEnd = DateTime.now().add(const Duration(milliseconds: 1000));
+          while (DateTime.now().isBefore(wakeEnd) && btn.hitTestable().evaluate().isEmpty) {
+            await tester.pump(const Duration(milliseconds: 100));
+          }
         }
-        // Fallback: tap the middle of the video to toggle the controls.
-        await tester.tap(find.byType(VideoPlayer), warnIfMissed: false);
-        await tester.pump(const Duration(milliseconds: 250));
       }
       throw TestFailure('Could not open the More playback sheet');
     }
@@ -2314,10 +2429,12 @@ void main() {
     }
 
     // Audio track picker lists both languages of the stream; English is selected first.
+    await tester.ensureVisible(find.byKey(const Key('more-audio-row')));
+    await tester.pump(const Duration(milliseconds: 150));
     await tester.tap(find.byKey(const Key('more-audio-row')));
     await _pumpUntil(tester, find.byKey(const Key('audio-tracks-sheet')), timeout: const Duration(seconds: 10));
     await _pumpUntil(tester, find.text('Spanish'), timeout: const Duration(seconds: 15));
-    expect(find.text('English'), findsOneWidget);
+    expect(find.text('English'), findsWidgets);
     expect(find.byKey(const ValueKey('audio-track-0')), findsOneWidget);
     expect(find.byKey(const ValueKey('audio-track-1')), findsOneWidget);
     final englishCheckedFirst = find.descendant(of: find.byKey(const ValueKey('audio-track-0')), matching: find.byIcon(Icons.check_circle_rounded)).evaluate().isNotEmpty;

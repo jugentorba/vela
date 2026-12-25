@@ -92,6 +92,17 @@ class _PlayerScreenState extends State<PlayerScreen> {
   bool _autoLanguageBusy = false;
   bool _manualSourcePick = false;
 
+  // MX-style hidden edge gestures: brightness/volume HUD, double-tap seek, hold 2x
+  String? _dragSide;
+  String? _hudSide;
+  Timer? _hudHideTimer;
+  double _dragStartValue = 0;
+  double _dragAccum = 0;
+  String? _seekFeedback;
+  Timer? _seekFeedbackTimer;
+  Offset? _doubleTapPosition;
+  bool _speedBoostActive = false;
+
   late MediaItem _item;
   late String _type;
   late String _streamId;
@@ -160,13 +171,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _pip = widget.pip ?? VelaPip();
     _pip.inPip.addListener(_onPipChanged);
     unawaited(_initPip());
-    // Allow both portrait and landscape; the layout adapts and the top bar
-    // has a rotate button to lock either orientation.
-    SystemChrome.setPreferredOrientations([
-      DeviceOrientation.portraitUp,
-      DeviceOrientation.landscapeLeft,
-      DeviceOrientation.landscapeRight,
-    ]);
+    // Start in landscape (classic video-player orientation); the rotate button
+    // switches to portrait and back at any time.
+    SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     _start(manualCandidates: _manualCandidates);
   }
@@ -178,6 +185,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _hideTimer?.cancel();
     _resumeTimer?.cancel();
     _upNextTimer?.cancel();
+    _hudHideTimer?.cancel();
+    _seekFeedbackTimer?.cancel();
     _sleepRunner?.dispose();
     _pip.inPip.removeListener(_onPipChanged);
     unawaited(_pip.updatePlaybackState(active: false));
@@ -338,7 +347,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     return completer.future;
   }
 
-  Future<void> _attach(_InitResult result, {int? resumeOverrideMs}) async {
+  Future<void> _attach(_InitResult result, {int? resumeOverrideMs, bool autoSelectAudio = true}) async {
     final controller = result.controller;
     _controller = controller;
     _winner = result.candidate;
@@ -380,6 +389,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       _showResumeHint = fromSaved;
       _resumeHintMs = fromSaved ? (resumeMs ?? 0) : 0;
       _showControls = true;
+      _speedBoostActive = false;
     });
     _scheduleHide();
     _syncPipPlayback();
@@ -389,7 +399,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
         if (mounted) setState(() => _showResumeHint = false);
       });
     }
-    unawaited(_applyPreferredAudioLanguage());
+    if (autoSelectAudio) unawaited(_applyPreferredAudioLanguage());
   }
 
   void _onTick() {
@@ -755,6 +765,106 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _wakeControls();
   }
 
+  void _onTapLayer() {
+    _toggleControls();
+  }
+
+  void _onDoubleTapLayer() {
+    final pos = _doubleTapPosition;
+    if (pos == null) {
+      unawaited(_togglePlay());
+      return;
+    }
+    if (widget.isLive || _durationMs <= 0) return;
+    final width = MediaQuery.sizeOf(context).width;
+    if (pos.dx < width * 0.35) {
+      unawaited(_seekRelative(-10000));
+      _showSeekFeedback('back');
+    } else if (pos.dx > width * 0.65) {
+      unawaited(_seekRelative(10000));
+      _showSeekFeedback('forward');
+    } else {
+      unawaited(_togglePlay());
+    }
+  }
+
+  void _showSeekFeedback(String kind) {
+    _seekFeedbackTimer?.cancel();
+    setState(() => _seekFeedback = kind);
+    _seekFeedbackTimer = Timer(const Duration(milliseconds: 650), () {
+      if (mounted) setState(() => _seekFeedback = null);
+    });
+    _wakeControls();
+  }
+
+  /// Hold anywhere on the video to play at 2x while pressed.
+  Future<void> _startSpeedBoost() async {
+    if (_speedBoostActive) return;
+    final controller = _controller;
+    if (controller == null || _phase != _Phase.ready) return;
+    try {
+      await controller.setPlaybackSpeed(2.0);
+    } catch (_) {
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _speedBoostActive = true);
+  }
+
+  Future<void> _endSpeedBoost() async {
+    if (!_speedBoostActive) return;
+    final controller = _controller;
+    if (controller != null) {
+      try {
+        await controller.setPlaybackSpeed(_playbackSpeed);
+      } catch (_) {}
+    }
+    if (mounted) setState(() => _speedBoostActive = false);
+  }
+
+  /// Vertical drag on the left edge adjusts brightness; on the right edge it
+  /// adjusts volume. The HUD is hidden until you drag.
+  void _onEdgeDragStart(DragStartDetails details) {
+    final width = MediaQuery.sizeOf(context).width;
+    final x = details.localPosition.dx;
+    String? side;
+    if (x <= width * 0.38) {
+      side = 'brightness';
+      _dragStartValue = ((_brightness - 0.15) / 0.85).clamp(0.0, 1.0);
+    } else if (x >= width * 0.62) {
+      side = 'volume';
+      _dragStartValue = _volume.clamp(0.0, 1.0);
+    }
+    _dragSide = side;
+    if (side == null) return;
+    _dragAccum = 0;
+    _hudHideTimer?.cancel();
+    setState(() => _hudSide = side);
+    _wakeControls();
+  }
+
+  void _onEdgeDragUpdate(DragUpdateDetails details) {
+    final side = _dragSide;
+    if (side == null) return;
+    final height = MediaQuery.sizeOf(context).height;
+    _dragAccum += -details.delta.dy / (height * 0.55);
+    final next = (_dragStartValue + _dragAccum).clamp(0.0, 1.0);
+    if (side == 'brightness') {
+      _setBrightness(0.15 + next * 0.85);
+    } else {
+      unawaited(_setVolume(next));
+    }
+  }
+
+  void _onEdgeDragEnd() {
+    if (_dragSide == null) return;
+    _dragSide = null;
+    _hudHideTimer?.cancel();
+    _hudHideTimer = Timer(const Duration(milliseconds: 800), () {
+      if (mounted) setState(() => _hudSide = null);
+    });
+  }
+
   String _candidateKey(StreamCandidate c) => '${c.addonName}|${c.localPath ?? c.url}';
 
   Future<void> _openSourcesSheet() async {
@@ -834,28 +944,23 @@ class _PlayerScreenState extends State<PlayerScreen> {
       return;
     }
     if (!mounted || _disposed || _controller != controller) return;
-    VideoAudioTrack? match;
-    for (final t in tracks) {
+    for (var i = 0; i < tracks.length; i++) {
+      final t = tracks[i];
       if (languageMatchesPreference(pref, t.language) || languageMatchesPreference(pref, t.label)) {
-        match = t;
-        break;
+        if (!t.isSelected) {
+          try {
+            await controller.selectAudioTrack(t.id);
+          } catch (_) {}
+        }
+        if (!mounted || _controller != controller) return;
+        final label = audioTrackLabel(language: t.language, label: t.label, index: i);
+        setState(() => _audioTrackSummary = label);
+        final provider = _winner?.addonName ?? '';
+        final l = AppL10n.of(context);
+        showVelaSnack(context, _autoLanguageSwitches > 0 ? l.playerAudioFoundOnSource(label, provider) : l.playerAudioAutoSelected(label));
+        _autoLanguageSwitches = 0;
+        return;
       }
-    }
-    if (match != null) {
-      if (!match.isSelected) {
-        try {
-          await controller.selectAudioTrack(match.id);
-        } catch (_) {}
-      }
-      if (!mounted || _controller != controller) return;
-      final index = tracks.indexOf(match);
-      final label = audioTrackLabel(language: match.language, label: match.label, index: index < 0 ? 0 : index);
-      setState(() => _audioTrackSummary = label);
-      final provider = _winner?.addonName ?? '';
-      final l = AppL10n.of(context);
-      showVelaSnack(context, _autoLanguageSwitches > 0 ? l.playerAudioFoundOnSource(label, provider) : l.playerAudioAutoSelected(label));
-      _autoLanguageSwitches = 0;
-      return;
     }
     if (_manualSourcePick || _autoLanguageBusy) return;
     final l = AppL10n.of(context);
@@ -863,42 +968,135 @@ class _PlayerScreenState extends State<PlayerScreen> {
       if (mounted) showVelaSnack(context, l.playerAudioLanguageNotFound(langName));
       return;
     }
-    final alternatives = _allCandidates.where((c) => c.playable && !_triedSources.contains(_candidateKey(c))).toList();
-    if (alternatives.isEmpty) {
-      if (mounted) showVelaSnack(context, l.playerAudioLanguageNotFound(langName));
-      return;
-    }
-    final hinted = alternatives.where((c) => candidateMatchesAudioLanguage(c, pref)).toList();
-    final next = hinted.isNotEmpty ? hinted.first : alternatives.first;
-    _triedSources.add(_candidateKey(next));
     _autoLanguageBusy = true;
     _autoLanguageSwitches++;
     showVelaSnack(context, l.playerSearchingAudioLanguage(langName));
-    final old = _controller;
-    final position = _positionMs;
-    final wasPlaying = old?.value.isPlaying ?? true;
-    final result = await _raceBatch([next]);
+    final found = await _findSourceWithLanguage(pref, manual: false);
     _autoLanguageBusy = false;
-    if (!mounted || _disposed) {
-      if (result != null) _disposeQuietly(result.controller);
-      return;
+    if (found) {
+      _autoLanguageSwitches = 0;
+    } else if (mounted) {
+      showVelaSnack(context, l.playerAudioLanguageNotFound(langName));
     }
-    if (result == null) {
-      // That source failed to start; try the next alternative.
-      await _applyPreferredAudioLanguage();
-      return;
-    }
-    if (old != null) {
-      old.removeListener(_onTick);
-      _controllers.remove(old);
-      _disposeQuietly(old);
-    }
-    await _attach(result, resumeOverrideMs: position);
-    if (!wasPlaying) {
+  }
+
+  /// Tries other sources until one exposes an audio track in [code]. The
+  /// current source keeps playing while candidates are probed; only a source
+  /// that actually has the language is attached (keeping the position).
+  Future<bool> _findSourceWithLanguage(String code, {required bool manual}) async {
+    if (_switching) return false;
+    final currentKey = _winner == null ? null : _candidateKey(_winner!);
+    final others = _allCandidates
+        .where((c) => c.playable && _candidateKey(c) != currentKey && (manual || !_triedSources.contains(_candidateKey(c))))
+        .toList();
+    if (others.isEmpty) return false;
+    final hinted = others.where((c) => candidateMatchesAudioLanguage(c, code)).toList();
+    final rest = others.where((c) => !candidateMatchesAudioLanguage(c, code)).toList();
+    final ordered = [...hinted, ...rest];
+    final maxAttempts = manual ? 5 : 3;
+    var attempts = 0;
+    _switching = true;
+    for (final candidate in ordered) {
+      if (attempts >= maxAttempts || !mounted || _disposed) break;
+      attempts++;
+      _triedSources.add(_candidateKey(candidate));
+      final result = await _raceBatch([candidate]);
+      if (result == null) continue;
+      if (!mounted || _disposed) {
+        _disposeQuietly(result.controller);
+        _switching = false;
+        return false;
+      }
+      VideoAudioTrack? match;
+      var trackIndex = 0;
       try {
-        await _controller?.pause();
+        if (result.controller.isAudioTrackSupportAvailable()) {
+          final tracks = await result.controller.getAudioTracks();
+          for (var i = 0; i < tracks.length; i++) {
+            final t = tracks[i];
+            if (languageMatchesPreference(code, t.language) || languageMatchesPreference(code, t.label)) {
+              match = t;
+              trackIndex = i;
+              break;
+            }
+          }
+        }
       } catch (_) {}
+      if (match == null) {
+        _controllers.remove(result.controller);
+        _disposeQuietly(result.controller);
+        continue;
+      }
+      final old = _controller;
+      final position = _positionMs;
+      final wasPlaying = old?.value.isPlaying ?? true;
+      if (old != null) {
+        old.removeListener(_onTick);
+        _controllers.remove(old);
+        _disposeQuietly(old);
+      }
+      _manualSourcePick = manual;
+      _switching = false;
+      await _attach(result, resumeOverrideMs: position, autoSelectAudio: false);
+      try {
+        if (!match.isSelected) await result.controller.selectAudioTrack(match.id);
+      } catch (_) {}
+      if (!wasPlaying) {
+        try {
+          await _controller?.pause();
+        } catch (_) {}
+      }
+      if (!mounted) return true;
+      final label = audioTrackLabel(language: match.language, label: match.label, index: trackIndex);
+      setState(() => _audioTrackSummary = label);
+      final l = AppL10n.of(context);
+      showVelaSnack(context, l.playerAudioFoundOnSource(label, candidate.addonName));
+      _wakeControls();
+      return true;
     }
+    _switching = false;
+    return false;
+  }
+
+  /// Manual audio-language pick from the audio sheet: selects a matching track
+  /// on the current source when available, otherwise looks in other sources.
+  Future<void> _changeAudioLanguage(String code) async {
+    final langName = audioLanguageDisplayName(code);
+    final l = AppL10n.of(context);
+    final controller = _controller;
+    if (controller != null && controller.isAudioTrackSupportAvailable()) {
+      List<VideoAudioTrack> tracks = const [];
+      try {
+        tracks = await controller.getAudioTracks();
+      } catch (_) {}
+      for (var i = 0; i < tracks.length; i++) {
+        final t = tracks[i];
+        if (languageMatchesPreference(code, t.language) || languageMatchesPreference(code, t.label)) {
+          final label = audioTrackLabel(language: t.language, label: t.label, index: i);
+          if (!t.isSelected) {
+            try {
+              await controller.selectAudioTrack(t.id);
+            } catch (_) {
+              if (mounted) showVelaSnack(context, l.playerAudioSwitchFailed);
+              return;
+            }
+          }
+          if (!mounted) return;
+          setState(() => _audioTrackSummary = label);
+          showVelaSnack(context, l.playerAudioTrackPicked(label));
+          _wakeControls();
+          return;
+        }
+      }
+    }
+    if (widget.isLive) {
+      if (mounted) showVelaSnack(context, l.playerAudioLanguageNotFound(langName));
+      return;
+    }
+    if (!mounted) return;
+    showVelaSnack(context, l.playerSearchingAudioLanguage(langName));
+    final found = await _findSourceWithLanguage(code, manual: true);
+    if (!found && mounted) showVelaSnack(context, l.playerAudioLanguageNotFound(langName));
   }
 
   /// Hardware-keyboard / TV remote shortcuts: Space (or media play/pause/K)
@@ -949,6 +1147,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final action = await showModalBottomSheet<String>(
       context: context,
       useSafeArea: true,
+      isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (_) => _MorePlaybackSheet(
         sourceSummary: sourceSummary,
@@ -997,17 +1196,35 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final controller = _controller;
     if (controller == null) return;
     _wakeControls();
+    final currentKey = _winner == null ? null : _candidateKey(_winner!);
+    final sources = _allCandidates.where((c) => c.playable).toList();
     final picked = await showModalBottomSheet<String>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => _AudioTracksSheet(controller: controller),
+      builder: (_) => _AudioTracksSheet(
+        controller: controller,
+        sources: sources,
+        currentKey: currentKey,
+        preferredLanguage: _state.settings.audioLanguage,
+      ),
     );
     if (!mounted || picked == null) return;
-    setState(() => _audioTrackSummary = picked);
-    showVelaSnack(context, AppL10n.of(context).playerAudioTrackPicked(picked));
-    _wakeControls();
+    final l = AppL10n.of(context);
+    if (picked.startsWith('track:')) {
+      final label = picked.substring(6);
+      setState(() => _audioTrackSummary = label);
+      showVelaSnack(context, l.playerAudioTrackPicked(label));
+      _wakeControls();
+    } else if (picked.startsWith('lang:')) {
+      await _changeAudioLanguage(picked.substring(5));
+    } else if (picked.startsWith('source:')) {
+      final index = int.tryParse(picked.substring(7));
+      if (index != null && index >= 0 && index < sources.length) {
+        await _switchSource(sources[index]);
+      }
+    }
   }
 
   Future<void> _openIntroSheet() async {
@@ -1213,6 +1430,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // A rebuild can arrive while a source/episode switch has cleared the
+    // controller but not yet flipped the phase; only treat as ready when the
+    // controller is still there.
+    final ready = _phase == _Phase.ready && _controller != null;
     return Focus(
       autofocus: true,
       onKeyEvent: _onKeyEvent,
@@ -1221,9 +1442,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          if (_phase == _Phase.ready && _controller != null) _buildVideo() else _buildStatus(),
-          if (_phase == _Phase.ready && !_pipInPip) _buildOverlay(),
-          if (_phase == _Phase.ready && !_pipInPip && _upNextTarget != null) _buildUpNextOverlay(),
+          if (ready) _buildVideo() else _buildStatus(),
+          if (ready && !_pipInPip) _buildOverlay(),
+          if (ready && !_pipInPip && _upNextTarget != null) _buildUpNextOverlay(),
         ],
       ),
       ),
@@ -1236,10 +1457,14 @@ class _PlayerScreenState extends State<PlayerScreen> {
     return Stack(
       fit: StackFit.expand,
       children: [
-        Center(
-          child: AspectRatio(
-            aspectRatio: ratio,
-            child: VideoPlayer(controller),
+        // SafeArea keeps the video inside the notch / Dynamic Island / cutout
+        // and away from the home indicator on any screen shape.
+        SafeArea(
+          child: Center(
+            child: AspectRatio(
+              aspectRatio: ratio,
+              child: VideoPlayer(controller),
+            ),
           ),
         ),
         // In-player brightness: a dim layer between the video and the
@@ -1450,6 +1675,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final sliderValue = _positionMs.clamp(0, durationMs).toDouble();
     final liveGuide = widget.isLive ? _liveNowNext() : (now: null, next: null);
     final subtitleStyle = SubtitleStyle.fromSettings(_state.settings);
+    final safePad = MediaQuery.paddingOf(context);
 
     return Stack(
       fit: StackFit.expand,
@@ -1457,8 +1683,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
         // Subtitles
         if (_visibleCueText != null && _visibleCueText!.isNotEmpty)
           Positioned(
-            left: 28,
-            right: 28,
+            left: 28 + safePad.left,
+            right: 28 + safePad.right,
             bottom: _showControls ? 112 : 42,
             child: IgnorePointer(
               child: Center(
@@ -1488,11 +1714,21 @@ class _PlayerScreenState extends State<PlayerScreen> {
             ),
           ),
 
-        // Tap layer
+        // Gesture layer: tap toggles controls, double-tap on the sides seeks
+        // ±10 s (center toggles play/pause), hold plays at 2x, and vertical
+        // drags on the left/right edges adjust brightness/volume.
         GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: _toggleControls,
-          onDoubleTap: _togglePlay,
+          onTap: _onTapLayer,
+          onDoubleTapDown: (d) => _doubleTapPosition = d.localPosition,
+          onDoubleTap: _onDoubleTapLayer,
+          onLongPressStart: (_) => unawaited(_startSpeedBoost()),
+          onLongPressEnd: (_) => unawaited(_endSpeedBoost()),
+          onLongPressCancel: () => unawaited(_endSpeedBoost()),
+          onVerticalDragStart: _onEdgeDragStart,
+          onVerticalDragUpdate: _onEdgeDragUpdate,
+          onVerticalDragEnd: (_) => _onEdgeDragEnd(),
+          onVerticalDragCancel: _onEdgeDragEnd,
           child: const SizedBox.expand(),
         ),
 
@@ -1521,7 +1757,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
         if (_skipIntroVisible && _introMarker != null)
           Positioned(
-            right: 22,
+            right: 22 + safePad.right,
             bottom: _showControls ? 152 : 58,
             child: _PlayerActionPill(
               key: const Key('player-skip-intro'),
@@ -1538,7 +1774,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
             _positionMs < _durationMs - 500 &&
             _upNextTarget == null)
           Positioned(
-            left: 22,
+            left: 22 + safePad.left,
             bottom: _showControls ? 152 : 58,
             child: IgnorePointer(
               child: ConstrainedBox(
@@ -1599,39 +1835,78 @@ class _PlayerScreenState extends State<PlayerScreen> {
             ),
           ),
 
-        // Brightness (left edge) and volume (right edge) sliders.
-        if (!_pipInPip && _showControls) ...[
+        // MX-style hidden edge HUDs: only shown while dragging an edge.
+        if (!_pipInPip && _hudSide != null)
           Positioned(
-            left: 2,
+            left: _hudSide == 'brightness' ? safePad.left + 14 : null,
+            right: _hudSide == 'volume' ? safePad.right + 14 : null,
             top: 0,
             bottom: 0,
             child: Center(
-              child: _SideSlider(
-                key: const Key('player-brightness-slider'),
-                icon: Icons.brightness_6_rounded,
-                value: ((_brightness - 0.15) / 0.85).clamp(0.0, 1.0),
-                semanticLabel: l.playerBrightness,
-                onChanged: (v) => _setBrightness(0.15 + v * 0.85),
+              child: _EdgeHud(
+                key: Key(_hudSide == 'brightness' ? 'player-brightness-hud' : 'player-volume-hud'),
+                icon: _hudSide == 'brightness'
+                    ? Icons.brightness_6_rounded
+                    : (_muted || _volume <= 0.001
+                        ? Icons.volume_off_rounded
+                        : (_volume < 0.5 ? Icons.volume_down_rounded : Icons.volume_up_rounded)),
+                value: _hudSide == 'brightness' ? ((_brightness - 0.15) / 0.85).clamp(0.0, 1.0) : _volume.clamp(0.0, 1.0),
               ),
             ),
           ),
-          Positioned(
-            right: 2,
-            top: 0,
-            bottom: 0,
-            child: Center(
-              child: _SideSlider(
-                key: const Key('player-volume-slider'),
-                icon: _muted || _volume <= 0.001
-                    ? Icons.volume_off_rounded
-                    : (_volume < 0.5 ? Icons.volume_down_rounded : Icons.volume_up_rounded),
-                value: _volume.clamp(0.0, 1.0),
-                semanticLabel: l.playerVolume,
-                onChanged: _setVolume,
+
+        if (_seekFeedback != null)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Center(
+                child: Container(
+                  key: const Key('player-seek-feedback'),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.72),
+                    borderRadius: BorderRadius.circular(100),
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(_seekFeedback == 'back' ? Icons.replay_10_rounded : Icons.forward_10_rounded, size: 20, color: Colors.white),
+                      const SizedBox(width: 6),
+                      Text(
+                        _seekFeedback == 'back' ? l.playerSeekBackFeedback : l.playerSeekForwardFeedback,
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
-        ],
+
+        if (_speedBoostActive)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Center(
+                child: Container(
+                  key: const Key('player-speed-boost-indicator'),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.72),
+                    borderRadius: BorderRadius.circular(100),
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.fast_forward_rounded, size: 18, color: Colors.white),
+                      const SizedBox(width: 5),
+                      Text(l.playerSpeedBoostLabel, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Colors.white)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
 
         // Controls
         IgnorePointer(
@@ -2172,7 +2447,7 @@ class _MorePlaybackSheet extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.7),
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.9),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -2298,9 +2573,17 @@ class _MoreRow extends StatelessWidget {
 }
 
 class _AudioTracksSheet extends StatefulWidget {
-  const _AudioTracksSheet({required this.controller});
+  const _AudioTracksSheet({
+    required this.controller,
+    required this.sources,
+    required this.currentKey,
+    required this.preferredLanguage,
+  });
 
   final VideoPlayerController controller;
+  final List<StreamCandidate> sources;
+  final String? currentKey;
+  final String preferredLanguage;
 
   @override
   State<_AudioTracksSheet> createState() => _AudioTracksSheetState();
@@ -2374,12 +2657,35 @@ class _AudioTracksSheetState extends State<_AudioTracksSheet> {
       return;
     }
     if (!mounted) return;
-    Navigator.of(context).pop(label);
+    Navigator.of(context).pop('track:$label');
+  }
+
+  /// Languages available to pick: from the current source's tracks, the
+  /// preferred language, and the language hints of the other sources.
+  List<String> _languageOptions() {
+    final out = <String>{};
+    for (final t in _tracks) {
+      final code = canonicalAudioLanguage(t.language);
+      if (code.isNotEmpty) out.add(code);
+      final labelCode = canonicalAudioLanguage(t.label);
+      if (labelCode.isNotEmpty) out.add(labelCode);
+    }
+    if (widget.preferredLanguage != 'any') out.add(widget.preferredLanguage);
+    for (final c in widget.sources) {
+      out.addAll(candidateLanguageHints(c));
+    }
+    final ordered = kAudioLanguageIds.where(out.contains).toList();
+    return ordered;
   }
 
   @override
   Widget build(BuildContext context) {
     final l = AppL10n.of(context);
+    final languages = _languageOptions();
+    final otherSources = <(int, StreamCandidate)>[
+      for (var i = 0; i < widget.sources.length; i++)
+        if ('${widget.sources[i].addonName}|${widget.sources[i].localPath ?? widget.sources[i].url}' != widget.currentKey) (i, widget.sources[i]),
+    ];
     return Container(
       key: const Key('audio-tracks-sheet'),
       decoration: BoxDecoration(
@@ -2391,7 +2697,7 @@ class _AudioTracksSheetState extends State<_AudioTracksSheet> {
       child: SafeArea(
         top: false,
         child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.7),
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.88),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -2408,39 +2714,142 @@ class _AudioTracksSheetState extends State<_AudioTracksSheet> {
                 ),
               ),
               Flexible(
-                child: _loading
-                    ? const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 28),
-                        child: Center(child: CircularProgressIndicator()),
-                      )
-                    : _error != null
-                        ? Padding(
-                            padding: const EdgeInsets.all(22),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(14, 8, 14, 4),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (_loading)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 28),
+                          child: Center(child: CircularProgressIndicator()),
+                        )
+                      else ...[
+                        if (_error != null)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(8, 4, 8, 12),
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Text(_error == 'unsupported' ? l.playerAudioUnsupported : l.playerAudioReadFailed, textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: VelaColors.muted, height: 1.4)),
-                                const SizedBox(height: 12),
+                                Text(
+                                  _error == 'unsupported' ? l.playerAudioUnsupported : l.playerAudioReadFailed,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(fontSize: 13, color: VelaColors.muted, height: 1.4),
+                                ),
+                                const SizedBox(height: 10),
                                 GhostButton(label: l.homeTryAgain, icon: Icons.refresh_rounded, height: 42, onTap: _load),
                               ],
                             ),
                           )
-                        : _tracks.isEmpty
-                            ? Padding(
-                                padding: const EdgeInsets.all(24),
-                                child: Text(l.playerNoAudioTracks, style: TextStyle(fontSize: 13, color: VelaColors.muted)),
-                              )
-                            : SingleChildScrollView(
-                                padding: const EdgeInsets.fromLTRB(14, 8, 14, 4),
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    for (var i = 0; i < _tracks.length; i++) _buildTrack(i),
-                                  ],
-                                ),
-                              ),
+                        else if (_tracks.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(8, 4, 8, 12),
+                            child: Text(l.playerNoAudioTracks, textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: VelaColors.muted)),
+                          )
+                        else
+                          for (var i = 0; i < _tracks.length; i++) _buildTrack(i),
+                        if (languages.isNotEmpty) ...[
+                          const SizedBox(height: 10),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(8, 0, 8, 2),
+                            child: Text(l.playerAudioLanguagesTitle, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+                            child: Text(l.playerAudioLanguagesHint, style: TextStyle(fontSize: 11.5, height: 1.4, color: VelaColors.muted)),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 6),
+                            child: Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                for (final code in languages)
+                                  _languageChip(l, code),
+                              ],
+                            ),
+                          ),
+                        ],
+                        if (otherSources.isNotEmpty) ...[
+                          const SizedBox(height: 16),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
+                            child: Text(l.playerOtherSourcesTitle, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                          ),
+                          for (final (index, source) in otherSources) _buildOtherSource(l, index, source),
+                        ],
+                      ],
+                    ],
+                  ),
+                ),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _languageChip(AppL10n l, String code) {
+    final selected = widget.preferredLanguage == code;
+    final label = kAudioLanguageNativeNames[code] ?? code.toUpperCase();
+    return Material(
+      color: selected ? VelaColors.accent.withValues(alpha: 0.16) : Colors.white.withValues(alpha: 0.05),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(100),
+        side: BorderSide(color: selected ? VelaColors.accent : Colors.white.withValues(alpha: 0.1)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: ValueKey('audio-language-pick-$code'),
+        onTap: () => Navigator.of(context).pop('lang:$code'),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: selected ? VelaColors.accentText : VelaColors.textDim)),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildOtherSource(AppL10n l, int index, StreamCandidate source) {
+    final langLabel = candidateLanguageLabel(source, multiLabel: l.playerLanguageMulti);
+    final quality = source.qualityTag;
+    final bits = <String>[
+      if (quality != null && quality.isNotEmpty) quality,
+      ?langLabel,
+    ];
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Material(
+        color: Colors.white.withValues(alpha: 0.035),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: Colors.white.withValues(alpha: 0.06)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: ValueKey('audio-source-$index'),
+          onTap: () => Navigator.of(context).pop('source:$index'),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+            child: Row(
+              children: [
+                Icon(Icons.swap_horiz_rounded, size: 19, color: VelaColors.muted),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(source.addonName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                      if (bits.isNotEmpty)
+                        Text(bits.join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: VelaColors.faint)),
+                    ],
+                  ),
+                ),
+                Icon(Icons.chevron_right_rounded, size: 20, color: VelaColors.faint),
+              ],
+            ),
           ),
         ),
       ),
@@ -2481,8 +2890,7 @@ class _AudioTracksSheetState extends State<_AudioTracksSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(label, style: TextStyle(fontSize: 14.5, fontWeight: selected ? FontWeight.w700 : FontWeight.w600)),
-                      if (details != null)
-                        Text(details, style: TextStyle(fontSize: 11.5, color: VelaColors.faint)),
+                      if (details != null) Text(details, style: TextStyle(fontSize: 11.5, color: VelaColors.faint)),
                     ],
                   ),
                 ),
@@ -2499,6 +2907,7 @@ class _AudioTracksSheetState extends State<_AudioTracksSheet> {
       ),
     );
   }
+
 }
 
 class _PlayerOptionsSheet<T> extends StatelessWidget {
@@ -3058,7 +3467,7 @@ class _SourcesSheetState extends State<_SourcesSheet> {
       child: SafeArea(
         top: false,
         child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.72),
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.88),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -3199,86 +3608,48 @@ class _SourcesSheetState extends State<_SourcesSheet> {
   }
 }
 
-/// Slim vertical slider shown on the left (brightness) and right (volume)
-/// edges of the player while the controls are visible.
-class _SideSlider extends StatelessWidget {
-  const _SideSlider({super.key, required this.icon, required this.value, required this.onChanged, required this.semanticLabel});
+/// MX-style HUD shown briefly at the screen edge while dragging to change
+/// brightness (left) or volume (right).
+class _EdgeHud extends StatelessWidget {
+  const _EdgeHud({super.key, required this.icon, required this.value});
 
   final IconData icon;
   final double value;
-  final ValueChanged<double> onChanged;
-  final String semanticLabel;
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      label: semanticLabel,
-      slider: true,
-      value: '${(value * 100).round()}%',
-      child: SizedBox(
-        width: 36,
-        height: 168,
+    final v = value.clamp(0.0, 1.0);
+    return IgnorePointer(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+        decoration: BoxDecoration(
+          color: Colors.black.withValues(alpha: 0.72),
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+        ),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 28,
-              height: 28,
-              decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.45),
-                shape: BoxShape.circle,
-                border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
-              ),
-              child: Icon(icon, size: 16, color: Colors.white),
-            ),
-            const SizedBox(height: 6),
-            Expanded(
-              child: LayoutBuilder(
-                builder: (context, box) {
-                  void update(double dy) => onChanged((1 - (dy / box.maxHeight)).clamp(0.0, 1.0));
-                  return GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTapDown: (d) => update(d.localPosition.dy),
-                    onVerticalDragStart: (d) => update(d.localPosition.dy),
-                    onVerticalDragUpdate: (d) => update(d.localPosition.dy),
-                    child: SizedBox(
-                      width: 36,
-                      child: Center(
-                        child: SizedBox(
-                          width: 20,
-                          height: box.maxHeight,
-                          child: Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              Container(width: 4, decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.25), borderRadius: BorderRadius.circular(4))),
-                              Align(
-                                alignment: Alignment.bottomCenter,
-                                child: Container(
-                                  height: (box.maxHeight * value).clamp(4.0, box.maxHeight),
-                                  width: 4,
-                                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(4)),
-                                ),
-                              ),
-                              Align(
-                                alignment: Alignment(0, 1 - 2 * value),
-                                child: Container(
-                                  width: 14,
-                                  height: 14,
-                                  decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    shape: BoxShape.circle,
-                                    boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.4), blurRadius: 4)],
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                },
+            Icon(icon, size: 20, color: Colors.white),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: 6,
+              height: 110,
+              child: Stack(
+                alignment: Alignment.bottomCenter,
+                children: [
+                  Container(
+                    decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.24), borderRadius: BorderRadius.circular(6)),
+                  ),
+                  Container(
+                    height: 110 * v,
+                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(6)),
+                  ),
+                ],
               ),
             ),
+            const SizedBox(height: 8),
+            Text('${(v * 100).round()}%', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white)),
           ],
         ),
       ),
