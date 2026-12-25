@@ -797,5 +797,65 @@
     }
   },
   "playerGuideSearchHint": "Type a channel number or name",
-  "playerGuideNoMatch": "No channels match that number or name."
+  "playerGuideNoMatch": "No channels match that number or name.",
+  "settingsAudioLanguage": "Preferred audio language",
+  "settingsAudioLanguageBody": "Auto-pick prefers sources and audio tracks in this language. If the current source doesn't have it, the player can try other sources.",
+  "audioLanguageAny": "Any language",
+  "audioLanguageSheetNote": "You can always change the audio track from the player.",
+  "settingsPreferLighter": "Play lighter streams first",
+  "settingsPreferLighterSubtitle": "Auto-pick tries the lightest source first (smaller file / lower resolution) for faster starts and less data. The source list still shows quality order.",
+  "playerChangeSource": "Change source",
+  "playerSourcesSheetTitle": "Sources",
+  "playerSourcesSheetSubtitle": "Ordered by quality. Pick a provider or a source to play.",
+  "playerAllProviders": "All providers",
+  "playerCurrentSource": "Playing",
+  "playerSourceSwitchFailed": "Could not play that source. Keeping the current one.",
+  "playerSourceSwitched": "Playing from {provider}",
+  "@playerSourceSwitched": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "playerBrightness": "Brightness",
+  "playerVolume": "Volume",
+  "playerRotateLandscape": "Landscape",
+  "playerRotatePortrait": "Portrait",
+  "playerAudioAutoSelected": "Audio: {label}",
+  "@playerAudioAutoSelected": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "playerSearchingAudioLanguage": "Looking for audio in {language} on other sources…",
+  "@playerSearchingAudioLanguage": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "playerAudioFoundOnSource": "Audio: {label} · {provider}",
+  "@playerAudioFoundOnSource": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "playerAudioLanguageNotFound": "No audio in {language} on any source. Using the current source.",
+  "@playerAudioLanguageNotFound": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "playerLanguageMulti": "Multi"
 }

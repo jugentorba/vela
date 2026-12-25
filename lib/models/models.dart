@@ -560,6 +560,9 @@ class Profile {
   }
 }
 
+/// Audio language preferences offered in Settings (ISO 639-1 codes, plus `any`).
+const List<String> kAudioLanguageIds = ['any', 'en', 'es', 'pt', 'fr', 'de', 'it', 'ru', 'hi', 'ar', 'ja', 'ko', 'zh'];
+
 class AppSettings {
   final bool autoPickBestSource;
   final bool fastStart;
@@ -594,6 +597,14 @@ class AppSettings {
 
   /// Interface language: 'system' (default; follows the device), 'en' or 'es'.
   final String language;
+
+  /// Preferred audio/content language for automatic source & audio-track
+  /// selection: 'any' (default) or an ISO 639-1 code from [kAudioLanguageIds].
+  final String audioLanguage;
+
+  /// Auto-pick tries the lightest playable source first (smaller file / lower
+  /// resolution) for faster starts and less data; lists stay quality-ordered.
+  final bool preferLighterStreams;
   final bool showHeroSpotlight;
   final double posterScale;
   final List<HomeSectionPref> homeSections;
@@ -613,6 +624,8 @@ class AppSettings {
     this.subtitleBackground = 'medium',
     this.subtitleColor = 'white',
     this.language = 'system',
+    this.audioLanguage = 'any',
+    this.preferLighterStreams = true,
     this.showHeroSpotlight = true,
     this.posterScale = 1.0,
     this.homeSections = const [],
@@ -633,6 +646,8 @@ class AppSettings {
     String? subtitleBackground,
     String? subtitleColor,
     String? language,
+    String? audioLanguage,
+    bool? preferLighterStreams,
     bool? showHeroSpotlight,
     double? posterScale,
     List<HomeSectionPref>? homeSections,
@@ -652,6 +667,8 @@ class AppSettings {
         subtitleBackground: subtitleBackground ?? this.subtitleBackground,
         subtitleColor: subtitleColor ?? this.subtitleColor,
         language: language ?? this.language,
+        audioLanguage: audioLanguage ?? this.audioLanguage,
+        preferLighterStreams: preferLighterStreams ?? this.preferLighterStreams,
         showHeroSpotlight: showHeroSpotlight ?? this.showHeroSpotlight,
         posterScale: posterScale ?? this.posterScale,
         homeSections: homeSections ?? this.homeSections,
@@ -672,6 +689,8 @@ class AppSettings {
         'subtitleBackground': subtitleBackground,
         'subtitleColor': subtitleColor,
         'language': language,
+        'audioLanguage': audioLanguage,
+        'preferLighterStreams': preferLighterStreams,
         'showHeroSpotlight': showHeroSpotlight,
         'posterScale': posterScale,
         'homeSections': homeSections.map((s) => s.toJson()).toList(),
@@ -705,6 +724,8 @@ class AppSettings {
       subtitleBackground: const ['off', 'low', 'medium', 'high'].contains(json['subtitleBackground']?.toString()) ? json['subtitleBackground'].toString() : 'medium',
       subtitleColor: const ['white', 'yellow', 'green'].contains(json['subtitleColor']?.toString()) ? json['subtitleColor'].toString() : 'white',
       language: const ['system', 'en', 'es'].contains(json['language']?.toString()) ? json['language'].toString() : 'system',
+      audioLanguage: kAudioLanguageIds.contains(json['audioLanguage']?.toString()) ? json['audioLanguage'].toString() : 'any',
+      preferLighterStreams: json['preferLighterStreams'] != false,
       showHeroSpotlight: json['showHeroSpotlight'] != false,
       posterScale: scale < 0.7 ? 0.7 : (scale > 1.4 ? 1.4 : scale),
       homeSections: sections,

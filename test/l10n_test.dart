@@ -44,8 +44,8 @@ void _usePhoneSurface(WidgetTester tester) {
 }
 
 void _useTallSurface(WidgetTester tester) {
-  // Logical 390 x 4200 so a lazy ListView (Settings) builds every section.
-  tester.view.physicalSize = const Size(1170, 12600);
+  // Logical 390 x 5200 so a lazy ListView (Settings) builds every section.
+  tester.view.physicalSize = const Size(1170, 15600);
   tester.view.devicePixelRatio = 3.0;
   addTearDown(tester.view.reset);
 }
@@ -502,6 +502,8 @@ void main() {
       'Archivos locales',
       'Reproducir la mejor fuente automáticamente',
       'Inicio rápido',
+      'Reproducir primero las fuentes más ligeras',
+      'Idioma de audio preferido',
       'Reproducir el siguiente episodio automáticamente',
       'Saltar la intro automáticamente',
       'Volver a bloquear en segundo plano',

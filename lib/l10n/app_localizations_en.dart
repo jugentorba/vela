@@ -1405,4 +1405,85 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get playerGuideNoMatch => 'No channels match that number or name.';
+
+  @override
+  String get settingsAudioLanguage => 'Preferred audio language';
+
+  @override
+  String get settingsAudioLanguageBody =>
+      'Auto-pick prefers sources and audio tracks in this language. If the current source doesn\'t have it, the player can try other sources.';
+
+  @override
+  String get audioLanguageAny => 'Any language';
+
+  @override
+  String get audioLanguageSheetNote =>
+      'You can always change the audio track from the player.';
+
+  @override
+  String get settingsPreferLighter => 'Play lighter streams first';
+
+  @override
+  String get settingsPreferLighterSubtitle =>
+      'Auto-pick tries the lightest source first (smaller file / lower resolution) for faster starts and less data. The source list still shows quality order.';
+
+  @override
+  String get playerChangeSource => 'Change source';
+
+  @override
+  String get playerSourcesSheetTitle => 'Sources';
+
+  @override
+  String get playerSourcesSheetSubtitle =>
+      'Ordered by quality. Pick a provider or a source to play.';
+
+  @override
+  String get playerAllProviders => 'All providers';
+
+  @override
+  String get playerCurrentSource => 'Playing';
+
+  @override
+  String get playerSourceSwitchFailed =>
+      'Could not play that source. Keeping the current one.';
+
+  @override
+  String playerSourceSwitched(String provider) {
+    return 'Playing from $provider';
+  }
+
+  @override
+  String get playerBrightness => 'Brightness';
+
+  @override
+  String get playerVolume => 'Volume';
+
+  @override
+  String get playerRotateLandscape => 'Landscape';
+
+  @override
+  String get playerRotatePortrait => 'Portrait';
+
+  @override
+  String playerAudioAutoSelected(String label) {
+    return 'Audio: $label';
+  }
+
+  @override
+  String playerSearchingAudioLanguage(String language) {
+    return 'Looking for audio in $language on other sources…';
+  }
+
+  @override
+  String playerAudioFoundOnSource(String label, String provider) {
+    return 'Audio: $label · $provider';
+  }
+
+  @override
+  String playerAudioLanguageNotFound(String language) {
+    return 'No audio in $language on any source. Using the current source.';
+  }
+
+  @override
+  String get playerLanguageMulti => 'Multi';
 }

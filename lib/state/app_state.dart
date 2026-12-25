@@ -928,6 +928,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       StreamRanker.rank(all),
       preferredQuality: settings.preferredQuality,
       allowCam: settings.allowCamSources,
+      preferredAudioLanguage: settings.audioLanguage,
     );
   }
 
@@ -2415,6 +2416,23 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> setPreferredQuality(String value) async {
     if (!const ['best', '1080p', '720p'].contains(value)) return;
     settings = settings.copyWith(preferredQuality: value);
+    await _storage.saveSettings(settings, profileId: activeProfileId);
+    notifyListeners();
+    _markSyncDirty();
+  }
+
+  /// Preferred audio/content language: an ISO 639-1 code or 'any' (invalid → any).
+  Future<void> setAudioLanguage(String id) async {
+    final valid = kAudioLanguageIds.contains(id) ? id : 'any';
+    settings = settings.copyWith(audioLanguage: valid);
+    await _storage.saveSettings(settings, profileId: activeProfileId);
+    notifyListeners();
+    _markSyncDirty();
+  }
+
+  /// Whether auto-pick tries the lightest source first.
+  Future<void> setPreferLighterStreams(bool value) async {
+    settings = settings.copyWith(preferLighterStreams: value);
     await _storage.saveSettings(settings, profileId: activeProfileId);
     notifyListeners();
     _markSyncDirty();

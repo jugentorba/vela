@@ -151,6 +151,8 @@ Map<String, dynamic> _migrationCloudPayload() => {
               'subtitleBackground': 'medium',
               'subtitleColor': 'white',
               'language': 'system',
+              'audioLanguage': 'any',
+              'preferLighterStreams': true,
               'showHeroSpotlight': true,
               'posterScale': 1.0,
               'homeSections': <dynamic>[],

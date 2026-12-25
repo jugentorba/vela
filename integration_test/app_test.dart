@@ -2114,6 +2114,150 @@ void main() {
     expect(find.text('Añadir una fuente'), findsOneWidget);
   });
 
+
+  testWidgets('player: portrait layout, lighter auto-pick, source switcher, brightness & volume sliders', (tester) async {
+    const addonBase = String.fromEnvironment('VELA_TEST_ADDON', defaultValue: 'http://127.0.0.1:8899');
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    await const FlutterSecureStorage().deleteAll();
+    final accounts = AccountStore(prefs, iterations: 25);
+    await accounts.createAccount(email: 'player-sources@example.com', name: 'Avery', password: 'password123');
+    await prefs.setBool('vela.onboarded.v1', true);
+    await prefs.setString('vela.addons.v1', jsonEncode([
+      {'url': addonBase, 'enabled': true},
+    ]));
+
+    Future<void> wakeControls() async {
+      if (find.byKey(const Key('player-sources-button')).evaluate().isEmpty) {
+        await tester.tap(find.byType(VideoPlayer), warnIfMissed: false);
+        await tester.pump(const Duration(milliseconds: 350));
+      }
+    }
+
+    await _launchApp(tester);
+    await _pumpUntil(tester, find.text('Vela Test Films'), timeout: const Duration(seconds: 25));
+    await _pumpUntil(tester, find.text('More info'), timeout: const Duration(seconds: 10));
+    await tester.tap(find.text('More info'));
+    await _pumpUntil(tester, find.text('Play'), timeout: const Duration(seconds: 10));
+    await tester.tap(find.text('Play'));
+    await _pumpUntil(tester, find.byType(VideoPlayer), timeout: const Duration(seconds: 30));
+    await tester.pump(const Duration(milliseconds: 900));
+
+    // The player no longer forces landscape: it stays usable in portrait.
+    final playerContext = tester.element(find.byType(PlayerScreen));
+    expect(MediaQuery.of(playerContext).orientation, Orientation.portrait);
+    expect(find.byKey(const Key('player-rotate-button')), findsOneWidget);
+
+    // Lighter auto-pick: the 720p source plays instead of the heavier 1080p/4K ones.
+    await _pumpUntil(tester, find.textContaining('720p'), timeout: const Duration(seconds: 10));
+    expect(find.textContaining('720p'), findsWidgets);
+    expect(find.textContaining('1080p'), findsNothing);
+    final controller = tester.widget<VideoPlayer>(find.byType(VideoPlayer)).controller;
+    expect(controller.value.isPlaying, isTrue);
+
+    // Source switcher: lists every source ordered by quality with provider info.
+    await wakeControls();
+    await tester.tap(find.byKey(const Key('player-sources-button')));
+    await _pumpUntil(tester, find.byKey(const Key('player-sources-sheet')), timeout: const Duration(seconds: 10));
+    final sheet = find.byKey(const Key('player-sources-sheet'));
+    expect(find.text('Sources'), findsWidgets);
+    expect(find.descendant(of: sheet, matching: find.text('Vela Test Addon')), findsNWidgets(4));
+    expect(find.descendant(of: sheet, matching: find.textContaining('4K')), findsOneWidget);
+    expect(find.descendant(of: sheet, matching: find.textContaining('1080p')), findsOneWidget);
+    expect(find.descendant(of: sheet, matching: find.textContaining('720p')), findsOneWidget);
+    expect(find.descendant(of: sheet, matching: find.byKey(const ValueKey('source-row-0'))), findsOneWidget);
+    expect(find.descendant(of: sheet, matching: find.byKey(const ValueKey('source-row-3'))), findsOneWidget);
+
+    // Switch to the 1080p source (row 2; row 1 is the current 720p source):
+    // playback continues from the same position.
+    final beforeSwitchMs = controller.value.position.inMilliseconds;
+    await tester.tap(find.byKey(const ValueKey('source-row-2')));
+    await _pumpUntil(tester, find.text('Playing from Vela Test Addon'), timeout: const Duration(seconds: 20));
+    await _pumpUntil(tester, find.textContaining('1080p'), timeout: const Duration(seconds: 20));
+    final switched = tester.widget<VideoPlayer>(find.byType(VideoPlayer)).controller;
+    expect(switched.value.isInitialized, isTrue);
+    expect(switched.value.position.inMilliseconds, greaterThanOrEqualTo(beforeSwitchMs - 1500));
+    expect(find.byKey(const Key('player-sources-sheet')), findsNothing);
+
+    // Brightness slider on the left edge dims the video; dragging to the top restores it.
+    await tester.pump(const Duration(milliseconds: 400));
+    await wakeControls();
+    expect(find.byKey(const Key('player-brightness-overlay')), findsNothing);
+    await tester.drag(find.byKey(const Key('player-brightness-slider')), const Offset(0, 40));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byKey(const Key('player-brightness-overlay')), findsOneWidget);
+    await tester.drag(find.byKey(const Key('player-brightness-slider')), const Offset(0, -220));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byKey(const Key('player-brightness-overlay')), findsNothing);
+
+    // Volume slider on the right edge changes the player volume.
+    await wakeControls();
+    await tester.drag(find.byKey(const Key('player-volume-slider')), const Offset(0, 50));
+    await tester.pump(const Duration(milliseconds: 300));
+    final afterDown = tester.widget<VideoPlayer>(find.byType(VideoPlayer)).controller.value.volume;
+    expect(afterDown, lessThan(0.9));
+    await tester.drag(find.byKey(const Key('player-volume-slider')), const Offset(0, -260));
+    await tester.pump(const Duration(milliseconds: 300));
+    final afterUp = tester.widget<VideoPlayer>(find.byType(VideoPlayer)).controller.value.volume;
+    expect(afterUp, closeTo(1.0, 0.01));
+
+    // Leave the player.
+    await wakeControls();
+    await tester.tap(find.byKey(const Key('player-back')));
+    await _pumpUntil(tester, find.text('Play'), timeout: const Duration(seconds: 10));
+  });
+
+  testWidgets('player: preferred audio language auto-selects the Spanish track', (tester) async {
+    const addonBase = String.fromEnvironment('VELA_TEST_ADDON', defaultValue: 'http://127.0.0.1:8899');
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    await const FlutterSecureStorage().deleteAll();
+    final accounts = AccountStore(prefs, iterations: 25);
+    await accounts.createAccount(email: 'player-audio-lang@example.com', name: 'Avery', password: 'password123');
+    await prefs.setBool('vela.onboarded.v1', true);
+    await prefs.setString('vela.addons.v1', jsonEncode([
+      {'url': addonBase, 'enabled': true},
+    ]));
+
+    await _launchApp(tester);
+    await _pumpUntil(tester, find.text('Vela Test Films'), timeout: const Duration(seconds: 25));
+    await _pumpUntil(tester, find.text('Twin Voices'), timeout: const Duration(seconds: 15));
+    final state = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
+    await state.setAudioLanguage('es');
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await tester.tap(find.text('Twin Voices').first);
+    await _pumpUntil(tester, find.text('Play'), timeout: const Duration(seconds: 10));
+    await tester.tap(find.text('Play'));
+    await _pumpUntil(tester, find.byType(VideoPlayer), timeout: const Duration(seconds: 30));
+    // The player lists the stream's audio tracks and picks Spanish automatically.
+    await _pumpUntil(tester, find.text('Audio: Spanish'), timeout: const Duration(seconds: 20));
+    expect(find.text('Audio: Spanish'), findsOneWidget);
+    expect(tester.widget<VideoPlayer>(find.byType(VideoPlayer)).controller.value.isPlaying, isTrue);
+
+    // The More sheet shows the auto-selected track as the audio summary.
+    // Controls may have auto-hidden: tapping the hidden button wakes them, so
+    // retry until the sheet opens.
+    for (var attempt = 0; attempt < 6 && find.byKey(const Key('more-playback-sheet')).evaluate().isEmpty; attempt++) {
+      await tester.tap(find.byKey(const Key('player-more-button')), warnIfMissed: false);
+      final end = DateTime.now().add(const Duration(milliseconds: 900));
+      while (DateTime.now().isBefore(end) && find.byKey(const Key('more-playback-sheet')).evaluate().isEmpty) {
+        await tester.pump(const Duration(milliseconds: 150));
+      }
+      if (find.byKey(const Key('more-playback-sheet')).evaluate().isEmpty) {
+        await tester.tap(find.byType(VideoPlayer), warnIfMissed: false);
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+    }
+    await _pumpUntil(tester, find.byKey(const Key('more-playback-sheet')), timeout: const Duration(seconds: 10));
+    expect(find.text('Change source'), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('more-audio-row')), matching: find.text('Spanish')), findsOneWidget);
+    // Close the sheet by tapping the barrier above it.
+    await tester.tapAt(const Offset(8, 8));
+    await tester.pump(const Duration(milliseconds: 500));
+    await state.setAudioLanguage('any');
+  });
+
   testWidgets('playback extras: multi-audio picker, external handoff & PiP', (tester) async {
     const addonBase = String.fromEnvironment('VELA_TEST_ADDON', defaultValue: 'http://127.0.0.1:8899');
     // Tapping the More button while controls are hidden falls through to the

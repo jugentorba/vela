@@ -12,6 +12,7 @@ import '../widgets/add_source_sheet.dart';
 import '../widgets/accent_sheet.dart';
 import '../widgets/theme_sheet.dart';
 import '../widgets/language_sheet.dart';
+import '../widgets/audio_language_sheet.dart';
 import '../widgets/focus_ring.dart';
 import '../widgets/subtitle_style_sheet.dart';
 import '../widgets/responsive.dart';
@@ -649,6 +650,12 @@ class SettingsScreen extends StatelessWidget {
                   onChanged: (v) => state.setFastStart(v),
                 ),
                 _SwitchRow(
+                  title: l.settingsPreferLighter,
+                  subtitle: l.settingsPreferLighterSubtitle,
+                  value: state.settings.preferLighterStreams,
+                  onChanged: (v) => state.setPreferLighterStreams(v),
+                ),
+                _SwitchRow(
                   title: l.settingsAutoplayNextTitle,
                   subtitle: l.settingsAutoplayNextSubtitle,
                   value: state.settings.autoplayNext,
@@ -675,6 +682,12 @@ class SettingsScreen extends StatelessWidget {
                 _QualityBlock(
                   value: state.settings.preferredQuality,
                   onChanged: (v) => state.setPreferredQuality(v),
+                ),
+                _NavRow(
+                  key: const Key('audio-language-row'),
+                  icon: Icons.record_voice_over_outlined,
+                  title: l.settingsAudioLanguage,
+                  onTap: () => showAudioLanguageSheet(context),
                 ),
                 _SwitchRow(
                   title: l.settingsCamTitle,
@@ -739,7 +752,7 @@ class SettingsScreen extends StatelessWidget {
                           children: [
                             const Text('Vela', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                             const SizedBox(height: 2),
-                            Text(l.settingsVersion('1.33.0 (M34)'), style: TextStyle(fontSize: 12, color: VelaColors.muted)),
+                            Text(l.settingsVersion('1.34.0 (M35)'), style: TextStyle(fontSize: 12, color: VelaColors.muted)),
                             const SizedBox(height: 8),
                             Text(
                               l.settingsAboutBody,
@@ -757,7 +770,7 @@ class SettingsScreen extends StatelessWidget {
                   onTap: () => showLicensePage(
                     context: context,
                     applicationName: 'Vela',
-                    applicationVersion: '1.33.0',
+                    applicationVersion: '1.34.0',
                     applicationLegalese: l.settingsLegalese,
                   ),
                 ),

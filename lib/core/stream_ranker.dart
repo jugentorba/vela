@@ -1,4 +1,5 @@
 import '../models/models.dart';
+import 'language_hints.dart';
 
 class StreamRanker {
   static StreamCandidate fromJson(
@@ -112,6 +113,7 @@ class StreamRanker {
     List<StreamCandidate> ranked, {
     required String preferredQuality,
     required bool allowCam,
+    String preferredAudioLanguage = 'any',
   }) {
     final cap = switch (preferredQuality) {
       '1080p' => 1080,
@@ -126,12 +128,54 @@ class StreamRanker {
           unsupportedReason: 'CAM/TS rips are hidden by your quality filter',
         );
       }
+      var score = c.score;
       if (cap != null && c.resolution != null && c.resolution! > cap) {
-        return c.copyWith(score: c.score - 1000);
+        score -= 1000;
       }
-      return c;
+      // Sources advertising the preferred audio language (or multi/dual audio)
+      // rank above otherwise-equivalent sources. The quality cap still wins.
+      if (preferredAudioLanguage != 'any' && candidateMatchesAudioLanguage(c, preferredAudioLanguage)) {
+        score += 400;
+      }
+      return score == c.score ? c : c.copyWith(score: score);
     }).toList();
     return rank(adjusted);
+  }
+
+  /// Order in which the auto-picker should try playable candidates.
+  ///
+  /// * When [preferLighter] is true the lightest link is tried first (known
+  ///   file size, else a resolution-based estimate, else last) so playback
+  ///   starts faster and uses less data.
+  /// * Sources hinting the [preferredAudioLanguage] (or multi/dual audio) are
+  ///   tried before the rest.
+  /// * Ties keep the quality-ranked order from [rank].
+  ///
+  /// The source list shown to the user keeps the quality order from [rank].
+  static List<StreamCandidate> autoPickOrder(
+    List<StreamCandidate> ranked, {
+    bool preferLighter = true,
+    String preferredAudioLanguage = 'any',
+  }) {
+    final playable = ranked.where((c) => c.playable).toList();
+    final indexed = playable.asMap().entries.toList();
+    indexed.sort((a, b) {
+      final aLang = preferredAudioLanguage == 'any' || candidateMatchesAudioLanguage(a.value, preferredAudioLanguage) ? 0 : 1;
+      final bLang = preferredAudioLanguage == 'any' || candidateMatchesAudioLanguage(b.value, preferredAudioLanguage) ? 0 : 1;
+      if (aLang != bLang) return aLang.compareTo(bLang);
+      if (preferLighter) {
+        final w = _estimatedWeight(a.value).compareTo(_estimatedWeight(b.value));
+        if (w != 0) return w;
+      }
+      return a.key.compareTo(b.key);
+    });
+    return indexed.map((e) => e.value).toList();
+  }
+
+  static int _estimatedWeight(StreamCandidate c) {
+    if (c.videoSize != null && c.videoSize! > 0) return c.videoSize!;
+    if (c.resolution != null && c.resolution! > 0) return c.resolution! * 1024 * 1024;
+    return 1 << 42;
   }
 
   static double _score({

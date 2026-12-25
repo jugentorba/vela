@@ -2538,6 +2538,138 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'No channels match that number or name.'**
   String get playerGuideNoMatch;
+
+  /// No description provided for @settingsAudioLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Preferred audio language'**
+  String get settingsAudioLanguage;
+
+  /// No description provided for @settingsAudioLanguageBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-pick prefers sources and audio tracks in this language. If the current source doesn\'t have it, the player can try other sources.'**
+  String get settingsAudioLanguageBody;
+
+  /// No description provided for @audioLanguageAny.
+  ///
+  /// In en, this message translates to:
+  /// **'Any language'**
+  String get audioLanguageAny;
+
+  /// No description provided for @audioLanguageSheetNote.
+  ///
+  /// In en, this message translates to:
+  /// **'You can always change the audio track from the player.'**
+  String get audioLanguageSheetNote;
+
+  /// No description provided for @settingsPreferLighter.
+  ///
+  /// In en, this message translates to:
+  /// **'Play lighter streams first'**
+  String get settingsPreferLighter;
+
+  /// No description provided for @settingsPreferLighterSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-pick tries the lightest source first (smaller file / lower resolution) for faster starts and less data. The source list still shows quality order.'**
+  String get settingsPreferLighterSubtitle;
+
+  /// No description provided for @playerChangeSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Change source'**
+  String get playerChangeSource;
+
+  /// No description provided for @playerSourcesSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sources'**
+  String get playerSourcesSheetTitle;
+
+  /// No description provided for @playerSourcesSheetSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ordered by quality. Pick a provider or a source to play.'**
+  String get playerSourcesSheetSubtitle;
+
+  /// No description provided for @playerAllProviders.
+  ///
+  /// In en, this message translates to:
+  /// **'All providers'**
+  String get playerAllProviders;
+
+  /// No description provided for @playerCurrentSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Playing'**
+  String get playerCurrentSource;
+
+  /// No description provided for @playerSourceSwitchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not play that source. Keeping the current one.'**
+  String get playerSourceSwitchFailed;
+
+  /// No description provided for @playerSourceSwitched.
+  ///
+  /// In en, this message translates to:
+  /// **'Playing from {provider}'**
+  String playerSourceSwitched(String provider);
+
+  /// No description provided for @playerBrightness.
+  ///
+  /// In en, this message translates to:
+  /// **'Brightness'**
+  String get playerBrightness;
+
+  /// No description provided for @playerVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Volume'**
+  String get playerVolume;
+
+  /// No description provided for @playerRotateLandscape.
+  ///
+  /// In en, this message translates to:
+  /// **'Landscape'**
+  String get playerRotateLandscape;
+
+  /// No description provided for @playerRotatePortrait.
+  ///
+  /// In en, this message translates to:
+  /// **'Portrait'**
+  String get playerRotatePortrait;
+
+  /// No description provided for @playerAudioAutoSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio: {label}'**
+  String playerAudioAutoSelected(String label);
+
+  /// No description provided for @playerSearchingAudioLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for audio in {language} on other sources…'**
+  String playerSearchingAudioLanguage(String language);
+
+  /// No description provided for @playerAudioFoundOnSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio: {label} · {provider}'**
+  String playerAudioFoundOnSource(String label, String provider);
+
+  /// No description provided for @playerAudioLanguageNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No audio in {language} on any source. Using the current source.'**
+  String playerAudioLanguageNotFound(String language);
+
+  /// No description provided for @playerLanguageMulti.
+  ///
+  /// In en, this message translates to:
+  /// **'Multi'**
+  String get playerLanguageMulti;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

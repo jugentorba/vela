@@ -44,6 +44,8 @@ Map<String, dynamic> _settings({
       'subtitleBackground': 'medium',
       'subtitleColor': 'white',
       'language': 'system',
+      'audioLanguage': 'any',
+      'preferLighterStreams': true,
       'showHeroSpotlight': showHeroSpotlight,
       'posterScale': posterScale,
       'homeSections': <dynamic>[],

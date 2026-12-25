@@ -783,5 +783,65 @@
     }
   },
   "playerGuideSearchHint": "Escribe un número o nombre de canal",
-  "playerGuideNoMatch": "Ningún canal coincide con ese número o nombre."
+  "playerGuideNoMatch": "Ningún canal coincide con ese número o nombre.",
+  "settingsAudioLanguage": "Idioma de audio preferido",
+  "settingsAudioLanguageBody": "La selección automática prefiere fuentes y pistas de audio en este idioma. Si la fuente actual no lo tiene, el reproductor puede probar otras fuentes.",
+  "audioLanguageAny": "Cualquier idioma",
+  "audioLanguageSheetNote": "Siempre puedes cambiar la pista de audio desde el reproductor.",
+  "settingsPreferLighter": "Reproducir primero las fuentes más ligeras",
+  "settingsPreferLighterSubtitle": "La selección automática prueba primero la fuente más ligera (archivo más pequeño o menor resolución) para iniciar antes y gastar menos datos. La lista de fuentes sigue ordenada por calidad.",
+  "playerChangeSource": "Cambiar de fuente",
+  "playerSourcesSheetTitle": "Fuentes",
+  "playerSourcesSheetSubtitle": "Ordenadas por calidad. Elige un proveedor o una fuente para reproducir.",
+  "playerAllProviders": "Todos los proveedores",
+  "playerCurrentSource": "En reproducción",
+  "playerSourceSwitchFailed": "No se pudo reproducir esa fuente. Se mantiene la actual.",
+  "playerSourceSwitched": "Reproduciendo desde {provider}",
+  "@playerSourceSwitched": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "playerBrightness": "Brillo",
+  "playerVolume": "Volumen",
+  "playerRotateLandscape": "Horizontal",
+  "playerRotatePortrait": "Vertical",
+  "playerAudioAutoSelected": "Audio: {label}",
+  "@playerAudioAutoSelected": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "playerSearchingAudioLanguage": "Buscando audio en {language} en otras fuentes…",
+  "@playerSearchingAudioLanguage": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "playerAudioFoundOnSource": "Audio: {label} · {provider}",
+  "@playerAudioFoundOnSource": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "playerAudioLanguageNotFound": "Ninguna fuente tiene audio en {language}. Se usa la fuente actual.",
+  "@playerAudioLanguageNotFound": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "playerLanguageMulti": "Multi"
 }
