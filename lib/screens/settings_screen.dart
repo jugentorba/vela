@@ -102,12 +102,10 @@ class SettingsScreen extends StatelessWidget {
   }
 
   String _syncSubtitle(AppState state, AppL10n l, String localeCode) {
-    final cfg = state.syncConfig;
-    final host = cfg == null ? null : Uri.tryParse(cfg.serverUrl)?.host;
+    // The server address is an implementation detail and never shown.
     final parts = <String>[
       l.settingsAutoSyncOn,
       if (state.lastSyncedAt != null) l.settingsLastSynced(_formatLastSync(l, localeCode, state.lastSyncedAt!)),
-      if (host != null && host.isNotEmpty) host,
     ];
     return parts.join(' · ');
   }
@@ -428,7 +426,7 @@ class SettingsScreen extends StatelessWidget {
                               state.syncEnabled ? _syncSubtitle(state, l, localeCode) : l.settingsSyncBody,
                               style: TextStyle(fontSize: 12, height: 1.4, color: VelaColors.muted),
                             ),
-                            if (state.syncEnabled && state.syncError != null) ...[
+                            if (state.syncError != null && (state.syncEnabled || state.syncConfig == null)) ...[
                               const SizedBox(height: 6),
                               Text(state.syncError!, style: TextStyle(fontSize: 11.5, height: 1.35, color: VelaColors.dangerText)),
                             ] else if (state.syncEnabled && state.syncMessage != null) ...[
@@ -752,7 +750,7 @@ class SettingsScreen extends StatelessWidget {
                           children: [
                             const Text('Vela', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                             const SizedBox(height: 2),
-                            Text(l.settingsVersion('1.35.0 (M36)'), style: TextStyle(fontSize: 12, color: VelaColors.muted)),
+                            Text(l.settingsVersion('1.36.0 (M37)'), style: TextStyle(fontSize: 12, color: VelaColors.muted)),
                             const SizedBox(height: 8),
                             Text(
                               l.settingsAboutBody,
@@ -770,7 +768,7 @@ class SettingsScreen extends StatelessWidget {
                   onTap: () => showLicensePage(
                     context: context,
                     applicationName: 'Vela',
-                    applicationVersion: '1.35.0',
+                    applicationVersion: '1.36.0',
                     applicationLegalese: l.settingsLegalese,
                   ),
                 ),

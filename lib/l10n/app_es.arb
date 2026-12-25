@@ -275,7 +275,7 @@
   "settingsEditName": "Editar nombre visible",
   "settingsDeleteRow": "Eliminar cuenta y datos locales",
   "settingsEncryptedSync": "Sincronización cifrada en la nube",
-  "settingsSyncBody": "Mantén tus fuentes, biblioteca, progreso y ajustes sincronizados entre dispositivos. Cifrado de extremo a extremo: el servidor no puede leerlos.",
+  "settingsSyncBody": "Se activa automáticamente al iniciar sesión. Cifrado de extremo a extremo: el servidor no puede leer tus fuentes, biblioteca, progreso ni ajustes.",
   "settingsSyncNow": "Sincronizar ahora",
   "settingsSyncTurnOn": "Activar sincronización cifrada",
   "settingsNoSources": "Aún no hay fuentes. Pega el enlace del manifiesto de un addon para añadir catálogos, metadatos y fuentes de reproducción.",

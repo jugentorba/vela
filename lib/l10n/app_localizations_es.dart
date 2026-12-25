@@ -630,7 +630,7 @@ class AppL10nEs extends AppL10n {
 
   @override
   String get settingsSyncBody =>
-      'Mantén tus fuentes, biblioteca, progreso y ajustes sincronizados entre dispositivos. Cifrado de extremo a extremo: el servidor no puede leerlos.';
+      'Se activa automáticamente al iniciar sesión. Cifrado de extremo a extremo: el servidor no puede leer tus fuentes, biblioteca, progreso ni ajustes.';
 
   @override
   String get settingsSyncNow => 'Sincronizar ahora';

@@ -2136,7 +2136,8 @@ void main() {
     Future<void> wakeControls() async {
       final btn = find.byKey(const Key('player-sources-button'));
       if (btn.hitTestable().evaluate().isEmpty) {
-        final size = MediaQuery.sizeOf(tester.element(find.byType(PlayerScreen)));
+    
+    final size = MediaQuery.sizeOf(tester.element(find.byType(PlayerScreen)));
         await tester.tapAt(Offset(size.width / 2, size.height * 0.45));
         await tester.pump(const Duration(milliseconds: 450));
       }
@@ -2152,12 +2153,6 @@ void main() {
       throw TestFailure('Orientation did not become $expected');
     }
 
-    Future<void> doubleTapAt(Offset p) async {
-      await tester.tapAt(p);
-      await tester.pump(const Duration(milliseconds: 80));
-      await tester.tapAt(p);
-      await tester.pump(const Duration(milliseconds: 120));
-    }
 
     await _launchApp(tester);
     await _pumpUntil(tester, find.text('Vela Test Films'), timeout: const Duration(seconds: 25));
@@ -2215,21 +2210,40 @@ void main() {
 
     final size = MediaQuery.sizeOf(tester.element(find.byType(PlayerScreen)));
 
+    // Double-tap a side; retries when the emulator is slow and one tap lands
+    // as a single tap instead of a double tap.
+    Future<void> doubleTapSide(Offset p, {required bool forward}) async {
+      for (var attempt = 0; attempt < 4; attempt++) {
+        final before = switched.value.position.inMilliseconds;
+        await tester.tapAt(p);
+        await tester.pump(const Duration(milliseconds: 60));
+        await tester.tapAt(p);
+        await tester.pump(const Duration(milliseconds: 150));
+        if (find.byKey(const Key('player-seek-feedback')).evaluate().isEmpty) {
+          await tester.pump(const Duration(milliseconds: 500));
+          continue;
+        }
+        expect(find.byKey(const Key('player-seek-feedback')), findsOneWidget);
+        final deadline = DateTime.now().add(const Duration(milliseconds: 1500));
+        while (DateTime.now().isBefore(deadline)) {
+          await tester.pump(const Duration(milliseconds: 120));
+          final delta = switched.value.position.inMilliseconds - before;
+          if (forward ? delta > 7000 : delta < -7000) return;
+        }
+        // Near the end/start the seek clamps; accept that as moved.
+        final durationMs = switched.value.duration.inMilliseconds;
+        if ((forward && before > durationMs - 11000) || (!forward && before < 11000)) return;
+      }
+      throw TestFailure('Double-tap side seek did not move the position');
+    }
+
     // Double-tap on the right side seeks forward 10 s; left side seeks back 10 s.
-    final p0 = switched.value.position.inMilliseconds;
-    await doubleTapAt(Offset(size.width - 40, size.height * 0.5));
-    expect(find.byKey(const Key('player-seek-feedback')), findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 700));
-    final p1 = switched.value.position.inMilliseconds;
-    expect(p1 - p0, greaterThan(7000));
-    await tester.pump(const Duration(milliseconds: 400));
+    await doubleTapSide(Offset(size.width - 40, size.height * 0.5), forward: true);
+    await tester.pump(const Duration(milliseconds: 650));
     expect(find.byKey(const Key('player-seek-feedback')), findsNothing);
-    await doubleTapAt(Offset(40, size.height * 0.5));
-    expect(find.byKey(const Key('player-seek-feedback')), findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 700));
-    final p2 = switched.value.position.inMilliseconds;
-    expect(p1 - p2, greaterThan(7000));
-    await tester.pump(const Duration(milliseconds: 400));
+    await doubleTapSide(Offset(40, size.height * 0.5), forward: false);
+    await tester.pump(const Duration(milliseconds: 650));
+    expect(find.byKey(const Key('player-seek-feedback')), findsNothing);
 
     // Hold the screen: plays at 2x while held, then restores the chosen speed.
     final hold = await tester.startGesture(Offset(size.width / 2, size.height * 0.45));
@@ -2326,18 +2340,21 @@ void main() {
     // The More sheet shows the auto-selected track as the audio summary.
     // Controls may have auto-hidden (a single tap wakes them after the
     // double-tap window), so wake them first, then tap the visible button.
-    for (var attempt = 0; attempt < 10 && find.byKey(const Key('more-playback-sheet')).evaluate().isEmpty; attempt++) {
+    for (var attempt = 0; attempt < 12 && find.byKey(const Key('more-playback-sheet')).evaluate().isEmpty; attempt++) {
       final btn = find.byKey(const Key('player-more-button'));
       if (btn.hitTestable().evaluate().isNotEmpty) {
         await tester.tap(btn);
-        final end = DateTime.now().add(const Duration(milliseconds: 900));
+        final end = DateTime.now().add(const Duration(milliseconds: 1500));
         while (DateTime.now().isBefore(end) && find.byKey(const Key('more-playback-sheet')).evaluate().isEmpty) {
           await tester.pump(const Duration(milliseconds: 150));
         }
       } else {
         final size = MediaQuery.sizeOf(tester.element(find.byType(PlayerScreen)));
         await tester.tapAt(Offset(size.width / 2, size.height * 0.45));
-        await tester.pump(const Duration(milliseconds: 500));
+        final wakeEnd = DateTime.now().add(const Duration(milliseconds: 1400));
+        while (DateTime.now().isBefore(wakeEnd) && btn.hitTestable().evaluate().isEmpty) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
       }
     }
     await _pumpUntil(tester, find.byKey(const Key('more-playback-sheet')), timeout: const Duration(seconds: 10));

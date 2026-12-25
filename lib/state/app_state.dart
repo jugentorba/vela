@@ -35,6 +35,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     this.webDavClient,
     this.jellyfinClient,
     this.biometricAuthenticator,
+    this.autoSyncAfterSignIn = true,
     SyncClient? syncClient,
   }) : _syncHttpClient = syncClient ?? SyncClient();
 
@@ -52,6 +53,11 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   /// Optional biometric authenticator override (tests); production uses
   /// [BiometricAuth.instance] (local_auth).
   final BiometricAuthenticator? biometricAuthenticator;
+
+  /// The auth screen turns encrypted cloud sync on automatically after a
+  /// successful sign-in / sign-up / password reset. Defaults to true; tests
+  /// that submit the auth form without a backend can switch it off.
+  final bool autoSyncAfterSignIn;
   final Map<String, int> _pinFailures = {};
   final Map<String, int> _pinLockedUntil = {};
   final AddonClient _client = AddonClient();
@@ -324,6 +330,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     await _accounts.deleteAccount();
     await _storage.clearUserData();
     account = null;
+    await _storage.setSyncOptOut(false);
     _clearInMemoryUserData();
     notifyListeners();
   }
@@ -1802,6 +1809,46 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     unawaited(refreshXtream());
   }
 
+  /// Automatically turns on (or resumes) end-to-end encrypted cloud sync
+  /// right after a successful sign-in / sign-up / password reset. The key is
+  /// derived on this device from the account email + the password the user
+  /// just entered, and the built-in server is used — no server URL or separate
+  /// passphrase prompt. Does nothing when the user explicitly turned sync off
+  /// on this device ([Storage.syncOptOut]) or when sync is already configured.
+  /// Failures (offline, cloud copy protected by another password, …) leave the
+  /// app usable and never rethrow.
+  Future<void> autoEnableSync({required String email, required String password}) async {
+    if (!autoSyncAfterSignIn || !signedIn || account == null) return;
+    if (_storage.syncOptOut) return;
+    final existing = syncConfig;
+    if (existing != null) {
+      if (existing.enabled) {
+        _startSyncRuntimeIfNeeded();
+        unawaited(syncNow(silent: true));
+      }
+      return;
+    }
+    if (password.length < 8) return;
+    try {
+      await enableSync(passphrase: password);
+    } on SyncException catch (e) {
+      // Only surface credential conflicts (e.g. cloud copy created with a
+      // different password). Connectivity failures stay silent: the app keeps
+      // working offline and sync can be turned on from Settings later.
+      if (e.statusCode == 401 || syncConfig != null || (syncError ?? '').contains('Wrong passphrase')) {
+        syncError ??= e.message;
+      } else {
+        syncError = null;
+      }
+      notifyListeners();
+    } on SyncCryptoException catch (e) {
+      syncError ??= e.message;
+      notifyListeners();
+    } catch (_) {
+      // Ignore: nothing is shown at sign-in; retry from Settings → Sync.
+    }
+  }
+
   /// Links this device to encrypted cloud sync. If the account already has
   /// cloud data, it is decrypted and restored on this device; otherwise the
   /// current local data is uploaded as the first encrypted backup.
@@ -1811,7 +1858,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   /// 60k KDF / old auth token), it is decrypted with the legacy key,
   /// re-encrypted with the v2 key and re-uploaded while rotating the server
   /// auth hash.
-  Future<void> enableSync({required String serverUrl, required String passphrase}) async {
+  Future<void> enableSync({String? serverUrl, required String passphrase}) async {
     if (!signedIn || account == null) {
       throw const SyncException('Sign in to your Vela account first.');
     }
@@ -1822,7 +1869,11 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
     try {
       final acct = account!;
-      final normalized = SyncClient.normalizeServer(serverUrl);
+      // The server URL is hidden from the UI: use the built-in backend unless
+      // a caller (tests / self-hosters) passes one explicitly.
+      final normalized = SyncClient.normalizeServer(
+        (serverUrl == null || serverUrl.trim().isEmpty) ? kDefaultSyncServerUrl : serverUrl,
+      );
       final keys = await deriveSyncKeys(email: acct.email, passphrase: passphrase);
       final now = DateTime.now().millisecondsSinceEpoch;
       final accountId = keys.accountId;
@@ -1922,6 +1973,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
         await _saveSyncBase(localPayload, keys.keyBytes);
         syncMessage = 'Encrypted backup created in the cloud';
       }
+      await _storage.setSyncOptOut(false);
       _startSyncRuntimeIfNeeded();
     } on SyncCryptoException catch (e) {
       syncError = e.message;
@@ -2117,6 +2169,9 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     _stopSyncRuntime();
     await _storage.clearSyncConfig();
     await _storage.clearSyncBaseBlob();
+    // Remember that the user switched sync off, so signing in again on this
+    // device does not silently turn it back on.
+    await _storage.setSyncOptOut(true);
     syncConfig = null;
     syncBusy = false;
     syncError = null;

@@ -47,26 +47,41 @@ Future<void> _launchApp(WidgetTester tester) async {
   await tester.pump();
 }
 
-Future<void> _openSyncSheet(WidgetTester tester, {required String server, required String passphrase}) async {
-  await _pumpUntil(tester, find.text('Settings'), timeout: const Duration(seconds: 15));
+/// Signs in through the real auth screen. The app turns encrypted cloud sync
+/// on automatically right after a successful sign-in (key derived from the
+/// account email + password, built-in server) — no sync sheet, no server URL.
+Future<void> _signIn(WidgetTester tester, {required String email, required String password}) async {
+  await _pumpUntil(tester, find.byKey(const Key('auth-submit')), timeout: const Duration(seconds: 15));
+  await tester.enterText(find.byKey(const Key('auth-email')), email);
+  await tester.enterText(find.byKey(const Key('auth-password')), password);
+  FocusManager.instance.primaryFocus?.unfocus();
+  await tester.pump(const Duration(milliseconds: 250));
+  await tester.ensureVisible(find.byKey(const Key('auth-submit')));
+  await tester.pump(const Duration(milliseconds: 150));
+  await tester.tap(find.byKey(const Key('auth-submit')));
+}
+
+Future<void> _openSettings(WidgetTester tester) async {
+  await _pumpUntil(tester, find.text('Settings'), timeout: const Duration(seconds: 20));
   await tester.tap(find.text('Settings').last);
   await tester.pump(const Duration(milliseconds: 500));
-  await tester.scrollUntilVisible(find.text('Turn on encrypted sync'), 250, scrollable: find.byType(Scrollable).first);
-  await tester.pump(const Duration(milliseconds: 250));
-  await tester.tap(find.text('Turn on encrypted sync'));
-  await _pumpUntil(tester, find.byKey(const Key('sync-server')), timeout: const Duration(seconds: 10));
-  await tester.ensureVisible(find.byKey(const Key('sync-server')));
-  await tester.enterText(find.byKey(const Key('sync-server')), server);
-  await tester.ensureVisible(find.byKey(const Key('sync-passphrase')));
-  await tester.enterText(find.byKey(const Key('sync-passphrase')), passphrase);
-  await tester.testTextInput.receiveAction(TextInputAction.done);
-  await tester.pump();
+}
+
+/// Pumps until [condition] is true (real async work: PBKDF2 + network).
+Future<void> _pumpUntilTrue(WidgetTester tester, bool Function() condition, {Duration timeout = const Duration(seconds: 90)}) async {
+  final end = DateTime.now().add(timeout);
+  while (DateTime.now().isBefore(end)) {
+    await tester.pump(const Duration(milliseconds: 250));
+    if (condition()) return;
+  }
+  throw TestFailure('Condition not met within $timeout');
 }
 
 const _addonBase = String.fromEnvironment('VELA_TEST_ADDON', defaultValue: 'http://127.0.0.1:8899');
 const _syncServer = String.fromEnvironment('VELA_SYNC_SERVER', defaultValue: 'http://127.0.0.1:8787');
 const _syncEmail = 'sync-tester@example.com';
-const _syncPassphrase = 'sync-pass-123';
+// The automatic sync key is derived from the account password.
+const _syncPassphrase = 'password123';
 
 const _syncedSettings = {
   'autoPickBestSource': true,
@@ -171,7 +186,10 @@ void main() {
     await prefs.clear();
     await const FlutterSecureStorage().deleteAll();
     final accounts = AccountStore(prefs, iterations: 25);
-    await accounts.createAccount(email: _syncEmail, name: 'Sync Tester', password: 'password123');
+    await accounts.createAccount(email: _syncEmail, name: 'Sync Tester', password: _syncPassphrase);
+    // Start signed out so the flow signs in through the auth screen and the
+    // automatic sync turns on by itself.
+    await accounts.signOut();
     await prefs.setBool('vela.onboarded.v1', true);
     await prefs.setString('vela.addons.v1', jsonEncode([
       {'url': _addonBase, 'enabled': true},
@@ -183,12 +201,14 @@ void main() {
     }));
 
     await _launchApp(tester);
-    await _pumpUntil(tester, find.text('Vela Test Films'), timeout: const Duration(seconds: 25));
+    await _signIn(tester, email: _syncEmail, password: _syncPassphrase);
+    await _pumpUntil(tester, find.text('Settings'), timeout: const Duration(seconds: 30));
 
-    await _openSyncSheet(tester, server: _syncServer, passphrase: _syncPassphrase);
-    await _pumpUntil(tester, find.text('Sync now'), timeout: const Duration(seconds: 60));
-    expect(find.text('Sync now'), findsOneWidget);
-    expect(find.text('Turn off'), findsOneWidget);
+    // No sync sheet, no server URL: encrypted sync turns on automatically.
+    final state = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
+    await _pumpUntilTrue(tester, () => state.syncEnabled && !state.syncBusy);
+    expect(state.syncConfig!.serverUrl, _syncServer);
+    expect(state.syncMessage, 'Encrypted backup created in the cloud');
 
     // The sync config (derived key) lives in OS secure storage, never in prefs.
     await prefs.reload();
@@ -198,9 +218,20 @@ void main() {
     expect(secureSync, contains('keyBase64'));
     expect(secureSync, isNot(contains('Sync Tester')));
 
+    // Settings shows sync as on, without exposing any server address.
+    await _openSettings(tester);
+    await tester.scrollUntilVisible(find.text('Sync now'), 250, scrollable: find.byType(Scrollable).first);
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(find.text('Sync now'), findsOneWidget);
+    expect(find.text('Turn off'), findsOneWidget);
+    expect(find.textContaining('Auto-sync on'), findsOneWidget);
+    // The sync server address is never displayed (the addon tile's own host is
+    // a different port and unrelated).
+    expect(find.textContaining(':8787'), findsNothing);
+    expect(find.textContaining('workers.dev'), findsNothing);
+
     // Change a synced setting. Nobody taps "Sync now": the app must push the
     // new encrypted revision automatically (debounced, a couple of seconds).
-    final state = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
     await state.setAllowCamSources(true);
     await _pumpUntil(tester, find.text('Synced to the cloud'), timeout: const Duration(seconds: 20));
     expect(find.text('Synced to the cloud'), findsWidgets);
@@ -252,18 +283,18 @@ void main() {
     await prefs.clear();
     await const FlutterSecureStorage().deleteAll();
     final accounts = AccountStore(prefs, iterations: 25);
-    await accounts.createAccount(email: _syncEmail, name: 'New Phone', password: 'password123');
+    await accounts.createAccount(email: _syncEmail, name: 'New Phone', password: _syncPassphrase);
+    await accounts.signOut();
 
+    // Signing in with the same email + account password restores the encrypted
+    // cloud copy automatically — no passphrase or server URL to type.
     await _launchApp(tester);
-    await _pumpUntil(tester, find.text('Skip for now'), timeout: const Duration(seconds: 15));
-    await tester.ensureVisible(find.text('Skip for now'));
-    await tester.pump(const Duration(milliseconds: 200));
-    await tester.tap(find.text('Skip for now'));
-    await tester.pump(const Duration(milliseconds: 500));
-    await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 15));
-
-    await _openSyncSheet(tester, server: _syncServer, passphrase: _syncPassphrase);
-    await _pumpUntil(tester, find.text('Sync now'), timeout: const Duration(seconds: 60));
+    await _signIn(tester, email: _syncEmail, password: _syncPassphrase);
+    await tester.pump(const Duration(milliseconds: 400));
+    final stateB = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
+    await _pumpUntilTrue(tester, () => stateB.syncEnabled && !stateB.syncBusy);
+    expect(stateB.syncMessage, 'Restored your data from the cloud');
+    expect(stateB.syncConfig!.serverUrl, _syncServer);
 
     // The cloud snapshot replaced local data and was persisted.
     await prefs.reload();
@@ -280,12 +311,8 @@ void main() {
     expect((settings['posterScale'] as num).toDouble(), closeTo(1.15, 0.001));
 
     // Restored addon catalog is available in the UI again.
-    await tester.tap(find.text('Home').last);
-    await tester.pump(const Duration(milliseconds: 400));
-    await _pumpUntil(tester, find.text('Vela Test Films'), timeout: const Duration(seconds: 25));
+    await _pumpUntil(tester, find.text('Vela Test Films'), timeout: const Duration(seconds: 30));
     expect(find.text('The Quiet Orbit'), findsWidgets);
-
-    final stateB = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
 
     // Both profiles restored: Main is active by default on this new device with
     // the existing settings, and Kids keeps its own (violet) settings.
@@ -334,15 +361,30 @@ void main() {
     await prefs.clear();
     await const FlutterSecureStorage().deleteAll();
     final accounts = AccountStore(prefs, iterations: 25);
-    await accounts.createAccount(email: _syncEmail, name: 'Intruder', password: 'password123');
+    await accounts.createAccount(email: _syncEmail, name: 'Intruder', password: 'otherpass456');
+    await accounts.signOut();
     await prefs.setBool('vela.onboarded.v1', true);
 
+    // Same email but a different account password: automatic sync tries the
+    // derived key, the cloud copy rejects it and nothing is overwritten.
     await _launchApp(tester);
-    await _pumpUntil(tester, find.text('Settings'), timeout: const Duration(seconds: 15));
+    await _signIn(tester, email: _syncEmail, password: 'otherpass456');
+    await _pumpUntil(tester, find.text('Settings'), timeout: const Duration(seconds: 30));
+    final state = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
+    await _pumpUntilTrue(tester, () => state.syncError?.contains('Wrong passphrase') == true);
+    expect(state.syncEnabled, isFalse);
+    expect(state.syncMessage, isNull);
 
-    await _openSyncSheet(tester, server: _syncServer, passphrase: 'definitely-wrong-pass');
-    await _pumpUntil(tester, find.textContaining('Wrong passphrase'), timeout: const Duration(seconds: 45));
+    await _openSettings(tester);
+    await tester.scrollUntilVisible(find.text('Turn on encrypted sync'), 250, scrollable: find.byType(Scrollable).first);
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.textContaining('Wrong passphrase'), findsWidgets);
+    expect(find.text('Turn on encrypted sync'), findsOneWidget);
+
+    // The cloud copy is untouched: the original password still reads it.
+    final keys = await deriveSyncKeys(email: _syncEmail, passphrase: _syncPassphrase);
+    final check = await _httpJson('GET', '$_syncServer/v1/sync/${keys.accountId}', auth: syncAuthTokenForKey(keys.keyBytes));
+    expect(check.status, 200);
   });
 
   testWidgets('merge: local edits and edits from another device combine per item', (tester) async {
@@ -361,7 +403,7 @@ void main() {
     await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 15));
 
     final state = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
-    await state.enableSync(serverUrl: _syncServer, passphrase: _syncPassphrase);
+    await state.autoEnableSync(email: _syncEmail, password: _syncPassphrase);
     await tester.pump(const Duration(milliseconds: 300));
     expect(state.syncMessage, 'Restored your data from the cloud');
     final cfgA = state.syncConfig!;
@@ -456,7 +498,7 @@ void main() {
     await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 15));
 
     final state = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
-    await state.enableSync(serverUrl: _syncServer, passphrase: _syncPassphrase);
+    await state.autoEnableSync(email: _syncEmail, password: _syncPassphrase);
     await tester.pump(const Duration(milliseconds: 300));
     expect(state.syncMessage, 'Restored your data from the cloud · security upgraded');
     expect(state.syncConfig!.kdfVersion, 2);

@@ -624,7 +624,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get settingsSyncBody =>
-      'Keep sources, library, progress and settings in sync across devices. End-to-end encrypted — the server can\'t read them.';
+      'Turns on automatically when you sign in. End-to-end encrypted — the server can\'t read your sources, library, progress or settings.';
 
   @override
   String get settingsSyncNow => 'Sync now';

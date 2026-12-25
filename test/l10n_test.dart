@@ -269,7 +269,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
     final accounts = AccountStore(prefs, iterations: 25);
-    final state = AppState(Storage(prefs), accounts);
+    final state = AppState(Storage(prefs), accounts, autoSyncAfterSignIn: false);
     await state.init();
     await tester.pumpWidget(_localizedApp(state, const AuthScreen()));
     await tester.pump(const Duration(milliseconds: 200));
@@ -524,7 +524,7 @@ void main() {
     }
     // Version label is generated from pubspec; just check the localized prefix.
     expect(find.textContaining(RegExp(r'^Versión \d+\.\d+\.\d+ \(M\d+\)$')), findsOneWidget);
-    expect(find.textContaining('Mantén tus fuentes, biblioteca, progreso y ajustes sincronizados'), findsOneWidget);
+    expect(find.textContaining('Se activa automáticamente al iniciar sesión'), findsOneWidget);
 
     // Sign-out dialog is Spanish (title, body, Cancelar).
     await tester.tap(find.text('Cerrar sesión'));

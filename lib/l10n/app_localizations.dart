@@ -1210,7 +1210,7 @@ abstract class AppL10n {
   /// No description provided for @settingsSyncBody.
   ///
   /// In en, this message translates to:
-  /// **'Keep sources, library, progress and settings in sync across devices. End-to-end encrypted — the server can\'t read them.'**
+  /// **'Turns on automatically when you sign in. End-to-end encrypted — the server can\'t read your sources, library, progress or settings.'**
   String get settingsSyncBody;
 
   /// No description provided for @settingsSyncNow.

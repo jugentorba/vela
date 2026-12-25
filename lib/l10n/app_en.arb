@@ -289,7 +289,7 @@
   "settingsEditName": "Edit display name",
   "settingsDeleteRow": "Delete account & local data",
   "settingsEncryptedSync": "Encrypted cloud sync",
-  "settingsSyncBody": "Keep sources, library, progress and settings in sync across devices. End-to-end encrypted — the server can't read them.",
+  "settingsSyncBody": "Turns on automatically when you sign in. End-to-end encrypted — the server can't read your sources, library, progress or settings.",
   "settingsSyncNow": "Sync now",
   "settingsSyncTurnOn": "Turn on encrypted sync",
   "settingsNoSources": "No sources yet. Paste an addon manifest link to add catalogs, metadata, and streams.",

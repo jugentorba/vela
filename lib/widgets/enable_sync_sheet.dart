@@ -17,6 +17,11 @@ Future<bool?> showEnableSyncSheet(BuildContext context) {
   );
 }
 
+/// Fallback sheet for turning sync on manually (e.g. an existing install that
+/// was already signed in before automatic sync existed, or after turning sync
+/// off). Sync normally turns on by itself right after sign-in; the server
+/// address is built in and never shown — only the account password is asked
+/// for, because the encryption key is derived from it on this device.
 class _EnableSyncSheet extends StatefulWidget {
   const _EnableSyncSheet();
 
@@ -25,23 +30,14 @@ class _EnableSyncSheet extends StatefulWidget {
 }
 
 class _EnableSyncSheetState extends State<_EnableSyncSheet> {
-  final _server = TextEditingController();
-  final _passphrase = TextEditingController();
+  final _password = TextEditingController();
   bool _obscure = true;
   bool _busy = false;
   String? _error;
 
   @override
-  void initState() {
-    super.initState();
-    final existing = context.read<AppState>().syncConfig;
-    if (existing != null) _server.text = existing.serverUrl;
-  }
-
-  @override
   void dispose() {
-    _server.dispose();
-    _passphrase.dispose();
+    _password.dispose();
     super.dispose();
   }
 
@@ -52,10 +48,7 @@ class _EnableSyncSheetState extends State<_EnableSyncSheet> {
       _error = null;
     });
     try {
-      await context.read<AppState>().enableSync(
-            serverUrl: _server.text,
-            passphrase: _passphrase.text,
-          );
+      await context.read<AppState>().enableSync(passphrase: _password.text);
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } on SyncException catch (e) {
@@ -74,7 +67,7 @@ class _EnableSyncSheetState extends State<_EnableSyncSheet> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = 'Could not turn on sync. Check the server URL and try again.';
+        _error = 'Could not turn on sync. Check your connection and try again.';
       });
     }
   }
@@ -85,7 +78,7 @@ class _EnableSyncSheetState extends State<_EnableSyncSheet> {
     return Container(
       decoration: BoxDecoration(
         color: VelaColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         border: Border(top: BorderSide(color: VelaColors.border)),
       ),
       padding: EdgeInsets.fromLTRB(22, 12, 22, 22 + bottomInset),
@@ -101,26 +94,26 @@ class _EnableSyncSheetState extends State<_EnableSyncSheet> {
                 decoration: BoxDecoration(color: VelaColors.tint(0.2), borderRadius: BorderRadius.circular(4)),
               ),
             ),
-            SizedBox(height: 18),
+            const SizedBox(height: 18),
             Row(
               children: [
                 Container(
                   width: 42,
                   height: 42,
                   decoration: BoxDecoration(
-                    color: Color(0x222FBF8F),
+                    color: const Color(0x222FBF8F),
                     borderRadius: BorderRadius.circular(13),
                   ),
                   child: Icon(Icons.cloud_sync_rounded, color: VelaColors.positive, size: 22),
                 ),
-                SizedBox(width: 12),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('Turn on encrypted sync', style: velaH2(context)),
-                      SizedBox(height: 2),
-                      Text('One passphrase locks your data on every device.', style: velaMutedStyle),
+                      const SizedBox(height: 2),
+                      Text('Uses your Vela account password — nothing else to set up.', style: velaMutedStyle),
                     ],
                   ),
                 ),
@@ -128,23 +121,8 @@ class _EnableSyncSheetState extends State<_EnableSyncSheet> {
             ),
             const SizedBox(height: 18),
             TextField(
-              key: const Key('sync-server'),
-              controller: _server,
-              enabled: !_busy,
-              keyboardType: TextInputType.url,
-              autocorrect: false,
-              enableSuggestions: false,
-              textInputAction: TextInputAction.next,
-              style: TextStyle(fontSize: 14, color: VelaColors.text),
-              decoration: InputDecoration(
-                hintText: 'Sync server URL — https://…',
-                prefixIcon: Icon(Icons.dns_outlined, size: 20, color: VelaColors.faint),
-              ),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              key: const Key('sync-passphrase'),
-              controller: _passphrase,
+              key: const Key('sync-account-password'),
+              controller: _password,
               enabled: !_busy,
               obscureText: _obscure,
               autocorrect: false,
@@ -153,14 +131,14 @@ class _EnableSyncSheetState extends State<_EnableSyncSheet> {
               onSubmitted: (_) => _submit(),
               style: TextStyle(fontSize: 14, color: VelaColors.text),
               decoration: InputDecoration(
-                hintText: 'Sync passphrase (at least 8 characters)',
-                helperText: 'Use the same passphrase on your other devices. It is never sent to the server and cannot be recovered.',
+                hintText: 'Your Vela account password',
+                helperText: 'Stays on this device and becomes the AES-256 encryption key on your other devices too when you sign in with the same email and password. It is never sent to the server.',
                 helperStyle: TextStyle(fontSize: 11, color: VelaColors.faint, height: 1.3),
-                helperMaxLines: 2,
+                helperMaxLines: 4,
                 prefixIcon: Icon(Icons.lock_outline_rounded, size: 20, color: VelaColors.faint),
                 suffixIcon: IconButton(
                   onPressed: () => setState(() => _obscure = !_obscure),
-                  tooltip: _obscure ? 'Show passphrase' : 'Hide passphrase',
+                  tooltip: _obscure ? 'Show password' : 'Hide password',
                   icon: Icon(
                     _obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
                     size: 19,
@@ -181,10 +159,10 @@ class _EnableSyncSheetState extends State<_EnableSyncSheet> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Icon(Icons.enhanced_encryption_rounded, size: 18, color: VelaColors.accent2),
-                  SizedBox(width: 10),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Your sources, library, progress and settings are encrypted on this device (AES-256-GCM) before upload. If this account already has cloud data, it replaces the local data here; otherwise your current data becomes the first backup.',
+                      'Your sources, library, progress and settings are encrypted on this device (AES-256-GCM) before upload and sync with Vela’s built-in server automatically. If this account already has cloud data it replaces the local data here; otherwise your current data becomes the first backup.',
                       style: TextStyle(fontSize: 12, height: 1.45, color: VelaColors.muted),
                     ),
                   ),

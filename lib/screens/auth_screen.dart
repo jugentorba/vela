@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -63,7 +65,10 @@ class _AuthScreenState extends State<AuthScreen> {
       } else {
         await state.signIn(email: _email.text, password: _password.text);
       }
-      // On success the root gate swaps this screen out automatically.
+      // On success the root gate swaps this screen out automatically. Turn on
+      // encrypted cloud sync automatically in the background (key derived from
+      // the credentials just entered; built-in server; no prompts).
+      unawaited(state.autoEnableSync(email: _email.text, password: _password.text));
     } on AuthException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -344,7 +349,9 @@ class _ResetPasswordDialogState extends State<_ResetPasswordDialog> {
       _error = null;
     });
     try {
-      await context.read<AppState>().resetPasswordWithEmail(email: email, newPassword: password);
+      final appState = context.read<AppState>();
+      await appState.resetPasswordWithEmail(email: email, newPassword: password);
+      unawaited(appState.autoEnableSync(email: email, password: password));
       if (!mounted) return;
       Navigator.of(context).pop();
     } on AuthException catch (e) {

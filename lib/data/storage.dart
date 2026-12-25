@@ -23,6 +23,7 @@ class Storage {
   static const _kXtreamAccounts = 'vela.xtream.v1';
   static const _kSyncConfig = 'vela.sync.v1';
   static const _kSyncBase = 'vela.sync.base.v1';
+  static const _kSyncOptOut = 'vela.sync.optout.v1';
   static const _kMediaServers = 'vela.media_servers.v1';
   static const _kPinGuard = 'vela.pin.guard.v1';
   static const _kIntroMarkers = 'vela.intro.markers.v1';
@@ -387,6 +388,13 @@ class Storage {
   Future<void> saveSyncConfig(SyncConfig config) => _writeSecret(_kSyncConfig, jsonEncode(config.toJson()));
 
   Future<void> clearSyncConfig() => _deleteSecret(_kSyncConfig);
+
+  /// True when the user explicitly turned sync off on this device, so signing
+  /// in again does not silently turn the automatic sync back on.
+  bool get syncOptOut => _prefs.getBool(_kSyncOptOut) ?? false;
+
+  Future<void> setSyncOptOut(bool value) =>
+      value ? _prefs.setBool(_kSyncOptOut, true) : _prefs.remove(_kSyncOptOut);
 
   /// Encrypted last-synced snapshot (AES-GCM ciphertext, keyed by the sync key
   /// stored in OS secure storage). Used as the common ancestor for three-way

@@ -5,6 +5,15 @@ import 'dart:math';
 
 import 'package:http/http.dart' as http;
 
+/// Built-in Vela sync backend (free Cloudflare Worker). The server URL is an
+/// implementation detail — it is never shown in the UI and is used
+/// automatically when encrypted sync turns on. Can be overridden at build /
+/// test time with `--dart-define=VELA_SYNC_SERVER=https://…`.
+const String kDefaultSyncServerUrl = String.fromEnvironment(
+  'VELA_SYNC_SERVER',
+  defaultValue: 'https://vela-sync.jugentorba039.workers.dev',
+);
+
 class SyncException implements Exception {
   final String message;
 
