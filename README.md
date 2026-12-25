@@ -393,7 +393,9 @@ For **cloud sync** testing, run the dev sync server in another terminal:
 node server/node/server.mjs          # http://127.0.0.1:8787, emulator: http://10.0.2.2:8787
 ```
 
-Then in Vela → Settings → Sync, enter that URL and a passphrase. For a permanent public HTTPS endpoint, deploy `server/cloudflare` to your own free Cloudflare account (steps in `server/README.md`). For a temporary public URL without an account, `cloudflared tunnel --url http://127.0.0.1:8787 --protocol http2` prints a `https://*.trycloudflare.com` URL while cloudflared + the Node server stay running.
+Then in Vela → Settings → Sync, enter that URL and a passphrase. For a permanent public HTTPS endpoint, deploy `server/cloudflare` to your own free Cloudflare account (steps in `server/README.md`).
+
+**Live free cloud sync backend:** deployed on Cloudflare Workers (free plan) at **`https://vela-sync.jugentorba039.workers.dev`** with KV namespace `VELA_SYNC` (id in `server/cloudflare/wrangler.toml`). Verified with `curl /health` → `200 {"ok":true,"service":"vela-sync","version":1}`, a manual PUT/GET/auth-rotation/DELETE round-trip, and the full 5-flow `integration_test/sync_test.dart` (incl. legacy-KDF migration + auth rotation) from the Android emulator; test keys were deleted afterwards so the KV store starts empty. To use it: **Settings → Sync → Turn on encrypted sync → Server URL `https://vela-sync.jugentorba039.workers.dev`** + a passphrase (the key never leaves the device; the Worker only stores an encrypted blob). Free tier: 100k requests/day, 1k KV writes/day. For a temporary public URL without an account, `cloudflared tunnel --url http://127.0.0.1:8787 --protocol http2` prints a `https://*.trycloudflare.com` URL while cloudflared + the Node server stay running.
 
 The dev server also has a **mock Xtream-compatible API** for testing (not a real provider):
 

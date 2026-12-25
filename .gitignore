@@ -49,3 +49,6 @@ app.*.map.json
 
 # Local sync server data (encrypted blobs)
 server/data/
+
+# Wrangler local state
+server/cloudflare/.wrangler/

@@ -6,4 +6,4 @@ compatibility_date = "2026-12-01"
 #   npx wrangler kv namespace create VELA_SYNC
 [[kv_namespaces]]
 binding = "VELA_SYNC"
-id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+id = "e8a9f57a458c4bafa6a56497b8eebd8d"
