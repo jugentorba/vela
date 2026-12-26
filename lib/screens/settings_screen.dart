@@ -345,46 +345,92 @@ class SettingsScreen extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 22),
             child: _Panel(
               children: _withDividers([
-                Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Row(
-                    children: [
-                      AddonLetterBadge(
-                        name: (state.account?.name.isNotEmpty ?? false) ? state.account!.name : (state.account?.email ?? 'V'),
-                        size: 46,
-                      ),
-                      const SizedBox(width: 13),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              state.account?.name ?? l.settingsVelaUser,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, letterSpacing: -0.2),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              state.account?.email ?? '',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 12, color: VelaColors.muted),
-                            ),
-                          ],
+                if (state.account == null)
+                  Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Row(
+                      children: [
+                        AddonLetterBadge(name: 'G', size: 46),
+                        const SizedBox(width: 13),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                l.settingsGuestTitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, letterSpacing: -0.2),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                l.settingsGuestSubtitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontSize: 12, color: VelaColors.muted),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
+                  )
+                else
+                  Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Row(
+                      children: [
+                        AddonLetterBadge(
+                          name: (state.account!.name.isNotEmpty) ? state.account!.name : state.account!.email,
+                          size: 46,
+                        ),
+                        const SizedBox(width: 13),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                state.account!.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, letterSpacing: -0.2),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                state.account!.email,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontSize: 12, color: VelaColors.muted),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                _NavRow(icon: Icons.badge_outlined, title: l.settingsEditName, onTap: () => _editName(context, state)),
-                _ActionRow(icon: Icons.logout_rounded, title: l.settingsSignOut, onTap: () => _signOut(context, state)),
-                _ActionRow(
-                  icon: Icons.delete_forever_outlined,
-                  title: l.settingsDeleteRow,
-                  destructive: true,
-                  onTap: () => _deleteAccount(context, state),
-                ),
+                if (state.account == null) ...[
+                  _NavRow(
+                    key: const Key('settings-guest-sign-in'),
+                    icon: Icons.login_rounded,
+                    title: l.authSignIn,
+                    onTap: () => state.exitGuest(preferSignIn: true),
+                  ),
+                  _NavRow(
+                    key: const Key('settings-guest-create'),
+                    icon: Icons.person_add_alt_1_rounded,
+                    title: l.authCreateAccount,
+                    onTap: () => state.exitGuest(preferSignIn: false),
+                  ),
+                ] else ...[
+                  _NavRow(icon: Icons.badge_outlined, title: l.settingsEditName, onTap: () => _editName(context, state)),
+                  _ActionRow(icon: Icons.logout_rounded, title: l.settingsSignOut, onTap: () => _signOut(context, state)),
+                  _ActionRow(
+                    icon: Icons.delete_forever_outlined,
+                    title: l.settingsDeleteRow,
+                    destructive: true,
+                    onTap: () => _deleteAccount(context, state),
+                  ),
+                ],
               ]),
             ),
           ),
@@ -423,7 +469,9 @@ class SettingsScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: 3),
                             Text(
-                              state.syncEnabled ? _syncSubtitle(state, l, localeCode) : l.settingsSyncBody,
+                              state.syncEnabled
+                                  ? _syncSubtitle(state, l, localeCode)
+                                  : (state.signedIn ? l.settingsSyncBody : l.settingsGuestSyncBody),
                               style: TextStyle(fontSize: 12, height: 1.4, color: VelaColors.muted),
                             ),
                             if (state.syncError != null && (state.syncEnabled || state.syncConfig == null)) ...[
@@ -439,10 +487,11 @@ class SettingsScreen extends StatelessWidget {
                     ],
                   ),
                 ),
-                Divider(height: 1, indent: 14, endIndent: 14, color: VelaColors.divider),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-                  child: state.syncEnabled
+                if (state.signedIn) Divider(height: 1, indent: 14, endIndent: 14, color: VelaColors.divider),
+                if (state.signedIn)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                    child: state.syncEnabled
                       ? Row(
                           children: [
                             Expanded(
@@ -750,7 +799,7 @@ class SettingsScreen extends StatelessWidget {
                           children: [
                             const Text('Vela', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                             const SizedBox(height: 2),
-                            Text(l.settingsVersion('1.36.0 (M37)'), style: TextStyle(fontSize: 12, color: VelaColors.muted)),
+                            Text(l.settingsVersion('1.38.0 (M39)'), style: TextStyle(fontSize: 12, color: VelaColors.muted)),
                             const SizedBox(height: 8),
                             Text(
                               l.settingsAboutBody,
@@ -768,7 +817,7 @@ class SettingsScreen extends StatelessWidget {
                   onTap: () => showLicensePage(
                     context: context,
                     applicationName: 'Vela',
-                    applicationVersion: '1.36.0',
+                    applicationVersion: '1.38.0',
                     applicationLegalese: l.settingsLegalese,
                   ),
                 ),

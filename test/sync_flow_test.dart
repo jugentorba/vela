@@ -46,6 +46,7 @@ Map<String, dynamic> _settings({
       'language': 'system',
       'audioLanguage': 'any',
       'preferLighterStreams': true,
+      'videoFit': 'fit',
       'showHeroSpotlight': showHeroSpotlight,
       'posterScale': posterScale,
       'homeSections': <dynamic>[],

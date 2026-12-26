@@ -1,3 +1,5 @@
+import '../core/video_fit.dart';
+
 class ManifestExtra {
   final String name;
   final bool isRequired;
@@ -605,6 +607,10 @@ class AppSettings {
   /// Auto-pick tries the lightest playable source first (smaller file / lower
   /// resolution) for faster starts and less data; lists stay quality-ordered.
   final bool preferLighterStreams;
+
+  /// How the player sizes the video picture: 'fit' (default), 'fill',
+  /// 'stretch', 'ratio16x9', 'ratio4x3' or 'original' (100%). See [kVideoFitIds].
+  final String videoFit;
   final bool showHeroSpotlight;
   final double posterScale;
   final List<HomeSectionPref> homeSections;
@@ -626,6 +632,7 @@ class AppSettings {
     this.language = 'system',
     this.audioLanguage = 'any',
     this.preferLighterStreams = true,
+    this.videoFit = kVideoFitDefault,
     this.showHeroSpotlight = true,
     this.posterScale = 1.0,
     this.homeSections = const [],
@@ -648,6 +655,7 @@ class AppSettings {
     String? language,
     String? audioLanguage,
     bool? preferLighterStreams,
+    String? videoFit,
     bool? showHeroSpotlight,
     double? posterScale,
     List<HomeSectionPref>? homeSections,
@@ -669,6 +677,7 @@ class AppSettings {
         language: language ?? this.language,
         audioLanguage: audioLanguage ?? this.audioLanguage,
         preferLighterStreams: preferLighterStreams ?? this.preferLighterStreams,
+        videoFit: videoFit ?? this.videoFit,
         showHeroSpotlight: showHeroSpotlight ?? this.showHeroSpotlight,
         posterScale: posterScale ?? this.posterScale,
         homeSections: homeSections ?? this.homeSections,
@@ -691,6 +700,7 @@ class AppSettings {
         'language': language,
         'audioLanguage': audioLanguage,
         'preferLighterStreams': preferLighterStreams,
+        'videoFit': videoFit,
         'showHeroSpotlight': showHeroSpotlight,
         'posterScale': posterScale,
         'homeSections': homeSections.map((s) => s.toJson()).toList(),
@@ -726,6 +736,7 @@ class AppSettings {
       language: const ['system', 'en', 'es'].contains(json['language']?.toString()) ? json['language'].toString() : 'system',
       audioLanguage: kAudioLanguageIds.contains(json['audioLanguage']?.toString()) ? json['audioLanguage'].toString() : 'any',
       preferLighterStreams: json['preferLighterStreams'] != false,
+      videoFit: normalizeVideoFit(json['videoFit']?.toString()),
       showHeroSpotlight: json['showHeroSpotlight'] != false,
       posterScale: scale < 0.7 ? 0.7 : (scale > 1.4 ? 1.4 : scale),
       homeSections: sections,

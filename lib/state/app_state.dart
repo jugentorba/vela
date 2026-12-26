@@ -15,6 +15,7 @@ import '../core/xmltv.dart';
 import '../core/xtream_client.dart';
 import '../core/stream_ranker.dart';
 import '../core/subtitle_style.dart';
+import '../core/video_fit.dart';
 import '../core/sync_client.dart';
 import '../core/sync_crypto.dart';
 import '../core/sync_merge.dart';
@@ -70,6 +71,21 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   LocalAccount? account;
   bool get signedIn => account != null;
+
+  /// Device-local guest session: no account, no cloud sync, data stays on
+  /// this device. Only offered while there is no local account on the device.
+  bool guest = false;
+
+  /// True when the app can be used right now: signed in, or in guest mode.
+  bool get hasSession => signedIn || guest;
+
+  /// Hint set when leaving guest mode so the auth screen opens on Sign in
+  /// (or Create account); consumed by the auth screen.
+  bool authPreferSignIn = false;
+
+  /// While true, [notifyListeners] is deferred (used for new-device sign-in so
+  /// the gate switches only once the account and its restored data are ready).
+  bool _batchNotify = false;
 
   /// Viewer profiles. The default profile keeps the legacy storage keys.
   List<Profile> profiles = [];
@@ -136,7 +152,9 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> init() async {
     account = _accounts.signedInAccount;
-    if (account != null) {
+    // A persisted guest session only counts while no local account exists.
+    guest = account == null && !_accounts.hasAccount && _storage.guestSession;
+    if (account != null || guest) {
       _readLocalUserData();
     } else {
       // Signed out: keep the last picked UI language on the sign-in screen.
@@ -144,12 +162,12 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     }
     ready = true;
     notifyListeners();
-    if (account != null) {
+    if (account != null || guest) {
       unawaited(refreshSources());
       unawaited(refreshPlaylists());
       unawaited(refreshXtream());
       unawaited(refreshBiometricAvailability());
-      _maybeAutoSync();
+      if (account != null) _maybeAutoSync();
     }
     _startSyncRuntimeIfNeeded();
   }
@@ -208,7 +226,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     _xtreamChannels.clear();
     xtreamErrors.clear();
     xtreamLoading = false;
-    syncConfig = _storage.loadSyncConfig();
+    syncConfig = account != null ? _storage.loadSyncConfig() : null;
     syncBusy = false;
     syncError = null;
     syncMessage = null;
@@ -267,6 +285,9 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   }) async {
     final created = await _accounts.createAccount(email: email, name: name, password: password);
     account = created;
+    guest = false;
+    authPreferSignIn = false;
+    await _storage.setGuestSession(false);
     _readLocalUserData();
     notifyListeners();
     unawaited(refreshSources());
@@ -275,21 +296,165 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     _maybeAutoSync();
   }
 
+  /// Signs in on this device.
+  ///
+  /// * With a local account on the device: verifies the stored account as
+  ///   before (device-local credentials).
+  /// * On a brand-new device (no local account yet): verifies the email +
+  ///   password against the encrypted cloud backup (built-in server), creates
+  ///   the local account and restores the backup — so the same Vela account
+  ///   can be opened on another phone/tablet and its sources, library,
+  ///   progress and settings come back.
   Future<void> signIn({required String email, required String password}) async {
+    if (!_accounts.hasAccount) {
+      await _signInWithCloud(email: email, password: password);
+      return;
+    }
     final signed = await _accounts.signIn(email: email, password: password);
     account = signed;
+    guest = false;
+    authPreferSignIn = false;
+    await _storage.setGuestSession(false);
     _readLocalUserData();
     notifyListeners();
     unawaited(refreshSources());
     unawaited(refreshPlaylists());
     unawaited(refreshXtream());
     _maybeAutoSync();
+  }
+
+  /// Error messages for new-device cloud sign-in (also mapped in
+  /// `localizedAuthError` for Spanish).
+  static const String authErrNoCloudBackup =
+      'No cloud backup was found for this email yet. Turn on sync on your other device (Settings → Sync), then try again.';
+  static const String authErrSyncUnreachable =
+      'Could not reach the sync server. Check your connection and try again.';
+  static const String authErrCloudDamaged = 'Cloud data is damaged or not in a Vela sync format.';
+
+  /// New-device sign-in: proves the credentials against the encrypted cloud
+  /// copy (the auth token is derived from email + password, so the server's
+  /// 200/401 answer tells us whether this email has a backup and whether the
+  /// password is right — without revealing either to the server), then creates
+  /// the device-local account and restores the backup. Nothing local is
+  /// created unless verification succeeds.
+  Future<void> _signInWithCloud({required String email, required String password}) async {
+    final normalized = email.trim().toLowerCase();
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(normalized)) {
+      throw const AuthException('Enter a valid email address.');
+    }
+    if (password.length < 8) {
+      throw const AuthException('Email or password is incorrect.');
+    }
+    final server = kDefaultSyncServerUrl;
+    final v2 = await deriveSyncKeys(email: normalized, passphrase: password);
+    SyncKeys active = v2;
+    SyncRemoteState? remote;
+    try {
+      remote = await _syncHttpClient.pull(serverUrl: server, accountId: v2.accountId, authToken: v2.authToken);
+    } on SyncException catch (e) {
+      if (e.statusCode != 401) {
+        throw const AuthException(authErrSyncUnreachable);
+      }
+      // The account id exists but rejects the v2 auth token: the password is
+      // wrong, or the cloud copy predates M27 (legacy 60k KDF). Try legacy.
+      final legacy = await deriveLegacySyncKeys(email: normalized, passphrase: password);
+      try {
+        remote = await _syncHttpClient.pull(serverUrl: server, accountId: v2.accountId, authToken: legacy.authToken);
+        active = legacy;
+      } on SyncException catch (le) {
+        if (le.statusCode == 401) throw const AuthException('Email or password is incorrect.');
+        throw const AuthException(authErrSyncUnreachable);
+      }
+    }
+    if (remote == null) throw const AuthException(authErrNoCloudBackup);
+    // Make sure the backup really decrypts with the accepted key before a
+    // local account is created (wrong key / damaged blob stops here).
+    try {
+      final plain = await SyncPayloadCodec.decrypt(remote.blob, active.keyBytes);
+      if (jsonDecode(plain) is! Map) throw const FormatException('bad payload');
+    } on SyncCryptoException {
+      throw const AuthException('Email or password is incorrect.');
+    } on FormatException {
+      throw const AuthException(authErrCloudDamaged);
+    }
+
+    // Verified. Create the device-local account with these credentials and
+    // restore the backup before the gate switches screens.
+    _batchNotify = true;
+    LocalAccount? created;
+    try {
+      created = await _accounts.createAccount(email: normalized, name: '', password: password);
+      account = created;
+      guest = false;
+      authPreferSignIn = false;
+      await _storage.setGuestSession(false);
+      _readLocalUserData();
+      try {
+        await enableSync(passphrase: password);
+      } on SyncException catch (e) {
+        // Credentials are verified; a transient failure here is retried by the
+        // auth screen's autoEnableSync / the sync runtime.
+        syncError ??= e.message;
+      }
+    } on AuthException {
+      rethrow;
+    } catch (_) {
+      if (created != null && account?.email == created.email) {
+        await _accounts.deleteAccount();
+        account = null;
+        _clearInMemoryUserData();
+      }
+      throw const AuthException(authErrSyncUnreachable);
+    } finally {
+      _batchNotify = false;
+      notifyListeners();
+    }
+    if (account != null) {
+      unawaited(refreshSources());
+      unawaited(refreshPlaylists());
+      unawaited(refreshXtream());
+      unawaited(refreshBiometricAvailability());
+    }
+  }
+
+  /// Starts a device-local guest session: no account, no cloud sync, data
+  /// stays on this device. Only allowed while no local account exists on the
+  /// device (so guest mode can never bypass a signed-out account's password
+  /// or a profile PIN).
+  Future<void> continueAsGuest() async {
+    if (!signedIn && _accounts.hasAccount) {
+      throw const AuthException('An account already exists on this device. Sign in or delete it first.');
+    }
+    guest = true;
+    authPreferSignIn = false;
+    await _storage.setGuestSession(true);
+    _readLocalUserData();
+    syncConfig = null;
+    notifyListeners();
+    unawaited(refreshSources());
+    unawaited(refreshPlaylists());
+    unawaited(refreshXtream());
+    unawaited(refreshBiometricAvailability());
+  }
+
+  /// Leaves guest mode (guest data stays on this device) and shows the auth
+  /// screen. [preferSignIn] opens it on the Sign in tab instead of Sign up.
+  Future<void> exitGuest({bool preferSignIn = false}) async {
+    if (!guest) return;
+    guest = false;
+    authPreferSignIn = preferSignIn;
+    await _storage.setGuestSession(false);
+    _clearInMemoryUserData();
+    notifyListeners();
   }
 
   /// Device-local account recovery: resets the password when [email] matches
   /// the account on this device, then signs in with the new password.
   Future<void> resetPasswordWithEmail({required String email, required String newPassword}) async {
     account = await _accounts.resetPasswordWithEmail(email: email, newPassword: newPassword);
+    guest = false;
+    authPreferSignIn = false;
+    await _storage.setGuestSession(false);
     _readLocalUserData();
     notifyListeners();
     unawaited(refreshSources());
@@ -299,6 +464,15 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> signOut() async {
+    if (guest) {
+      // Ending a guest session keeps the device-local data so "Continue as
+      // guest" can pick it up again.
+      guest = false;
+      await _storage.setGuestSession(false);
+      _clearInMemoryUserData();
+      notifyListeners();
+      return;
+    }
     await _accounts.signOut();
     account = null;
     _clearInMemoryUserData();
@@ -330,6 +504,9 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     await _accounts.deleteAccount();
     await _storage.clearUserData();
     account = null;
+    guest = false;
+    authPreferSignIn = false;
+    await _storage.setGuestSession(false);
     await _storage.setSyncOptOut(false);
     _clearInMemoryUserData();
     notifyListeners();
@@ -1494,7 +1671,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (!signedIn) return;
+    if (!hasSession) return;
     // Leaving the app re-locks the active profile when it has a PIN (unless
     // disabled in Settings). The lock gate then asks for the PIN again.
     if ((state == AppLifecycleState.paused || state == AppLifecycleState.hidden) &&
@@ -1516,7 +1693,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   /// was disposed in tests; never notify a disposed ChangeNotifier.
   @override
   void notifyListeners() {
-    if (_disposed) return;
+    if (_disposed || _batchNotify) return;
     super.notifyListeners();
   }
 
@@ -2488,6 +2665,17 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   /// Whether auto-pick tries the lightest source first.
   Future<void> setPreferLighterStreams(bool value) async {
     settings = settings.copyWith(preferLighterStreams: value);
+    await _storage.saveSettings(settings, profileId: activeProfileId);
+    notifyListeners();
+    _markSyncDirty();
+  }
+
+  /// How the player sizes the video picture (see [kVideoFitIds]). Persisted per
+  /// profile and synced; invalid values fall back to 'fit'.
+  Future<void> setVideoFit(String id) async {
+    final valid = normalizeVideoFit(id);
+    if (settings.videoFit == valid) return;
+    settings = settings.copyWith(videoFit: valid);
     await _storage.saveSettings(settings, profileId: activeProfileId);
     notifyListeners();
     _markSyncDirty();

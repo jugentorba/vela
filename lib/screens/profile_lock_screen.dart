@@ -240,23 +240,27 @@ class _ProfileLockScreenState extends State<ProfileLockScreen> {
                     ),
                   ],
                   if (widget.profile.id == Profile.defaultId) ...[
-                    const SizedBox(height: 4),
-                    TextButton(
-                      key: const Key('lock-forgot-pin'),
-                      onPressed: _checking ? null : _openRecovery,
-                      child: Text(
-                        l.lockForgotPasswordPin,
-                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: VelaColors.accentText),
+                    // Recovery proves ownership with the Vela account stored on
+                    // this device; guest sessions have no account.
+                    if (appState.signedIn) ...[
+                      const SizedBox(height: 4),
+                      TextButton(
+                        key: const Key('lock-forgot-pin'),
+                        onPressed: _checking ? null : _openRecovery,
+                        child: Text(
+                          l.lockForgotPasswordPin,
+                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: VelaColors.accentText),
+                        ),
                       ),
-                    ),
-                    TextButton(
-                      key: const Key('lock-recover-email'),
-                      onPressed: _checking ? null : _openEmailRecovery,
-                      child: Text(
-                        l.lockForgotBoth,
-                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: VelaColors.accentText),
+                      TextButton(
+                        key: const Key('lock-recover-email'),
+                        onPressed: _checking ? null : _openEmailRecovery,
+                        child: Text(
+                          l.lockForgotBoth,
+                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: VelaColors.accentText),
+                        ),
                       ),
-                    ),
+                    ],
                   ] else ...[
                     const SizedBox(height: 4),
                     TextButton(

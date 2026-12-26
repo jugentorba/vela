@@ -54,6 +54,41 @@ Future<void> _pumpUntil(
 /// portrait is re-asserted after `main()` so a simulator/emulator left in
 /// landscape (for example by a previous flow's player) never leaks into the
 /// next flow. The player itself still rotates to landscape while open.
+/// Waits until [finder] is on screen and hit-testable (sheet/page animations
+/// finished), then taps it. A tap issued the instant a sheet starts sliding in
+/// lands outside the screen on a busy emulator/simulator.
+Future<void> _tapWhenReady(WidgetTester tester, Finder finder, {Duration timeout = const Duration(seconds: 10)}) async {
+  final end = DateTime.now().add(timeout);
+  while (DateTime.now().isBefore(end)) {
+    await tester.pump(const Duration(milliseconds: 120));
+    final hit = finder.hitTestable();
+    if (hit.evaluate().isNotEmpty) {
+      await tester.tap(hit.first);
+      await tester.pump();
+      return;
+    }
+  }
+  throw TestFailure('Timed out waiting for a tappable $finder');
+}
+
+/// Waits until the detail page's Play button is visible and actually tappable,
+/// then taps it. The page's zoom transition wraps the incoming route in an
+/// IgnorePointer, so tapping the instant the text appears can miss on a busy
+/// emulator/simulator.
+Future<void> _tapPlay(WidgetTester tester, {Duration timeout = const Duration(seconds: 10)}) async {
+  final end = DateTime.now().add(timeout);
+  while (DateTime.now().isBefore(end)) {
+    await tester.pump(const Duration(milliseconds: 120));
+    final play = find.text('Play').hitTestable();
+    if (play.evaluate().isNotEmpty) {
+      await tester.tap(play.first);
+      await tester.pump();
+      return;
+    }
+  }
+  throw TestFailure('Timed out waiting for a tappable Play button');
+}
+
 Future<void> _launchApp(WidgetTester tester) async {
   await app.main();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
@@ -109,8 +144,7 @@ void main() {
 
     // 5. Open movie detail and press Play (auto-pick on by default).
     await tester.tap(find.text('More info'));
-    await _pumpUntil(tester, find.text('Play'));
-    await tester.tap(find.text('Play'));
+    await _tapPlay(tester);
 
     // 6. Player obtains a source and initializes a video.
     await _pumpUntil(tester, find.byType(VideoPlayer), timeout: const Duration(seconds: 30));
@@ -317,7 +351,7 @@ void main() {
     await _pumpUntil(tester, find.text('Ocean'), timeout: const Duration(seconds: 10));
     expect(find.text('Ember'), findsOneWidget);
     expect(find.text('Emerald'), findsOneWidget);
-    await tester.tap(find.text('Ocean'));
+    await _tapWhenReady(tester, find.text('Ocean'));
     await tester.pump(const Duration(milliseconds: 700));
 
     // Theme, in-memory state and persisted SharedPreferences all switched.
@@ -622,6 +656,138 @@ void main() {
     expect(signed.email, 'forgot-tester@example.com');
   });
 
+  testWidgets('guest mode: continue as guest, local Settings entries, resume and create account', (tester) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    await const FlutterSecureStorage().deleteAll();
+
+    await _launchApp(tester);
+    await _pumpUntil(tester, find.byKey(const Key('auth-submit')), timeout: const Duration(seconds: 15));
+
+    // First open: Sign in / Sign up switcher and Continue as guest are visible.
+    expect(find.byKey(const Key('auth-tab-signin')), findsOneWidget);
+    expect(find.byKey(const Key('auth-tab-signup')), findsOneWidget);
+    expect(find.byKey(const Key('auth-guest')), findsOneWidget);
+    expect(find.text('Continue as guest'), findsOneWidget);
+
+    // Sign in is available on a new device before any account exists here.
+    await _tapWhenReady(tester, find.byKey(const Key('auth-tab-signin')));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.textContaining('Welcome'), findsOneWidget);
+    expect(find.byKey(const Key('auth-new-device-hint')), findsOneWidget);
+    expect(find.byKey(const Key('auth-name')), findsNothing);
+    expect(find.byKey(const Key('forgot-password-button')), findsNothing);
+    await _tapWhenReady(tester, find.byKey(const Key('auth-tab-signup')));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.textContaining('Create your'), findsOneWidget);
+    expect(find.byKey(const Key('auth-name')), findsOneWidget);
+
+    // Continue as guest → onboarding, then Home without any account.
+    await tester.ensureVisible(find.byKey(const Key('auth-guest')));
+    await tester.pump(const Duration(milliseconds: 200));
+    await _tapWhenReady(tester, find.byKey(const Key('auth-guest')));
+    await _pumpUntil(tester, find.text('Add your first source'), timeout: const Duration(seconds: 25));
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.ensureVisible(find.text('Skip for now'));
+    await tester.pump(const Duration(milliseconds: 200));
+    await _tapWhenReady(tester, find.text('Skip for now'));
+    await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 20));
+    await tester.pump(const Duration(milliseconds: 600));
+
+    var state = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
+    expect(state.guest, isTrue);
+    expect(state.signedIn, isFalse);
+    expect(state.hasSession, isTrue);
+    expect(state.account, isNull);
+    expect(prefs.getBool('vela.guest.v1'), isTrue);
+    expect(state.onboarded, isTrue);
+
+    // Guest data stays local and needs no sync backend.
+    await state.setAccent('ocean');
+    await tester.pump(const Duration(milliseconds: 400));
+
+    // Reopening the app keeps the guest session (no auth screen).
+    await _launchApp(tester);
+    await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 25));
+    expect(find.byKey(const Key('auth-submit')), findsNothing);
+    state = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
+    expect(state.guest, isTrue);
+    expect(state.settings.accent, 'ocean');
+
+    // Settings → Account shows Guest + Sign in/Create account, no sign out/delete.
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await _pumpUntil(tester, find.text('Guest'), timeout: const Duration(seconds: 15));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Guest'), findsOneWidget);
+    expect(find.text('Local to this device · not synced'), findsOneWidget);
+    expect(find.byKey(const Key('settings-guest-sign-in')), findsOneWidget);
+    expect(find.byKey(const Key('settings-guest-create')), findsOneWidget);
+    expect(find.text('Sign out'), findsNothing);
+    expect(find.text('Delete account & local data'), findsNothing);
+
+    // The Sync card explains how to enable sync for guests (no broken button).
+    await tester.scrollUntilVisible(
+      find.textContaining('Sign in or create an account to turn on end-to-end encrypted sync.'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Turn on encrypted sync'), findsNothing);
+
+    // Back to the top: Sign in entry opens the auth screen on the Sign in tab.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 1400));
+    await tester.pump(const Duration(milliseconds: 500));
+    await _tapWhenReady(tester, find.byKey(const Key('settings-guest-sign-in')));
+    await _pumpUntil(tester, find.byKey(const Key('auth-submit')), timeout: const Duration(seconds: 15));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.textContaining('Welcome'), findsOneWidget);
+    expect(find.byKey(const Key('auth-new-device-hint')), findsOneWidget);
+
+    // Returning to guest keeps the local data (ocean accent).
+    await tester.ensureVisible(find.byKey(const Key('auth-guest')));
+    await tester.pump(const Duration(milliseconds: 200));
+    await _tapWhenReady(tester, find.byKey(const Key('auth-guest')));
+    await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 20));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(VelaColors.activeAccent.id, 'ocean');
+    state = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
+    expect(state.guest, isTrue);
+
+    // From Settings, Create account opens the Create tab; signing up adopts the guest data.
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await _pumpUntil(tester, find.byKey(const Key('settings-guest-create')), timeout: const Duration(seconds: 15));
+    await tester.pump(const Duration(milliseconds: 400));
+    await _tapWhenReady(tester, find.byKey(const Key('settings-guest-create')));
+    await _pumpUntil(tester, find.byKey(const Key('auth-submit')), timeout: const Duration(seconds: 15));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.textContaining('Create your'), findsOneWidget);
+    expect(find.byKey(const Key('auth-guest')), findsOneWidget); // still no local account
+
+    await tester.enterText(find.byKey(const Key('auth-name')), 'Avery');
+    await tester.enterText(find.byKey(const Key('auth-email')), 'guest-flow@example.com');
+    await tester.enterText(find.byKey(const Key('auth-password')), 'password123');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.ensureVisible(find.byKey(const Key('auth-submit')));
+    await tester.pump(const Duration(milliseconds: 150));
+    await _tapWhenReady(tester, find.byKey(const Key('auth-submit')));
+    // Auto-sync targets the dead test loopback (VELA_SYNC_SERVER) and stays
+    // silent, so the account is created locally and keeps the guest data.
+    await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 40));
+    await tester.pump(const Duration(milliseconds: 800));
+    state = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
+    expect(state.signedIn, isTrue);
+    expect(state.guest, isFalse);
+    expect(state.hasSession, isTrue);
+    expect(state.account!.email, 'guest-flow@example.com');
+    expect(state.onboarded, isTrue);
+    expect(state.settings.accent, 'ocean');
+    expect(prefs.getBool('vela.guest.v1'), isNot(true));
+    expect(prefs.getString('vela.account.v1') ?? '', contains('guest-flow@example.com'));
+    // Let the background auto-sync attempt (dead loopback) settle.
+    await tester.pump(const Duration(milliseconds: 3000));
+  });
+
   testWidgets('forgot PIN & password: Main recovered with account email on lock gate', (tester) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
@@ -779,8 +945,7 @@ void main() {
     await _launchApp(tester);
     await _pumpUntil(tester, find.text('Vela Test Films'), timeout: const Duration(seconds: 25));
     await tester.tap(find.text('More info'));
-    await _pumpUntil(tester, find.text('Play'));
-    await tester.tap(find.text('Play'));
+    await _tapPlay(tester);
     await _pumpUntil(tester, find.byType(VideoPlayer), timeout: const Duration(seconds: 30));
     await tester.pump(const Duration(milliseconds: 600));
 
@@ -1678,8 +1843,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     await _pumpUntil(tester, find.text('More info'), timeout: const Duration(seconds: 10));
     await tester.tap(find.text('More info'));
-    await _pumpUntil(tester, find.text('Play'), timeout: const Duration(seconds: 10));
-    await tester.tap(find.text('Play'));
+    await _tapPlay(tester);
     await _pumpUntil(tester, find.byType(VideoPlayer), timeout: const Duration(seconds: 30));
     await tester.pump(const Duration(milliseconds: 700));
     await tester.tap(find.byTooltip('Subtitles'));
@@ -1805,8 +1969,7 @@ void main() {
     await _launchApp(tester);
     await _pumpUntil(tester, find.text('Vela Test Films'), timeout: const Duration(seconds: 25));
     await tester.tap(find.text('More info'));
-    await _pumpUntil(tester, find.text('Play'), timeout: const Duration(seconds: 10));
-    await tester.tap(find.text('Play'));
+    await _tapPlay(tester);
     await _pumpUntil(tester, find.byType(VideoPlayer), timeout: const Duration(seconds: 30));
     await tester.pump(const Duration(milliseconds: 900));
     final controller = tester.widget<VideoPlayer>(find.byType(VideoPlayer)).controller;
@@ -2153,13 +2316,35 @@ void main() {
       throw TestFailure('Orientation did not become $expected');
     }
 
+    // Opens the More sheet even when the controls have auto-hidden.
+    Future<void> openMoreSheet() async {
+      for (var attempt = 0; attempt < 12; attempt++) {
+        if (find.byKey(const Key('more-playback-sheet')).evaluate().isNotEmpty) return;
+        final btn = find.byKey(const Key('player-more-button'));
+        if (btn.hitTestable().evaluate().isNotEmpty) {
+          await tester.tap(btn);
+          final end = DateTime.now().add(const Duration(milliseconds: 1200));
+          while (DateTime.now().isBefore(end)) {
+            await tester.pump(const Duration(milliseconds: 150));
+            if (find.byKey(const Key('more-playback-sheet')).evaluate().isNotEmpty) return;
+          }
+        } else {
+          final s = MediaQuery.sizeOf(tester.element(find.byType(PlayerScreen)));
+          await tester.tapAt(Offset(s.width / 2, s.height * 0.45));
+          final wakeEnd = DateTime.now().add(const Duration(milliseconds: 1000));
+          while (DateTime.now().isBefore(wakeEnd) && btn.hitTestable().evaluate().isEmpty) {
+            await tester.pump(const Duration(milliseconds: 100));
+          }
+        }
+      }
+      throw TestFailure('Could not open the More playback sheet');
+    }
 
     await _launchApp(tester);
     await _pumpUntil(tester, find.text('Vela Test Films'), timeout: const Duration(seconds: 25));
     await _pumpUntil(tester, find.text('More info'), timeout: const Duration(seconds: 10));
     await tester.tap(find.text('More info'));
-    await _pumpUntil(tester, find.text('Play'), timeout: const Duration(seconds: 10));
-    await tester.tap(find.text('Play'));
+    await _tapPlay(tester);
     await _pumpUntil(tester, find.byType(VideoPlayer), timeout: const Duration(seconds: 30));
     await tester.pump(const Duration(milliseconds: 700));
 
@@ -2284,6 +2469,90 @@ void main() {
     expect(find.byKey(const Key('player-brightness-overlay')), findsNothing);
     await tester.pump(const Duration(milliseconds: 1000));
 
+    // Video size: default Fit keeps the 16:9 picture inside the portrait
+    // player; the other modes resize it. The top-bar button opens the sheet.
+    final state = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
+    expect(state.settings.videoFit, 'fit');
+    final fitSize = tester.getSize(find.byKey(const Key('player-video-picture')));
+    expect(fitSize.width / fitSize.height, closeTo(16 / 9, 0.03));
+    expect(fitSize.height, lessThan(size.height * 0.6));
+
+    await wakeControls();
+    await tester.tap(find.byKey(const Key('player-size-button')));
+    await _pumpUntil(tester, find.byKey(const ValueKey('video-fit-fill')), timeout: const Duration(seconds: 10));
+    expect(find.text('Video size'), findsWidgets);
+    expect(find.text('Fit screen'), findsOneWidget);
+    expect(find.text('Fill screen'), findsOneWidget);
+    expect(find.text('Stretch'), findsOneWidget);
+    expect(find.text('4:3'), findsOneWidget);
+    expect(find.text('100%'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('video-fit-fill')));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(state.settings.videoFit, 'fill');
+    // Fill covers the whole portrait player area and crops the sides.
+    final fillSize = tester.getSize(find.byKey(const Key('player-video-picture')));
+    expect(fillSize.width, closeTo(size.width, 1.5));
+    expect(fillSize.height, greaterThan(fitSize.height + 80));
+    expect(fillSize.width / fillSize.height, lessThan(16 / 9));
+    expect(find.text('Video size: Fill screen'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 2400));
+
+    // 4:3 forces a classic TV shape (taller than the 16:9 fit).
+    await wakeControls();
+    await tester.tap(find.byKey(const Key('player-size-button')));
+    await _pumpUntil(tester, find.byKey(const ValueKey('video-fit-ratio4x3')), timeout: const Duration(seconds: 10));
+    await tester.tap(find.byKey(const ValueKey('video-fit-ratio4x3')));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(state.settings.videoFit, 'ratio4x3');
+    final r43 = tester.getSize(find.byKey(const Key('player-video-picture')));
+    expect(r43.width / r43.height, closeTo(4 / 3, 0.03));
+    expect(r43.height, greaterThan(fitSize.height + 30));
+    await tester.pump(const Duration(milliseconds: 2400));
+
+    // Stretch fills the same area as Fill (ignoring the stream's shape).
+    await wakeControls();
+    await tester.tap(find.byKey(const Key('player-size-button')));
+    await _pumpUntil(tester, find.byKey(const ValueKey('video-fit-stretch')), timeout: const Duration(seconds: 10));
+    await tester.tap(find.byKey(const ValueKey('video-fit-stretch')));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(state.settings.videoFit, 'stretch');
+    final stretchSize = tester.getSize(find.byKey(const Key('player-video-picture')));
+    expect(stretchSize.width, closeTo(fillSize.width, 1.5));
+    expect(stretchSize.height, closeTo(fillSize.height, 1.5));
+    await tester.pump(const Duration(milliseconds: 2400));
+
+    // 100%: one video pixel per physical screen pixel.
+    await wakeControls();
+    await tester.tap(find.byKey(const Key('player-size-button')));
+    await _pumpUntil(tester, find.byKey(const ValueKey('video-fit-original')), timeout: const Duration(seconds: 10));
+    await tester.ensureVisible(find.byKey(const ValueKey('video-fit-original')));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.byKey(const ValueKey('video-fit-original')));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(state.settings.videoFit, 'original');
+    final dpr = MediaQuery.devicePixelRatioOf(tester.element(find.byType(PlayerScreen)));
+    final nativeSize = tester.getSize(find.byKey(const Key('player-video-picture')));
+    expect(nativeSize.width, closeTo(switched.value.size.width / dpr, 1.5));
+    expect(nativeSize.height, closeTo(switched.value.size.height / dpr, 1.5));
+    await tester.pump(const Duration(milliseconds: 2400));
+
+    // The More sheet exposes the same picker (row shows the current mode) and
+    // switching back to Fit restores the letterboxed picture.
+    await openMoreSheet();
+    await _pumpUntil(tester, find.byKey(const Key('more-size-row')), timeout: const Duration(seconds: 10));
+    await tester.ensureVisible(find.byKey(const Key('more-size-row')));
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(find.descendant(of: find.byKey(const Key('more-size-row')), matching: find.text('100%')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('more-size-row')));
+    await _pumpUntil(tester, find.byKey(const ValueKey('video-fit-fit')), timeout: const Duration(seconds: 10));
+    await tester.tap(find.byKey(const ValueKey('video-fit-fit')));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(state.settings.videoFit, 'fit');
+    final backToFit = tester.getSize(find.byKey(const Key('player-video-picture')));
+    expect(backToFit.width / backToFit.height, closeTo(16 / 9, 0.03));
+    expect(backToFit.height, closeTo(fitSize.height, 1.5));
+    await tester.pump(const Duration(milliseconds: 2400));
+
     // Rotate back to landscape, then back to portrait before leaving so the
     // next flows start from a portrait device.
     await wakeControls();
@@ -2319,8 +2588,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     await tester.tap(find.text('Twin Voices').first);
-    await _pumpUntil(tester, find.text('Play'), timeout: const Duration(seconds: 10));
-    await tester.tap(find.text('Play'));
+    await _tapPlay(tester);
     await _pumpUntil(tester, find.byType(VideoPlayer), timeout: const Duration(seconds: 30));
     // Wait for the player to settle in landscape.
     final orientDeadline = DateTime.now().add(const Duration(seconds: 8));
@@ -2425,8 +2693,7 @@ void main() {
 
     // The multi-audio test film plays from the addon catalog.
     await tester.tap(find.text('Twin Voices').first);
-    await _pumpUntil(tester, find.text('Play'), timeout: const Duration(seconds: 10));
-    await tester.tap(find.text('Play'));
+    await _tapPlay(tester);
     await _pumpUntil(tester, find.byType(VideoPlayer), timeout: const Duration(seconds: 30));
     await tester.pump(const Duration(milliseconds: 700));
     final player = tester.widget<VideoPlayer>(find.byType(VideoPlayer));
@@ -2567,8 +2834,9 @@ void main() {
         if (nativeInPip) break;
       }
       expect(nativeInPip, isTrue, reason: 'MainActivity should be in Picture-in-Picture mode');
-      // The native -> Dart pipChanged callback hides the Flutter controls (may take a few frames).
-      final hideDeadline = DateTime.now().add(const Duration(seconds: 6));
+      // The native -> Dart pipChanged callback hides the Flutter controls (may
+      // take a while on a busy emulator while Android animates the PiP window).
+      final hideDeadline = DateTime.now().add(const Duration(seconds: 25));
       while (DateTime.now().isBefore(hideDeadline) && find.byKey(const Key('player-back')).evaluate().isNotEmpty) {
         await tester.pump(const Duration(milliseconds: 200));
       }

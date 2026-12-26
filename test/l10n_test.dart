@@ -325,9 +325,15 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
 
     expect(find.text('Bienvenido\nde nuevo.'), findsOneWidget);
-    expect(find.text('Iniciar sesión'), findsOneWidget);
+    // Mode switcher (Iniciar sesión / Registrarse) + the primary button.
+    expect(find.text('Iniciar sesión'), findsNWidgets(2));
+    expect(find.text('Registrarse'), findsOneWidget);
+    expect(find.byKey(const Key('auth-tab-signin')), findsOneWidget);
+    expect(find.byKey(const Key('auth-tab-signup')), findsOneWidget);
     expect(find.text('¿Olvidaste tu contraseña?'), findsOneWidget);
     expect(find.text('Crear cuenta'), findsNothing);
+    // Guest mode is not offered while a local account exists on the device.
+    expect(find.byKey(const Key('auth-guest')), findsNothing);
 
     // Wrong password -> localized error from AccountStore.
     await tester.enterText(find.byKey(const Key('auth-email')), 'lang@example.com');
@@ -616,6 +622,15 @@ void main() {
     expect(es.playerAudioTrackPicked('Español'), 'Pista de audio: Español');
     expect(es.playerSleepChip('4:30'), 'Apagado 4:30');
     expect(es.playerChannelGuide, 'Guía de canales');
+    expect(es.playerVideoSize, 'Tamaño del vídeo');
+    expect(es.playerSizeFill, 'Rellenar pantalla');
+    expect(es.playerSizeOriginal, '100%');
+    expect(es.playerVideoSizePicked('Rellenar pantalla'), 'Tamaño del vídeo: Rellenar pantalla');
+    expect(es.authTabSignIn, 'Iniciar sesión');
+    expect(es.authTabSignUp, 'Registrarse');
+    expect(es.authGuest, 'Continuar como invitado');
+    expect(es.settingsGuestTitle, 'Invitado');
+    expect(es.authErrNoCloudBackup, contains('copia cifrada en la nube'));
     expect(es.commonOff, 'Desactivado');
     // English stays identical.
     expect(en.liveWatchChannel, 'Watch channel');
@@ -624,6 +639,18 @@ void main() {
     expect(en.liveNow('News'), 'Now · News');
     expect(en.playerMuted, 'Muted');
     expect(en.playerPlaybackSpeed, 'Playback speed');
+    expect(en.playerVideoSize, 'Video size');
+    expect(en.playerSizeFit, 'Fit screen');
+    expect(en.playerSizeFill, 'Fill screen');
+    expect(en.playerSizeStretch, 'Stretch');
+    expect(en.playerSize4x3, '4:3');
+    expect(en.playerSizeOriginal, '100%');
+    expect(en.playerVideoSizePicked('Fill screen'), 'Video size: Fill screen');
+    expect(en.authTabSignIn, 'Sign in');
+    expect(en.authTabSignUp, 'Sign up');
+    expect(en.authGuest, 'Continue as guest');
+    expect(en.settingsGuestTitle, 'Guest');
+    expect(en.authSignInNewDeviceHint, contains('New device?'));
     expect(en.playerAutoPlayingIn(8), 'Playing automatically in 8s');
     expect(en.playerMinutes(30), '30 minutes');
     expect(en.playerNowNextBoth('A', 'B'), 'Now · A   Next · B');

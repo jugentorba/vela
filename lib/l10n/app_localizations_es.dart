@@ -212,7 +212,7 @@ class AppL10nEs extends AppL10n {
 
   @override
   String get authLocalFirst =>
-      'Local primero: esta cuenta se guarda solo en este dispositivo. La sincronización cifrada en la nube llegará en una próxima actualización.';
+      'Local primero: tu cuenta se guarda solo en este dispositivo. La sincronización cifrada en la nube se activa automáticamente al iniciar sesión, usando tu contraseña de cuenta como clave.';
 
   @override
   String get authAgreePrefix => 'Al continuar, aceptas nuestros';
@@ -1522,4 +1522,94 @@ class AppL10nEs extends AppL10n {
 
   @override
   String get playerOtherSourcesTitle => 'Otras fuentes';
+
+  @override
+  String get playerVideoSize => 'Tamaño del vídeo';
+
+  @override
+  String get playerVideoSizeSubtitle =>
+      'Cómo se ajusta el vídeo a la pantalla.';
+
+  @override
+  String get playerSizeFit => 'Ajustar a la pantalla';
+
+  @override
+  String get playerSizeFitDesc =>
+      'Muestra todo el vídeo con su forma original.';
+
+  @override
+  String get playerSizeFill => 'Rellenar pantalla';
+
+  @override
+  String get playerSizeFillDesc => 'Rellena la pantalla y recorta los bordes.';
+
+  @override
+  String get playerSizeStretch => 'Estirar';
+
+  @override
+  String get playerSizeStretchDesc =>
+      'Rellena la pantalla estirando la imagen.';
+
+  @override
+  String get playerSize16x9 => '16:9';
+
+  @override
+  String get playerSize16x9Desc => 'Fuerza la forma panorámica.';
+
+  @override
+  String get playerSize4x3 => '4:3';
+
+  @override
+  String get playerSize4x3Desc => 'Fuerza la forma de TV clásica.';
+
+  @override
+  String get playerSizeOriginal => '100%';
+
+  @override
+  String get playerSizeOriginalDesc => 'Tamaño original en píxeles (1:1).';
+
+  @override
+  String playerVideoSizePicked(String label) {
+    return 'Tamaño del vídeo: $label';
+  }
+
+  @override
+  String get authTabSignIn => 'Iniciar sesión';
+
+  @override
+  String get authTabSignUp => 'Registrarse';
+
+  @override
+  String get authGuest => 'Continuar como invitado';
+
+  @override
+  String get authGuestHint =>
+      'No necesitas cuenta. Tus fuentes y tu progreso se quedan en este dispositivo hasta que crees una cuenta o inicies sesión.';
+
+  @override
+  String get authSignInNewDeviceHint =>
+      '¿Dispositivo nuevo? Inicia sesión con el mismo correo y contraseña que en tu otro dispositivo. La sincronización cifrada debe estar activada allí (Ajustes → Sincronización) para restaurar tu copia.';
+
+  @override
+  String get authErrNoCloudBackup =>
+      'Todavía no hay ninguna copia cifrada en la nube para este correo. Activa la sincronización en tu otro dispositivo (Ajustes → Sincronización) e inténtalo de nuevo.';
+
+  @override
+  String get authErrSyncUnreachable =>
+      'No se pudo conectar con el servidor de sincronización. Comprueba tu conexión e inténtalo de nuevo.';
+
+  @override
+  String get authErrCloudDamaged =>
+      'Los datos en la nube están dañados o no tienen el formato de sincronización de Vela.';
+
+  @override
+  String get settingsGuestTitle => 'Invitado';
+
+  @override
+  String get settingsGuestSubtitle =>
+      'Solo en este dispositivo · sin sincronizar';
+
+  @override
+  String get settingsGuestSyncBody =>
+      'Inicia sesión o crea una cuenta para activar la sincronización cifrada de extremo a extremo. Tus fuentes, biblioteca, progreso y ajustes se quedan en este dispositivo y se convierten en tu primera copia cifrada al crear una cuenta.';
 }

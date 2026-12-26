@@ -14,6 +14,7 @@ import '../core/pip.dart';
 import '../core/sleep_timer.dart';
 import '../core/stream_ranker.dart';
 import '../core/subtitle_style.dart';
+import '../core/video_fit.dart';
 import '../core/xmltv.dart';
 import '../core/subtitles.dart';
 import '../models/models.dart';
@@ -84,6 +85,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
   double _volume = 1.0;
   double _volumeBeforeMute = 1.0;
   double _brightness = 1.0;
+  // How the video picture is sized: fit (default), fill/crop, stretch, forced
+  // 16:9 / 4:3, or 100%. Persisted per profile in AppSettings.videoFit.
+  late String _videoFit;
   StreamCandidate? _winner;
 
   // Source switching & preferred audio language
@@ -159,6 +163,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   void initState() {
     super.initState();
     _state = context.read<AppState>();
+    _videoFit = normalizeVideoFit(_state.settings.videoFit);
     _item = widget.item;
     _type = widget.type;
     _streamId = widget.streamId;
@@ -1138,6 +1143,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   Future<void> _openMoreSheet() async {
     _wakeControls();
+    final l = AppL10n.of(context);
     final sourceSummary = _winner == null
         ? null
         : [
@@ -1152,6 +1158,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       builder: (_) => _MorePlaybackSheet(
         sourceSummary: sourceSummary,
         audioSummary: _audioTrackSummary,
+        sizeSummary: videoFitLabel(l, _videoFit),
         showPip: _pipSupported,
         externalEnabled: _externalStreamUrl != null,
       ),
@@ -1162,6 +1169,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
         await _openSourcesSheet();
       case 'audio':
         await _openAudioTracksSheet();
+      case 'size':
+        await _openVideoSizeSheet();
       case 'pip':
         await _enterPip();
       case 'external':
@@ -1339,6 +1348,48 @@ class _PlayerScreenState extends State<PlayerScreen> {
     return '$m:${s.toString().padLeft(2, '0')}';
   }
 
+  /// Video size / aspect sheet: fit, fill (crop), stretch, forced 16:9 or 4:3,
+  /// and 100% (one video pixel per physical screen pixel).
+  Future<void> _openVideoSizeSheet() async {
+    _wakeControls();
+    final l = AppL10n.of(context);
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _PlayerOptionsSheet<String>(
+        title: l.playerVideoSize,
+        subtitle: l.playerVideoSizeSubtitle,
+        options: [
+          for (final id in kVideoFitIds)
+            _PlayerSheetOption(
+              value: id,
+              label: videoFitLabel(l, id),
+              subtitle: videoFitDescription(l, id),
+              icon: _videoFitIcon(id),
+              selected: _videoFit == id,
+              key: ValueKey('video-fit-$id'),
+            ),
+        ],
+      ),
+    );
+    if (picked == null || !mounted) return;
+    _setVideoFit(picked);
+  }
+
+  void _setVideoFit(String id) {
+    final next = normalizeVideoFit(id);
+    if (next == _videoFit) return;
+    setState(() => _videoFit = next);
+    // Persist per profile (and sync it) so the choice carries over to the
+    // next video and other devices.
+    unawaited(_state.setVideoFit(next));
+    final l = AppL10n.of(context);
+    showVelaSnack(context, l.playerVideoSizePicked(videoFitLabel(l, next)));
+    _wakeControls();
+  }
+
   Future<void> _openSpeedSheet() async {
     _wakeControls();
     final l = AppL10n.of(context);
@@ -1453,20 +1504,72 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   Widget _buildVideo() {
     final controller = _controller!;
-    final ratio = controller.value.aspectRatio > 0 ? controller.value.aspectRatio : 16 / 9;
+    final value = controller.value;
+    final ratio = value.aspectRatio > 0 ? value.aspectRatio : 16 / 9;
+    final player = VideoPlayer(controller);
+    final pictureKey = const Key('player-video-picture');
+    final Widget picture;
+    switch (_videoFit) {
+      case kVideoFitFill:
+        // Cover the player area, cropping whatever does not fit (center crop).
+        picture = ClipRect(
+          key: pictureKey,
+          child: SizedBox.expand(
+            child: FittedBox(
+              fit: BoxFit.cover,
+              clipBehavior: Clip.hardEdge,
+              child: SizedBox(width: ratio, height: 1, child: player),
+            ),
+          ),
+        );
+      case kVideoFitStretch:
+        // Fill the player area and distort the picture to its shape.
+        picture = SizedBox.expand(key: pictureKey, child: player);
+      case kVideoFit16x9:
+      case kVideoFit4x3:
+        picture = Center(
+          child: AspectRatio(
+            key: pictureKey,
+            aspectRatio: videoFitForcedRatio(_videoFit) ?? ratio,
+            child: player,
+          ),
+        );
+      case kVideoFitOriginal:
+        // 100%: one video pixel per physical screen pixel; clip when bigger
+        // than the player area, centered when smaller.
+        final dpr = MediaQuery.devicePixelRatioOf(context);
+        final rotated = value.rotationCorrection % 180 == 90;
+        final videoW = rotated ? value.size.height : value.size.width;
+        final videoH = rotated ? value.size.width : value.size.height;
+        final fallback = MediaQuery.sizeOf(context);
+        final native = videoW > 0 && videoH > 0
+            ? videoFitOriginalLogicalSize(videoW.round(), videoH.round(), dpr)
+            : fallback;
+        picture = ClipRect(
+          child: OverflowBox(
+            minWidth: 0,
+            minHeight: 0,
+            maxWidth: double.infinity,
+            maxHeight: double.infinity,
+            alignment: Alignment.center,
+            child: SizedBox(key: pictureKey, width: native.width, height: native.height, child: player),
+          ),
+        );
+      default: // kVideoFitFit
+        picture = Center(
+          child: AspectRatio(
+            key: pictureKey,
+            aspectRatio: ratio,
+            child: player,
+          ),
+        );
+    }
     return Stack(
       fit: StackFit.expand,
       children: [
         // SafeArea keeps the video inside the notch / Dynamic Island / cutout
-        // and away from the home indicator on any screen shape.
-        SafeArea(
-          child: Center(
-            child: AspectRatio(
-              aspectRatio: ratio,
-              child: VideoPlayer(controller),
-            ),
-          ),
-        ),
+        // and away from the home indicator on any screen shape, in every mode.
+        SafeArea(key: const Key('player-video-area'), child: picture),
         // In-player brightness: a dim layer between the video and the
         // subtitles/controls so those stay readable.
         if (_brightness < 0.999)
@@ -2001,6 +2104,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
                               ),
                               const SizedBox(width: 6),
                               GlassIconButton(
+                                key: const Key('player-size-button'),
+                                icon: _videoFitIcon(_videoFit),
+                                tooltip: '${l.playerVideoSize}: ${videoFitLabel(l, _videoFit)}',
+                                onTap: _openVideoSizeSheet,
+                              ),
+                              const SizedBox(width: 6),
+                              GlassIconButton(
                                 icon: Icons.speed_rounded,
                                 tooltip: l.playerPlaybackSpeed,
                                 onTap: _openSpeedSheet,
@@ -2419,17 +2529,25 @@ class _PlayerSheetOption<T> {
   final T value;
   final String label;
   final String? subtitle;
+  final IconData? icon;
   final bool selected;
   final Key? key;
 
-  const _PlayerSheetOption({required this.value, required this.label, this.subtitle, this.selected = false, this.key});
+  const _PlayerSheetOption({required this.value, required this.label, this.subtitle, this.icon, this.selected = false, this.key});
 }
 
 class _MorePlaybackSheet extends StatelessWidget {
-  const _MorePlaybackSheet({required this.sourceSummary, required this.audioSummary, required this.showPip, required this.externalEnabled});
+  const _MorePlaybackSheet({
+    required this.sourceSummary,
+    required this.audioSummary,
+    required this.sizeSummary,
+    required this.showPip,
+    required this.externalEnabled,
+  });
 
   final String? sourceSummary;
   final String? audioSummary;
+  final String? sizeSummary;
   final bool showPip;
   final bool externalEnabled;
 
@@ -2482,6 +2600,13 @@ class _MorePlaybackSheet extends StatelessWidget {
                         title: l.playerAudioTrack,
                         subtitle: audioSummary ?? l.playerChooseAudioLanguage,
                         onTap: () => Navigator.of(context).pop('audio'),
+                      ),
+                      _MoreRow(
+                        key: const Key('more-size-row'),
+                        icon: _videoFitIcon(kVideoFitDefault),
+                        title: l.playerVideoSize,
+                        subtitle: sizeSummary ?? l.playerVideoSizeSubtitle,
+                        onTap: () => Navigator.of(context).pop('size'),
                       ),
                       if (showPip)
                         _MoreRow(
@@ -2969,6 +3094,10 @@ class _PlayerOptionsSheet<T> extends StatelessWidget {
                                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
                                 child: Row(
                                   children: [
+                                    if (o.icon != null) ...[
+                                      Icon(o.icon, size: 20, color: o.selected ? VelaColors.accent2 : VelaColors.muted),
+                                      const SizedBox(width: 12),
+                                    ],
                                     Expanded(
                                       child: Column(
                                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -3656,3 +3785,32 @@ class _EdgeHud extends StatelessWidget {
     );
   }
 }
+
+/// Human label for a video size mode (see `kVideoFitIds`).
+String videoFitLabel(AppL10n l, String id) => switch (id) {
+      kVideoFitFill => l.playerSizeFill,
+      kVideoFitStretch => l.playerSizeStretch,
+      kVideoFit16x9 => l.playerSize16x9,
+      kVideoFit4x3 => l.playerSize4x3,
+      kVideoFitOriginal => l.playerSizeOriginal,
+      _ => l.playerSizeFit,
+    };
+
+/// One-line explanation shown under a video size option.
+String videoFitDescription(AppL10n l, String id) => switch (id) {
+      kVideoFitFill => l.playerSizeFillDesc,
+      kVideoFitStretch => l.playerSizeStretchDesc,
+      kVideoFit16x9 => l.playerSize16x9Desc,
+      kVideoFit4x3 => l.playerSize4x3Desc,
+      kVideoFitOriginal => l.playerSizeOriginalDesc,
+      _ => l.playerSizeFitDesc,
+    };
+
+IconData _videoFitIcon(String id) => switch (id) {
+      kVideoFitFill => Icons.crop_free_rounded,
+      kVideoFitStretch => Icons.open_in_full_rounded,
+      kVideoFit16x9 => Icons.crop_16_9_rounded,
+      kVideoFit4x3 => Icons.crop_landscape_rounded,
+      kVideoFitOriginal => Icons.photo_size_select_actual_rounded,
+      _ => Icons.fit_screen_rounded,
+    };

@@ -31,7 +31,11 @@ class _AuthScreenState extends State<AuthScreen> {
   void initState() {
     super.initState();
     final state = context.read<AppState>();
-    _isCreate = !state.hasLocalAccount;
+    // Default: Sign in when this device already has an account (or when the
+    // user asked for Sign in from guest mode); otherwise create one. Both
+    // modes are always one tap apart in the switcher.
+    _isCreate = !(state.hasLocalAccount || state.authPreferSignIn);
+    state.authPreferSignIn = false;
     if (!_isCreate) {
       _email.text = state.knownAccountEmail ?? '';
     }
@@ -50,6 +54,11 @@ class _AuthScreenState extends State<AuthScreen> {
     if (_busy) return;
     final l = AppL10n.of(context);
     FocusScope.of(context).unfocus();
+    // Capture the fields now: on success the gate swaps this screen out and
+    // disposes the controllers before the awaits below resume.
+    final email = _email.text;
+    final password = _password.text;
+    final name = _name.text;
     setState(() {
       _busy = true;
       _error = null;
@@ -57,18 +66,14 @@ class _AuthScreenState extends State<AuthScreen> {
     final state = context.read<AppState>();
     try {
       if (_isCreate) {
-        await state.createAccount(
-          email: _email.text,
-          name: _name.text,
-          password: _password.text,
-        );
+        await state.createAccount(email: email, name: name, password: password);
       } else {
-        await state.signIn(email: _email.text, password: _password.text);
+        await state.signIn(email: email, password: password);
       }
       // On success the root gate swaps this screen out automatically. Turn on
       // encrypted cloud sync automatically in the background (key derived from
       // the credentials just entered; built-in server; no prompts).
-      unawaited(state.autoEnableSync(email: _email.text, password: _password.text));
+      unawaited(state.autoEnableSync(email: email, password: password));
     } on AuthException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -89,6 +94,28 @@ class _AuthScreenState extends State<AuthScreen> {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => LegalScreen(doc: doc)));
   }
 
+  void _setMode(bool create) {
+    if (_busy || _isCreate == create) return;
+    final state = context.read<AppState>();
+    setState(() {
+      _isCreate = create;
+      _error = null;
+      if (!create && _email.text.trim().isEmpty) _email.text = state.knownAccountEmail ?? '';
+    });
+  }
+
+  Future<void> _continueAsGuest() async {
+    if (_busy) return;
+    FocusScope.of(context).unfocus();
+    final state = context.read<AppState>();
+    try {
+      await state.continueAsGuest();
+    } on AuthException catch (e) {
+      if (!mounted) return;
+      setState(() => _error = localizedAuthError(AppL10n.of(context), e.message));
+    }
+  }
+
   Future<void> _openResetPassword() async {
     FocusScope.of(context).unfocus();
     await showDialog<void>(
@@ -100,6 +127,8 @@ class _AuthScreenState extends State<AuthScreen> {
   @override
   Widget build(BuildContext context) {
     final l = AppL10n.of(context);
+    final appState = context.watch<AppState>();
+    final hasLocalAccount = appState.hasLocalAccount;
     final headline = _isCreate ? l.authHeadlineCreate : l.authHeadlineSignIn;
     final lead = _isCreate ? l.authLeadCreate : l.authLeadSignIn;
     return Scaffold(
@@ -139,6 +168,11 @@ class _AuthScreenState extends State<AuthScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
+                                _AuthModeSwitch(
+                                  isCreate: _isCreate,
+                                  onChanged: _busy ? null : _setMode,
+                                ),
+                                const SizedBox(height: 16),
                                 if (_isCreate) ...[
                                   TextField(
                                     key: const Key('auth-name'),
@@ -219,7 +253,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                   onTap: _busy ? null : _submit,
                                   height: 54,
                                 ),
-                                if (!_isCreate) ...[
+                                if (!_isCreate && hasLocalAccount) ...[
                                   const SizedBox(height: 4),
                                   Align(
                                     alignment: Alignment.centerRight,
@@ -233,9 +267,33 @@ class _AuthScreenState extends State<AuthScreen> {
                                     ),
                                   ),
                                 ],
+                                if (!_isCreate && !hasLocalAccount) ...[
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    l.authSignInNewDeviceHint,
+                                    key: const Key('auth-new-device-hint'),
+                                    style: TextStyle(fontSize: 11.5, height: 1.45, color: VelaColors.faint),
+                                  ),
+                                ],
                               ],
                             ),
                           ),
+                          if (!hasLocalAccount) ...[
+                            const SizedBox(height: 16),
+                            GhostButton(
+                              key: const Key('auth-guest'),
+                              label: l.authGuest,
+                              icon: Icons.person_outline_rounded,
+                              onTap: _busy ? null : _continueAsGuest,
+                              height: 50,
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              l.authGuestHint,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(fontSize: 11.5, height: 1.4, color: VelaColors.faint),
+                            ),
+                          ],
                           const SizedBox(height: 14),
                           Row(
                             children: [
@@ -296,6 +354,91 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 }
 
+
+/// Sign in / Sign up switcher shown at the top of the auth form, so a user on
+/// a new device can always choose to sign in to an existing account instead of
+/// being forced to create one (and vice versa).
+class _AuthModeSwitch extends StatelessWidget {
+  const _AuthModeSwitch({required this.isCreate, required this.onChanged});
+
+  final bool isCreate;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppL10n.of(context);
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: VelaColors.tint(0.05),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: VelaColors.tint(0.06)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _AuthModeTab(
+              key: const Key('auth-tab-signin'),
+              label: l.authTabSignIn,
+              selected: !isCreate,
+              onTap: onChanged == null ? null : () => onChanged!(false),
+            ),
+          ),
+          const SizedBox(width: 4),
+          Expanded(
+            child: _AuthModeTab(
+              key: const Key('auth-tab-signup'),
+              label: l.authTabSignUp,
+              selected: isCreate,
+              onTap: onChanged == null ? null : () => onChanged!(true),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AuthModeTab extends StatelessWidget {
+  const _AuthModeTab({super.key, required this.label, required this.selected, this.onTap});
+
+  final String label;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: selected ? VelaColors.accent.withValues(alpha: 0.18) : Colors.transparent,
+        borderRadius: BorderRadius.circular(10),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Container(
+            height: 40,
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                  color: selected ? VelaColors.accentText : VelaColors.muted,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 /// Forgot-password dialog: resets the local account password when the email
 /// matches the account stored on this device, then signs in with the new one.

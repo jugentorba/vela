@@ -212,7 +212,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get authLocalFirst =>
-      'Local-first: this account is stored on this device only. Encrypted cloud sync is coming in a later update.';
+      'Local-first: your account is stored on this device only. Encrypted cloud sync turns on automatically after you sign in, using your account password as the key.';
 
   @override
   String get authAgreePrefix => 'By continuing you agree to our';
@@ -1505,4 +1505,92 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get playerOtherSourcesTitle => 'Other sources';
+
+  @override
+  String get playerVideoSize => 'Video size';
+
+  @override
+  String get playerVideoSizeSubtitle => 'How the video fits the screen.';
+
+  @override
+  String get playerSizeFit => 'Fit screen';
+
+  @override
+  String get playerSizeFitDesc =>
+      'Show the whole video with its original shape.';
+
+  @override
+  String get playerSizeFill => 'Fill screen';
+
+  @override
+  String get playerSizeFillDesc => 'Fill the screen and crop the edges.';
+
+  @override
+  String get playerSizeStretch => 'Stretch';
+
+  @override
+  String get playerSizeStretchDesc =>
+      'Fill the screen and stretch the picture.';
+
+  @override
+  String get playerSize16x9 => '16:9';
+
+  @override
+  String get playerSize16x9Desc => 'Force widescreen shape.';
+
+  @override
+  String get playerSize4x3 => '4:3';
+
+  @override
+  String get playerSize4x3Desc => 'Force classic TV shape.';
+
+  @override
+  String get playerSizeOriginal => '100%';
+
+  @override
+  String get playerSizeOriginalDesc => 'Original pixel size (1:1).';
+
+  @override
+  String playerVideoSizePicked(String label) {
+    return 'Video size: $label';
+  }
+
+  @override
+  String get authTabSignIn => 'Sign in';
+
+  @override
+  String get authTabSignUp => 'Sign up';
+
+  @override
+  String get authGuest => 'Continue as guest';
+
+  @override
+  String get authGuestHint =>
+      'No account needed. Your sources and progress stay on this device until you create an account or sign in.';
+
+  @override
+  String get authSignInNewDeviceHint =>
+      'New device? Sign in with the same email and password as your other device. Encrypted sync must be on there (Settings → Sync) so your backup can be restored.';
+
+  @override
+  String get authErrNoCloudBackup =>
+      'No cloud backup was found for this email yet. Turn on sync on your other device (Settings → Sync), then try again.';
+
+  @override
+  String get authErrSyncUnreachable =>
+      'Could not reach the sync server. Check your connection and try again.';
+
+  @override
+  String get authErrCloudDamaged =>
+      'Cloud data is damaged or not in a Vela sync format.';
+
+  @override
+  String get settingsGuestTitle => 'Guest';
+
+  @override
+  String get settingsGuestSubtitle => 'Local to this device · not synced';
+
+  @override
+  String get settingsGuestSyncBody =>
+      'Sign in or create an account to turn on end-to-end encrypted sync. Your sources, library, progress and settings stay on this device and become your first encrypted backup when you create an account.';
 }

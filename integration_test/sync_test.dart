@@ -168,6 +168,7 @@ Map<String, dynamic> _migrationCloudPayload() => {
               'language': 'system',
               'audioLanguage': 'any',
               'preferLighterStreams': true,
+              'videoFit': 'fit',
               'showHeroSpotlight': true,
               'posterScale': 1.0,
               'homeSections': <dynamic>[],
@@ -529,5 +530,84 @@ void main() {
 
     await state.disableSync();
     await tester.pump(const Duration(milliseconds: 300));
+  });
+
+  testWidgets('new device: sign in with email + account password restores the cloud backup', (tester) async {
+    // A brand-new phone: nothing local at all (no account, no sources, no
+    // library). The auth screen defaults to Create here; the user switches to
+    // Sign in and enters the same email + password used on the other phone.
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    await const FlutterSecureStorage().deleteAll();
+
+    await _launchApp(tester);
+    await _pumpUntil(tester, find.byKey(const Key('auth-submit')), timeout: const Duration(seconds: 15));
+    expect(find.textContaining('Create your'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('auth-tab-signin')));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.textContaining('Welcome'), findsOneWidget);
+    expect(find.byKey(const Key('auth-new-device-hint')), findsOneWidget);
+    expect(find.byKey(const Key('forgot-password-button')), findsNothing);
+
+    Future<void> submit(String email, String password) async {
+      await tester.tap(find.byKey(const Key('auth-email')));
+      await tester.pump(const Duration(milliseconds: 150));
+      await tester.enterText(find.byKey(const Key('auth-email')), email);
+      await tester.tap(find.byKey(const Key('auth-password')));
+      await tester.pump(const Duration(milliseconds: 150));
+      await tester.enterText(find.byKey(const Key('auth-password')), password);
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump(const Duration(milliseconds: 250));
+      await tester.ensureVisible(find.byKey(const Key('auth-submit')));
+      await tester.pump(const Duration(milliseconds: 150));
+      await tester.tap(find.byKey(const Key('auth-submit')));
+    }
+
+    // Unknown email: there is no cloud backup to verify against → clear error,
+    // nothing local created.
+    await submit('never-signed-in@example.com', _syncPassphrase);
+    await _pumpUntil(tester, find.textContaining('No cloud backup was found for this email yet.'), timeout: const Duration(seconds: 30));
+    expect(find.byKey(const Key('auth-submit')), findsOneWidget);
+    expect(prefs.getString('vela.account.v1'), isNull);
+
+    // Same email but the wrong password: the cloud copy rejects it → error,
+    // nothing local created, cloud copy untouched.
+    await submit(_syncEmail, 'wrongpass999');
+    await _pumpUntil(tester, find.text('Email or password is incorrect.'), timeout: const Duration(seconds: 30));
+    expect(find.byKey(const Key('auth-submit')), findsOneWidget);
+    expect(prefs.getString('vela.account.v1'), isNull);
+
+    // The right account password verifies against the cloud copy, creates the
+    // device-local account and restores the encrypted data in one step.
+    await submit(_syncEmail, _syncPassphrase);
+    await _pumpUntil(tester, find.text('Vela Test Films'), timeout: const Duration(seconds: 90));
+    await tester.pump(const Duration(milliseconds: 600));
+    final state = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
+    expect(state.signedIn, isTrue);
+    expect(state.guest, isFalse);
+    expect(state.account!.email, _syncEmail);
+    expect(state.syncEnabled, isTrue);
+    expect(state.syncError, isNull);
+    expect(state.syncConfig!.serverUrl, _syncServer);
+    // Restored in signIn(); the auth screen's follow-up autoEnableSync pass
+    // may already have advanced the status line to "Up to date".
+    expect(state.syncMessage, anyOf('Restored your data from the cloud', 'Up to date'));
+    expect(state.onboarded, isTrue);
+    expect(state.settings.accent, 'ocean');
+    expect(state.settings.preferredQuality, '720p');
+    expect(state.addons.map((a) => a.url), contains(_addonBase));
+
+    // Restored snapshot is persisted locally; no guest/account mix-up.
+    await prefs.reload();
+    expect(prefs.getBool('vela.onboarded.v1'), isTrue);
+    expect(prefs.getBool('vela.guest.v1'), isNot(true));
+    expect(prefs.getString('vela.addons.v1') ?? '', contains(_addonBase));
+    expect(prefs.getString('vela.account.v1') ?? '', contains(_syncEmail));
+    final secureSync = await const FlutterSecureStorage().read(key: 'vela.sync.v1');
+    expect(secureSync, isNotNull);
+    expect(secureSync, contains('keyBase64'));
+
+    // Home shows the restored addon catalog.
+    expect(find.text('The Quiet Orbit'), findsWidgets);
   });
 }

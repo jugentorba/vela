@@ -478,7 +478,7 @@ abstract class AppL10n {
   /// No description provided for @authLocalFirst.
   ///
   /// In en, this message translates to:
-  /// **'Local-first: this account is stored on this device only. Encrypted cloud sync is coming in a later update.'**
+  /// **'Local-first: your account is stored on this device only. Encrypted cloud sync turns on automatically after you sign in, using your account password as the key.'**
   String get authLocalFirst;
 
   /// No description provided for @authAgreePrefix.
@@ -2706,6 +2706,162 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Other sources'**
   String get playerOtherSourcesTitle;
+
+  /// No description provided for @playerVideoSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Video size'**
+  String get playerVideoSize;
+
+  /// No description provided for @playerVideoSizeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How the video fits the screen.'**
+  String get playerVideoSizeSubtitle;
+
+  /// No description provided for @playerSizeFit.
+  ///
+  /// In en, this message translates to:
+  /// **'Fit screen'**
+  String get playerSizeFit;
+
+  /// No description provided for @playerSizeFitDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the whole video with its original shape.'**
+  String get playerSizeFitDesc;
+
+  /// No description provided for @playerSizeFill.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill screen'**
+  String get playerSizeFill;
+
+  /// No description provided for @playerSizeFillDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill the screen and crop the edges.'**
+  String get playerSizeFillDesc;
+
+  /// No description provided for @playerSizeStretch.
+  ///
+  /// In en, this message translates to:
+  /// **'Stretch'**
+  String get playerSizeStretch;
+
+  /// No description provided for @playerSizeStretchDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill the screen and stretch the picture.'**
+  String get playerSizeStretchDesc;
+
+  /// No description provided for @playerSize16x9.
+  ///
+  /// In en, this message translates to:
+  /// **'16:9'**
+  String get playerSize16x9;
+
+  /// No description provided for @playerSize16x9Desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Force widescreen shape.'**
+  String get playerSize16x9Desc;
+
+  /// No description provided for @playerSize4x3.
+  ///
+  /// In en, this message translates to:
+  /// **'4:3'**
+  String get playerSize4x3;
+
+  /// No description provided for @playerSize4x3Desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Force classic TV shape.'**
+  String get playerSize4x3Desc;
+
+  /// No description provided for @playerSizeOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'100%'**
+  String get playerSizeOriginal;
+
+  /// No description provided for @playerSizeOriginalDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Original pixel size (1:1).'**
+  String get playerSizeOriginalDesc;
+
+  /// No description provided for @playerVideoSizePicked.
+  ///
+  /// In en, this message translates to:
+  /// **'Video size: {label}'**
+  String playerVideoSizePicked(String label);
+
+  /// No description provided for @authTabSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get authTabSignIn;
+
+  /// No description provided for @authTabSignUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign up'**
+  String get authTabSignUp;
+
+  /// No description provided for @authGuest.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue as guest'**
+  String get authGuest;
+
+  /// No description provided for @authGuestHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No account needed. Your sources and progress stay on this device until you create an account or sign in.'**
+  String get authGuestHint;
+
+  /// No description provided for @authSignInNewDeviceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'New device? Sign in with the same email and password as your other device. Encrypted sync must be on there (Settings → Sync) so your backup can be restored.'**
+  String get authSignInNewDeviceHint;
+
+  /// No description provided for @authErrNoCloudBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'No cloud backup was found for this email yet. Turn on sync on your other device (Settings → Sync), then try again.'**
+  String get authErrNoCloudBackup;
+
+  /// No description provided for @authErrSyncUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach the sync server. Check your connection and try again.'**
+  String get authErrSyncUnreachable;
+
+  /// No description provided for @authErrCloudDamaged.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud data is damaged or not in a Vela sync format.'**
+  String get authErrCloudDamaged;
+
+  /// No description provided for @settingsGuestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Guest'**
+  String get settingsGuestTitle;
+
+  /// No description provided for @settingsGuestSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Local to this device · not synced'**
+  String get settingsGuestSubtitle;
+
+  /// No description provided for @settingsGuestSyncBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in or create an account to turn on end-to-end encrypted sync. Your sources, library, progress and settings stay on this device and become your first encrypted backup when you create an account.'**
+  String get settingsGuestSyncBody;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

@@ -93,7 +93,7 @@ class _Gate extends StatelessWidget {
     }
     final Widget child;
     final String keyName;
-    if (!state.signedIn) {
+    if (!state.hasSession) {
       child = const AuthScreen();
       keyName = 'auth';
     } else if (!state.onboarded) {

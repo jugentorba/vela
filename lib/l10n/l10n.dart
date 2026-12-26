@@ -58,6 +58,12 @@ String localizedAuthError(AppL10n l, String message) {
       return l.authErrAccountNotFound;
     case 'Name cannot be empty.':
       return l.authErrNameEmpty;
+    case 'No cloud backup was found for this email yet. Turn on sync on your other device (Settings → Sync), then try again.':
+      return l.authErrNoCloudBackup;
+    case 'Could not reach the sync server. Check your connection and try again.':
+      return l.authErrSyncUnreachable;
+    case 'Cloud data is damaged or not in a Vela sync format.':
+      return l.authErrCloudDamaged;
     default:
       return message;
   }

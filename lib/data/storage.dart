@@ -18,6 +18,7 @@ class Storage {
   static const _kProgress = 'vela.progress.v1';
   static const _kSettings = 'vela.settings.v1';
   static const _kOnboarded = 'vela.onboarded.v1';
+  static const _kGuest = 'vela.guest.v1';
   static const _kPlaylists = 'vela.playlists.v1';
   static const _kChannelFavorites = 'vela.iptv.favorites.v1';
   static const _kXtreamAccounts = 'vela.xtream.v1';
@@ -133,6 +134,12 @@ class Storage {
   // --- onboarding (account-level) ---
   bool get onboarded => _prefs.getBool(_kOnboarded) ?? false;
   Future<void> setOnboarded(bool value) => _prefs.setBool(_kOnboarded, value);
+
+  /// True while this device is in a device-local guest session (no account,
+  /// no sync). Cleared when an account is created/signed in or the user exits.
+  bool get guestSession => _prefs.getBool(_kGuest) ?? false;
+  Future<void> setGuestSession(bool value) =>
+      value ? _prefs.setBool(_kGuest, true) : _prefs.remove(_kGuest);
 
   // --- profiles ---
   List<Profile> loadProfiles() {
@@ -414,6 +421,7 @@ class Storage {
   Future<void> clearUserData() async {
     await _prefs.remove(_kAddons);
     await _prefs.remove(_kOnboarded);
+    await _prefs.remove(_kGuest);
     await _deleteSecret(_kPlaylists);
     await _deleteSecret(_kXtreamAccounts);
     await _deleteSecret(_kSyncConfig);
