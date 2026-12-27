@@ -898,5 +898,6 @@
   "resetErrCodeExpired": "El código ha caducado. Pide un código nuevo.",
   "resetErrTooMany": "Demasiados códigos incorrectos. Pide un código nuevo.",
   "resetErrSessionExpired": "La sesión de restablecimiento caducó. Pide un código nuevo.",
-  "resetChangeEmail": "Cambiar correo"
+  "resetChangeEmail": "Cambiar correo",
+  "playerDesktopUnsupported": "La reproducción de vídeo aún no está disponible en Windows. Iniciar sesión, sincronizar, las fuentes y la biblioteca siguen funcionando."
 }

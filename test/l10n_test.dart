@@ -634,6 +634,7 @@ void main() {
     expect(es.resetEmailTitle, 'Restablece tu contraseña');
     expect(es.resetSendCode, 'Enviar código');
     expect(es.resetErrWrongCode, contains('El código es incorrecto'));
+    expect(es.playerDesktopUnsupported, contains('aún no está disponible en Windows'));
     expect(es.resetCodeSent('a@b.co'), contains('a@b.co'));
     expect(es.authReplaceTitle, '¿Crear una cuenta nueva en este teléfono?');
     expect(es.authReplaceBody('viejo@example.com'), contains('viejo@example.com'));
@@ -664,6 +665,7 @@ void main() {
     expect(en.resetSendCode, 'Send code');
     expect(en.resetCodeSent('a@b.co'), contains('a@b.co'));
     expect(en.resetDevCodeHint('123456'), contains('123456'));
+    expect(en.playerDesktopUnsupported, contains("isn't available on Windows yet"));
     expect(en.authReplaceTitle, 'Create a new account on this phone?');
     expect(en.authReplaceBody('old@example.com'), contains('old@example.com'));
     expect(en.authSignInNewDeviceHint, contains('first backup'));

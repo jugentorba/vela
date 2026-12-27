@@ -940,5 +940,6 @@
       }
     }
   },
-  "resetChangeEmail": "Change email"
+  "resetChangeEmail": "Change email",
+  "playerDesktopUnsupported": "Video playback isn't available on Windows yet. Sign in, sync, sources and library still work."
 }

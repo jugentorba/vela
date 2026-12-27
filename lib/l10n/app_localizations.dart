@@ -3000,6 +3000,12 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Change email'**
   String get resetChangeEmail;
+
+  /// No description provided for @playerDesktopUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Video playback isn\'t available on Windows yet. Sign in, sync, sources and library still work.'**
+  String get playerDesktopUnsupported;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

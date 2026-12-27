@@ -11,6 +11,7 @@ import '../l10n/app_localizations.dart';
 import '../core/external_player.dart';
 import '../core/language_hints.dart';
 import '../core/pip.dart';
+import '../core/playback_support.dart';
 import '../core/sleep_timer.dart';
 import '../core/stream_ranker.dart';
 import '../core/subtitle_style.dart';
@@ -241,6 +242,18 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 
   Future<void> _start({List<StreamCandidate>? manualCandidates}) async {
+    // Windows / Linux builds have no video_player plugin yet: say so clearly
+    // instead of failing every source silently (account, sync, sources and
+    // library work there as usual).
+    if (!videoPlaybackAvailable()) {
+      if (mounted) {
+        setState(() {
+          _phase = _Phase.error;
+          _error = AppL10n.of(context).playerDesktopUnsupported;
+        });
+      }
+      return;
+    }
     _upNextTimer?.cancel();
     _upNextTimer = null;
     _endHandled = false;

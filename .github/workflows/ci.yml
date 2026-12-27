@@ -86,3 +86,33 @@ jobs:
         run: flutter pub get
       - name: Build unsigned iOS app
         run: flutter build ios --release --no-codesign
+
+  windows:
+    name: Windows x64 release zip
+    needs: analyze-and-test
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+          cache: true
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Build Windows release
+        run: flutter build windows --release
+      - name: Package zip
+        shell: pwsh
+        run: |
+          $m = (Select-String -Path pubspec.yaml -Pattern '^version:\s*([0-9.]+)\+([0-9]+)' | Select-Object -First 1).Matches[0]
+          $name = "Vela-$($m.Groups[1].Value)-build$($m.Groups[2].Value)-windows-x64"
+          Copy-Item -Recurse build\windows\x64\runner\Release $name
+          Compress-Archive -Path "$name\*" -DestinationPath "$name.zip"
+      - name: Upload Windows zip
+        uses: actions/upload-artifact@v5
+        with:
+          name: vela-windows-x64
+          path: Vela-*-windows-x64.zip
+          retention-days: 7

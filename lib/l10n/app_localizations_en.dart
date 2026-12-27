@@ -1674,4 +1674,8 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get resetChangeEmail => 'Change email';
+
+  @override
+  String get playerDesktopUnsupported =>
+      'Video playback isn\'t available on Windows yet. Sign in, sync, sources and library still work.';
 }
