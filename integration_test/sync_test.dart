@@ -608,6 +608,9 @@ void main() {
 
     // Home shows the restored addon catalog.
     expect(find.text('The Quiet Orbit'), findsWidgets);
+    // Stop this flow's periodic sync timers so they cannot write into prefs
+    // after the next flow has cleared them (all flows share one process).
+    state.dispose();
   });
 
   testWidgets('new device without a cloud backup: Sign in still logs in and starts the first backup', (tester) async {
@@ -662,5 +665,6 @@ void main() {
     final check = await _httpJson('GET', '$_syncServer/v1/sync/${keys.accountId}', auth: syncAuthTokenForKey(keys.keyBytes));
     expect(check.status, 200);
     expect(check.json!['revision'], 1);
+    state.dispose();
   });
 }
