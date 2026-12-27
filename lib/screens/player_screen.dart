@@ -329,21 +329,53 @@ class _PlayerScreenState extends State<PlayerScreen> {
     });
   }
 
+  VideoPlayerController _makeController(StreamCandidate c, {bool platformView = false}) {
+    final localPath = c.localPath;
+    final viewType = platformView ? VideoViewType.platformView : VideoViewType.textureView;
+    if (localPath != null && localPath.isNotEmpty) {
+      return VideoPlayerController.file(File(localPath), viewType: viewType);
+    }
+    return VideoPlayerController.networkUrl(
+      Uri.parse(c.url),
+      httpHeaders: c.headers,
+      // HLS URLs always get the explicit hint (some addon / Xtream links have
+      // no .m3u8 path or carry query parameters).
+      formatHint: isHlsUrl(c.url) ? VideoFormat.hls : null,
+      viewType: viewType,
+    );
+  }
+
   Future<_InitResult?> _raceBatch(List<StreamCandidate> batch) async {
     final completer = Completer<_InitResult?>();
     var failed = 0;
     for (final c in batch) {
-      final localPath = c.localPath;
-      final controller = (localPath != null && localPath.isNotEmpty)
-          ? VideoPlayerController.file(File(localPath))
-          : VideoPlayerController.networkUrl(
-              Uri.parse(c.url),
-              httpHeaders: c.headers,
-            );
+      var controller = _makeController(c);
       _controllers.add(controller);
       () async {
         try {
           await controller.initialize().timeout(const Duration(seconds: 15));
+          // iOS/macOS: if AVFoundation reports no video dimensions while the
+          // stream initialized (audio would play, picture black), retry the
+          // same source once with the native platform view (AVPlayerLayer).
+          final v = controller.value;
+          if (needsPlatformViewFallback(videoWidth: v.size.width, videoHeight: v.size.height)) {
+            final fallback = _makeController(c, platformView: true);
+            _controllers.add(fallback);
+            try {
+              await fallback.initialize().timeout(const Duration(seconds: 12));
+              if (fallback.value.size.width > 0 && fallback.value.size.height > 0) {
+                _controllers.remove(controller);
+                _disposeQuietly(controller);
+                controller = fallback;
+              } else {
+                _controllers.remove(fallback);
+                _disposeQuietly(fallback);
+              }
+            } catch (_) {
+              _controllers.remove(fallback);
+              _disposeQuietly(fallback);
+            }
+          }
           if (completer.isCompleted || _disposed || !mounted) {
             _controllers.remove(controller);
             _disposeQuietly(controller);
@@ -358,7 +390,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
           _controllers.remove(controller);
           _disposeQuietly(controller);
           failed++;
-          if (failed == batch.length && !completer.isCompleted) completer.complete(null);
+          if (!completer.isCompleted && failed == batch.length) completer.complete(null);
         }
       }();
     }
