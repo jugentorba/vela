@@ -1138,5 +1138,42 @@
   "syncDetailsProgress": "Watch progress",
   "syncDetailsProfiles": "Profiles",
   "syncDetailsLocalNote": "Local video files stay on this device and are never uploaded.",
-  "syncDetailsEncryption": "Encryption"
+  "syncDetailsEncryption": "Encryption",
+  "downloadTitle": "Download a video",
+  "downloadSubtitle": "Save a direct video file link to this device for offline playback.",
+  "downloadUrlHint": "https://example.com/video.mp4",
+  "downloadNameHint": "File name (optional)",
+  "downloadRights": "I own, or am authorized to download, this file.",
+  "downloadSubmit": "Download",
+  "downloadFooter": "Only direct video files you own or may save. Streams, HLS playlists and addon links can’t be downloaded.",
+  "downloadPrivacy": "Downloads stay on this device only — they are never uploaded or synced.",
+  "downloadErrRights": "Please confirm you are allowed to save this file.",
+  "downloadErrUrl": "Paste a video file link first.",
+  "downloadErrNotVideo": "Use a direct link to a video file (mp4, webm, mov, mkv…). Playlist and stream links can’t be downloaded.",
+  "downloadButton": "Download from link",
+  "downloadSectionTitle": "DOWNLOADS",
+  "downloadStatusSaved": "Saved to this device",
+  "downloadStatusFailed": "Download failed",
+  "downloadStatusCanceled": "Download canceled",
+  "downloadCancel": "Cancel download",
+  "downloadDismiss": "Dismiss",
+  "downloadStarted": "Downloading {name}…",
+  "@downloadStarted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadOfTotal": "{received} of {total}",
+  "@downloadOfTotal": {
+    "placeholders": {
+      "received": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  }
 }

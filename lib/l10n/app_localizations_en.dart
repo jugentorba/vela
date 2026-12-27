@@ -2217,4 +2217,74 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get syncDetailsEncryption => 'Encryption';
+
+  @override
+  String get downloadTitle => 'Download a video';
+
+  @override
+  String get downloadSubtitle =>
+      'Save a direct video file link to this device for offline playback.';
+
+  @override
+  String get downloadUrlHint => 'https://example.com/video.mp4';
+
+  @override
+  String get downloadNameHint => 'File name (optional)';
+
+  @override
+  String get downloadRights =>
+      'I own, or am authorized to download, this file.';
+
+  @override
+  String get downloadSubmit => 'Download';
+
+  @override
+  String get downloadFooter =>
+      'Only direct video files you own or may save. Streams, HLS playlists and addon links can’t be downloaded.';
+
+  @override
+  String get downloadPrivacy =>
+      'Downloads stay on this device only — they are never uploaded or synced.';
+
+  @override
+  String get downloadErrRights =>
+      'Please confirm you are allowed to save this file.';
+
+  @override
+  String get downloadErrUrl => 'Paste a video file link first.';
+
+  @override
+  String get downloadErrNotVideo =>
+      'Use a direct link to a video file (mp4, webm, mov, mkv…). Playlist and stream links can’t be downloaded.';
+
+  @override
+  String get downloadButton => 'Download from link';
+
+  @override
+  String get downloadSectionTitle => 'DOWNLOADS';
+
+  @override
+  String get downloadStatusSaved => 'Saved to this device';
+
+  @override
+  String get downloadStatusFailed => 'Download failed';
+
+  @override
+  String get downloadStatusCanceled => 'Download canceled';
+
+  @override
+  String get downloadCancel => 'Cancel download';
+
+  @override
+  String get downloadDismiss => 'Dismiss';
+
+  @override
+  String downloadStarted(String name) {
+    return 'Downloading $name…';
+  }
+
+  @override
+  String downloadOfTotal(String received, String total) {
+    return '$received of $total';
+  }
 }

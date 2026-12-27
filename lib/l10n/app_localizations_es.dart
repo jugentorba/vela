@@ -2249,4 +2249,74 @@ class AppL10nEs extends AppL10n {
 
   @override
   String get syncDetailsEncryption => 'Cifrado';
+
+  @override
+  String get downloadTitle => 'Descargar un vídeo';
+
+  @override
+  String get downloadSubtitle =>
+      'Guarda en este dispositivo un enlace directo a un archivo de vídeo para verlo sin conexión.';
+
+  @override
+  String get downloadUrlHint => 'https://ejemplo.com/video.mp4';
+
+  @override
+  String get downloadNameHint => 'Nombre del archivo (opcional)';
+
+  @override
+  String get downloadRights =>
+      'Soy dueño de este archivo o tengo autorización para descargarlo.';
+
+  @override
+  String get downloadSubmit => 'Descargar';
+
+  @override
+  String get downloadFooter =>
+      'Solo archivos de vídeo directos que sean tuyos o puedas guardar. Los streams, las listas HLS y los enlaces de addons no se pueden descargar.';
+
+  @override
+  String get downloadPrivacy =>
+      'Las descargas se quedan solo en este dispositivo: nunca se suben ni se sincronizan.';
+
+  @override
+  String get downloadErrRights =>
+      'Confirma que tienes permiso para guardar este archivo.';
+
+  @override
+  String get downloadErrUrl => 'Pega primero el enlace de un archivo de vídeo.';
+
+  @override
+  String get downloadErrNotVideo =>
+      'Usa un enlace directo a un archivo de vídeo (mp4, webm, mov, mkv…). Los enlaces de listas y streams no se pueden descargar.';
+
+  @override
+  String get downloadButton => 'Descargar desde enlace';
+
+  @override
+  String get downloadSectionTitle => 'DESCARGAS';
+
+  @override
+  String get downloadStatusSaved => 'Guardado en este dispositivo';
+
+  @override
+  String get downloadStatusFailed => 'Error de descarga';
+
+  @override
+  String get downloadStatusCanceled => 'Descarga cancelada';
+
+  @override
+  String get downloadCancel => 'Cancelar descarga';
+
+  @override
+  String get downloadDismiss => 'Descartar';
+
+  @override
+  String downloadStarted(String name) {
+    return 'Descargando $name…';
+  }
+
+  @override
+  String downloadOfTotal(String received, String total) {
+    return '$received de $total';
+  }
 }

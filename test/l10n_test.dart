@@ -27,6 +27,7 @@ import 'package:vela/widgets/add_jellyfin_sheet.dart';
 import 'package:vela/widgets/add_source_sheet.dart';
 import 'package:vela/widgets/add_webdav_sheet.dart';
 import 'package:vela/widgets/add_xtream_sheet.dart';
+import 'package:vela/widgets/download_sheet.dart';
 import 'package:vela/widgets/theme_sheet.dart';
 
 Widget _localizedApp(AppState state, Widget home, {Locale locale = const Locale('es')}) {
@@ -666,6 +667,13 @@ void main() {
     expect(es.syncDetailsUpToDate, 'Todo está sincronizado');
     expect(es.syncDetailsEncryptionValue('210,000'), 'AES-256-GCM · PBKDF2 210,000 rondas');
     expect(es.syncDetailsLocalNote, contains('nunca se suben'));
+    expect(es.downloadTitle, 'Descargar un vídeo');
+    expect(es.downloadSubmit, 'Descargar');
+    expect(es.downloadButton, 'Descargar desde enlace');
+    expect(es.downloadErrNotVideo, contains('no se pueden descargar'));
+    expect(es.downloadStarted('Clip.mp4'), 'Descargando Clip.mp4…');
+    expect(es.downloadOfTotal('1.0 MB', '4.0 MB'), '1.0 MB de 4.0 MB');
+    expect(es.downloadStatusSaved, 'Guardado en este dispositivo');
     expect(es.resetCodeSent('a@b.co'), contains('a@b.co'));
     expect(es.authReplaceTitle, '¿Crear una cuenta nueva en este teléfono?');
     expect(es.authReplaceBody('viejo@example.com'), contains('viejo@example.com'));
@@ -721,6 +729,12 @@ void main() {
     expect(en.syncDetailsEncryptionValue('210,000'), 'AES-256-GCM · PBKDF2 210,000 rounds');
     expect(en.syncDetailsWhatSyncs, 'What syncs');
     expect(en.syncDetailsLocalNote, 'Local video files stay on this device and are never uploaded.');
+    expect(en.downloadTitle, 'Download a video');
+    expect(en.downloadFooter, contains('Streams, HLS playlists and addon links'));
+    expect(en.downloadErrRights, 'Please confirm you are allowed to save this file.');
+    expect(en.downloadPrivacy, contains('never uploaded or synced'));
+    expect(en.downloadStarted('Clip.mp4'), 'Downloading Clip.mp4…');
+    expect(en.downloadOfTotal('1.0 MB', '4.0 MB'), '1.0 MB of 4.0 MB');
     expect(en.authReplaceTitle, 'Create a new account on this phone?');
     expect(en.authReplaceBody('old@example.com'), contains('old@example.com'));
     expect(en.authSignInNewDeviceHint, contains('first backup'));
@@ -883,6 +897,72 @@ void main() {
     expect(find.textContaining('Paleta de tinta sobre papel'), findsOneWidget);
     Navigator.of(tester.element(find.text('Tema'))).pop();
     await tester.pump(const Duration(milliseconds: 450));
+    state.dispose();
+  });
+
+  testWidgets('Spanish download sheet validates link + rights and returns the request', (tester) async {
+    _usePhoneSurface(tester);
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final accounts = AccountStore(prefs, iterations: 25);
+    final state = AppState(Storage(prefs), accounts, autoSyncAfterSignIn: false);
+    await state.init();
+    DownloadRequest? result;
+    await tester.pumpWidget(_localizedApp(
+      state,
+      Builder(
+        builder: (ctx) => Scaffold(
+          body: Center(
+            child: TextButton(
+              onPressed: () async {
+                result = await showDownloadSheet(ctx);
+              },
+              child: const Text('open-download'),
+            ),
+          ),
+        ),
+      ),
+    ));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.text('open-download'));
+    await tester.pump(const Duration(milliseconds: 450));
+    Future<void> tapSubmit() async {
+      await tester.ensureVisible(find.byKey(const Key('download-submit')));
+      await tester.pump(const Duration(milliseconds: 150));
+      await tester.tap(find.byKey(const Key('download-submit')));
+      await tester.pump(const Duration(milliseconds: 250));
+    }
+
+    expect(find.text('Descargar un vídeo'), findsOneWidget);
+    expect(find.textContaining('enlace directo a un archivo de vídeo'), findsOneWidget);
+    expect(find.text('Descargar'), findsOneWidget);
+    expect(find.textContaining('Solo archivos de vídeo directos'), findsOneWidget);
+    expect(find.textContaining('nunca se suben ni se sincronizan'), findsOneWidget);
+
+    // Empty link.
+    await tapSubmit();
+    expect(find.text('Pega primero el enlace de un archivo de vídeo.'), findsOneWidget);
+
+    // Playlist / stream links are rejected by the policy.
+    await tester.enterText(find.byKey(const Key('download-url')), 'https://cdn.example.com/live/stream.m3u8');
+    await tapSubmit();
+    expect(find.textContaining('Los enlaces de listas y streams no se pueden descargar.'), findsOneWidget);
+
+    // Direct link without the rights confirmation.
+    await tester.enterText(find.byKey(const Key('download-url')), 'https://files.example.com/My%20Clip.mp4');
+    await tapSubmit();
+    expect(find.text('Confirma que tienes permiso para guardar este archivo.'), findsOneWidget);
+
+    // Confirm rights + custom name → the sheet closes with the request.
+    await tester.ensureVisible(find.byKey(const Key('download-rights')));
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.tap(find.byKey(const Key('download-rights')));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.enterText(find.byKey(const Key('download-name')), 'Vacaciones');
+    await tapSubmit();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(result?.url, 'https://files.example.com/My%20Clip.mp4');
+    expect(result?.name, 'Vacaciones');
     state.dispose();
   });
 }

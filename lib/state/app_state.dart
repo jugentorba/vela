@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show FileSystemException, SocketException;
 
+import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
 import 'package:flutter/foundation.dart';
@@ -8,6 +10,7 @@ import 'package:flutter/widgets.dart';
 
 import '../core/addon_client.dart';
 import '../core/biometric_auth.dart';
+import '../core/download_policy.dart';
 import '../core/jellyfin_client.dart';
 import '../core/m3u.dart';
 import '../core/profile_pin.dart';
@@ -36,6 +39,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     this.webDavClient,
     this.jellyfinClient,
     this.biometricAuthenticator,
+    this.downloadClientFactory,
     this.autoSyncAfterSignIn = true,
     SyncClient? syncClient,
   }) : _syncHttpClient = syncClient ?? SyncClient();
@@ -50,6 +54,9 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   LocalMediaStore? localMediaStore;
   WebDavClient? webDavClient;
   JellyfinClient? jellyfinClient;
+
+  /// HTTP client factory used for offline file downloads (injectable for tests).
+  final http.Client Function()? downloadClientFactory;
 
   /// Optional biometric authenticator override (tests); production uses
   /// [BiometricAuth.instance] (local_auth).
@@ -143,6 +150,10 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   /// User's own video files copied into app storage on this device (never synced).
   List<LocalMediaFile> localMedia = [];
+  List<DownloadTask> _downloads = [];
+  final Map<String, http.Client> _downloadClients = {};
+  final Set<String> _canceledDownloads = {};
+  int _downloadSeq = 0;
 
   /// User-provided media servers (WebDAV; credentials in secure storage + encrypted sync).
   List<MediaServerConfig> mediaServers = [];
@@ -1868,6 +1879,13 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   @override
   void dispose() {
     _disposed = true;
+    for (final id in _downloadClients.keys.toList()) {
+      _canceledDownloads.add(id);
+      try {
+        _downloadClients[id]?.close();
+      } catch (_) {}
+    }
+    _downloadClients.clear();
     _stopSyncRuntime();
     if (_lifecycleObserved) {
       WidgetsBinding.instance.removeObserver(this);
@@ -2732,6 +2750,141 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     return localMediaStore ??= LocalMediaStore(await getApplicationSupportDirectory());
   }
 
+  // ------------------------------------------------------------- downloads
+
+  /// Offline download tasks started in this session (active, done, failed or
+  /// canceled). Completed files live in [localMedia] and are device-only.
+  List<DownloadTask> get downloads => List.unmodifiable(_downloads);
+
+  void _setDownload(String id, DownloadTask Function(DownloadTask) update) {
+    final i = _downloads.indexWhere((t) => t.id == id);
+    if (i < 0) return;
+    _downloads = [..._downloads]..[i] = update(_downloads[i]);
+    if (!_disposed) notifyListeners();
+  }
+
+  /// Starts an offline download of a **direct video file** URL into app-private
+  /// storage (M46). Only direct video file links are accepted
+  /// ([isDownloadableVideoUrl]); HLS/DASH playlists, segmented streams, addon
+  /// stream endpoints and web pages are rejected and return null. Pass
+  /// [headers] for servers that need auth (e.g. WebDAV Basic auth).
+  Future<DownloadTask?> startDownload(String url, {String? name, Map<String, String>? headers}) async {
+    final trimmed = url.trim();
+    if (!isDownloadableVideoUrl(trimmed)) return null;
+    var displayName = (name ?? '').trim();
+    final urlName = downloadFileNameFromUrl(trimmed);
+    if (displayName.isEmpty) {
+      displayName = urlName.isEmpty ? 'video' : urlName;
+    } else if (!displayName.contains('.') && urlName.contains('.')) {
+      displayName = '$displayName.${urlName.split('.').last}';
+    }
+    final id = 'dl-${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}-${++_downloadSeq}';
+    _downloads = [
+      DownloadTask(id: id, url: trimmed, name: displayName, status: DownloadStatus.downloading),
+      ..._downloads,
+    ];
+    if (!_disposed) notifyListeners();
+    unawaited(_runDownload(id, trimmed, displayName, headers ?? const {}));
+    return _downloads.firstWhere((t) => t.id == id);
+  }
+
+  /// Cancels an active download; any partial file is removed.
+  void cancelDownload(String id) {
+    final i = _downloads.indexWhere((t) => t.id == id);
+    if (i < 0 || !_downloads[i].isActive) return;
+    _canceledDownloads.add(id);
+    final client = _downloadClients.remove(id);
+    try {
+      client?.close();
+    } catch (_) {}
+    _setDownload(id, (t) => t.copyWith(status: DownloadStatus.canceled));
+  }
+
+  /// Removes a finished/failed/canceled task from the list (the saved file, if
+  /// any, stays in [localMedia] until the user deletes the local file).
+  void dismissDownload(String id) {
+    final i = _downloads.indexWhere((t) => t.id == id);
+    if (i < 0 || _downloads[i].isActive) return;
+    _downloads = [..._downloads]..removeAt(i);
+    if (!_disposed) notifyListeners();
+  }
+
+  Future<void> _runDownload(String id, String url, String name, Map<String, String> headers) async {
+    final client = (downloadClientFactory ?? http.Client.new)();
+    _downloadClients[id] = client;
+    var received = 0;
+    var lastNotify = 0;
+    try {
+      final request = http.Request('GET', Uri.parse(url));
+      request.headers.addAll(headers);
+      final response = await client.send(request);
+      if (_canceledDownloads.contains(id)) throw const _DownloadCanceledException();
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw _DownloadFailedException('The server returned HTTP ${response.statusCode}.');
+      }
+      final total = response.contentLength ?? 0;
+      if (total > LocalMediaStore.maxFileBytes) {
+        throw const _DownloadFailedException('That file is too large (max 4 GB).');
+      }
+      final type = (response.headers['content-type'] ?? '').toLowerCase();
+      if (type.startsWith('text/') || type.contains('mpegurl') || type.contains('dash+xml') || type.contains('json') || type.contains('xml')) {
+        throw const _DownloadFailedException('That link did not return a video file.');
+      }
+      if (total > 0) _setDownload(id, (t) => t.copyWith(totalBytes: total));
+      final store = await _mediaStore();
+      Stream<List<int>> chunks() async* {
+        await for (final chunk in response.stream) {
+          if (_canceledDownloads.contains(id)) throw const _DownloadCanceledException();
+          received += chunk.length;
+          final nowMs = DateTime.now().millisecondsSinceEpoch;
+          if (nowMs - lastNotify >= 90) {
+            lastNotify = nowMs;
+            _setDownload(id, (t) => t.copyWith(receivedBytes: received));
+          }
+          yield chunk;
+        }
+      }
+
+      final file = await store.importFromStream(chunks(), displayName: name);
+      if (_canceledDownloads.contains(id)) {
+        await store.deleteFile(file);
+        throw const _DownloadCanceledException();
+      }
+      localMedia = [file, ...localMedia];
+      await _storage.saveLocalMedia(localMedia);
+      _setDownload(id, (t) => t.copyWith(status: DownloadStatus.done, receivedBytes: received, totalBytes: received, mediaId: file.id));
+    } on _DownloadCanceledException {
+      _setDownload(id, (t) => t.copyWith(status: DownloadStatus.canceled));
+    } on _DownloadFailedException catch (e) {
+      _setDownload(id, (t) => t.copyWith(status: DownloadStatus.failed, error: e.message));
+    } on FileSystemException catch (e) {
+      final msg = e.message.contains('too large') ? 'That file is too large (max 4 GB).' : 'Could not save the file on this device.';
+      _setDownload(id, (t) => t.copyWith(status: DownloadStatus.failed, error: msg));
+    } on SocketException {
+      _setDownload(id, (t) => t.copyWith(status: DownloadStatus.failed, error: 'Could not reach that link. Check the URL and your connection.'));
+    } on TimeoutException {
+      _setDownload(id, (t) => t.copyWith(status: DownloadStatus.failed, error: 'The download timed out.'));
+    } on http.ClientException {
+      final canceled = _canceledDownloads.contains(id);
+      _setDownload(id, (t) => t.copyWith(
+            status: canceled ? DownloadStatus.canceled : DownloadStatus.failed,
+            error: canceled ? null : 'Could not reach that link. Check the URL and your connection.',
+          ));
+    } catch (_) {
+      final canceled = _canceledDownloads.contains(id);
+      _setDownload(id, (t) => t.copyWith(
+            status: canceled ? DownloadStatus.canceled : DownloadStatus.failed,
+            error: canceled ? null : 'Could not download that file.',
+          ));
+    } finally {
+      _downloadClients.remove(id);
+      _canceledDownloads.remove(id);
+      try {
+        client.close();
+      } catch (_) {}
+    }
+  }
+
   /// Copies a file already on disk into app-private storage and records it.
   Future<LocalMediaFile?> importLocalMediaFile(String sourcePath, {String? name}) async {
     try {
@@ -2951,4 +3104,13 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
     _markSyncDirty();
   }
+}
+
+class _DownloadCanceledException implements Exception {
+  const _DownloadCanceledException();
+}
+
+class _DownloadFailedException implements Exception {
+  final String message;
+  const _DownloadFailedException(this.message);
 }

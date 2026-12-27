@@ -7,7 +7,16 @@ import '../models/models.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/download_sheet.dart';
 import 'player_screen.dart';
+
+
+String _formatSize(int bytes) {
+  if (bytes >= 1024 * 1024 * 1024) return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
+  if (bytes >= 1024 * 1024) return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+  if (bytes >= 1024) return '${(bytes / 1024).toStringAsFixed(0)} KB';
+  return '$bytes B';
+}
 
 /// Stream candidate for a device-local video file (played from its private
 /// copy inside Vela's app storage).
@@ -131,11 +140,14 @@ class _LocalMediaScreenState extends State<LocalMediaScreen> {
     playLocalFile(context, file, queue: context.read<AppState>().localMedia);
   }
 
-  static String _formatSize(int bytes) {
-    if (bytes >= 1024 * 1024 * 1024) return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
-    if (bytes >= 1024 * 1024) return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
-    if (bytes >= 1024) return '${(bytes / 1024).toStringAsFixed(0)} KB';
-    return '$bytes B';
+  Future<void> _downloadFromLink() async {
+    final request = await showDownloadSheet(context);
+    if (request == null || !mounted) return;
+    final state = context.read<AppState>();
+    final task = await state.startDownload(request.url, name: request.name.isEmpty ? null : request.name);
+    if (task != null && mounted) {
+      showVelaSnack(context, AppL10n.of(context).downloadStarted(task.name));
+    }
   }
 
   @override
@@ -182,11 +194,28 @@ class _LocalMediaScreenState extends State<LocalMediaScreen> {
                     onTap: _importing ? null : _pick,
                   ),
                   const SizedBox(height: 8),
+                  GhostButton(
+                    key: const Key('local-download-link'),
+                    label: l.downloadButton,
+                    icon: Icons.download_rounded,
+                    height: 46,
+                    onTap: _importing ? null : _downloadFromLink,
+                  ),
+                  const SizedBox(height: 8),
                   Text(
                     l.localNote,
                     style: TextStyle(fontSize: 11.5, height: 1.45, color: VelaColors.faint),
                   ),
                   const SizedBox(height: 18),
+                  if (state.downloads.isNotEmpty) ...[
+                    Text(
+                      l.downloadSectionTitle,
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: VelaColors.muted, letterSpacing: 0.6),
+                    ),
+                    const SizedBox(height: 8),
+                    for (final task in state.downloads) _DownloadTile(task: task),
+                    const SizedBox(height: 12),
+                  ],
                   if (files.isEmpty)
                     Container(
                       key: const Key('local-empty'),
@@ -276,6 +305,111 @@ class _LocalMediaScreenState extends State<LocalMediaScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+
+/// One row of the Downloads section: live progress with cancel while active,
+/// or a status line with dismiss once done/failed/canceled.
+class _DownloadTile extends StatelessWidget {
+  const _DownloadTile({required this.task});
+
+  final DownloadTask task;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppL10n.of(context);
+    final state = context.read<AppState>();
+    final progress = task.progress;
+    final active = task.isActive;
+    final failed = task.status == DownloadStatus.failed;
+    final done = task.status == DownloadStatus.done;
+    final statusText = active
+        ? (progress != null
+            ? l.downloadOfTotal(_formatSize(task.receivedBytes), _formatSize(task.totalBytes))
+            : _formatSize(task.receivedBytes))
+        : done
+            ? l.downloadStatusSaved
+            : failed
+                ? (task.error ?? l.downloadStatusFailed)
+                : l.downloadStatusCanceled;
+    return Container(
+      key: ValueKey('download-task-${task.id}'),
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.fromLTRB(13, 10, 6, 10),
+      decoration: BoxDecoration(
+        color: VelaColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: failed ? VelaColors.dangerText.withValues(alpha: 0.45) : VelaColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                done ? Icons.download_done_rounded : failed ? Icons.error_outline_rounded : Icons.downloading_rounded,
+                size: 20,
+                color: done ? VelaColors.positive : failed ? VelaColors.dangerText : VelaColors.accent,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      task.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      statusText,
+                      key: ValueKey('download-status-${task.id}'),
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        height: 1.35,
+                        color: failed ? VelaColors.dangerText : done ? VelaColors.positive : VelaColors.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (active)
+                IconButton(
+                  key: ValueKey('download-cancel-${task.id}'),
+                  tooltip: l.downloadCancel,
+                  onPressed: () => state.cancelDownload(task.id),
+                  icon: Icon(Icons.close_rounded, size: 20, color: VelaColors.muted),
+                )
+              else
+                IconButton(
+                  key: ValueKey('download-dismiss-${task.id}'),
+                  tooltip: l.downloadDismiss,
+                  onPressed: () => state.dismissDownload(task.id),
+                  icon: Icon(Icons.close_rounded, size: 20, color: VelaColors.muted),
+                ),
+            ],
+          ),
+          if (active) ...[
+            const SizedBox(height: 8),
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: progress,
+                  minHeight: 4,
+                  backgroundColor: VelaColors.tint(0.08),
+                  color: VelaColors.accent,
+                ),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }

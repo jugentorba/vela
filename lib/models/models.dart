@@ -1094,6 +1094,60 @@ class SyncConfig {
 
 /// One of the user's own video files copied into app-private storage on this
 /// device. Never uploaded or synced (paths are device-local).
+/// State of an offline download started from a direct video file link (M46).
+enum DownloadStatus { downloading, done, failed, canceled }
+
+/// One offline download task. Completed downloads also exist as a
+/// [LocalMediaFile] in the device-local library; tasks are session-only.
+class DownloadTask {
+  final String id;
+  final String url;
+  final String name;
+  final DownloadStatus status;
+  final int receivedBytes;
+
+  /// Content-Length reported by the server, or 0 when unknown.
+  final int totalBytes;
+  final String? error;
+
+  /// [LocalMediaFile.id] once the download finished.
+  final String? mediaId;
+
+  const DownloadTask({
+    required this.id,
+    required this.url,
+    required this.name,
+    required this.status,
+    this.receivedBytes = 0,
+    this.totalBytes = 0,
+    this.error,
+    this.mediaId,
+  });
+
+  bool get isActive => status == DownloadStatus.downloading;
+
+  /// 0..1 when the server reported a size, otherwise null (indeterminate).
+  double? get progress => totalBytes > 0 ? (receivedBytes / totalBytes).clamp(0.0, 1.0).toDouble() : null;
+
+  DownloadTask copyWith({
+    DownloadStatus? status,
+    int? receivedBytes,
+    int? totalBytes,
+    String? error,
+    String? mediaId,
+  }) =>
+      DownloadTask(
+        id: id,
+        url: url,
+        name: name,
+        status: status ?? this.status,
+        receivedBytes: receivedBytes ?? this.receivedBytes,
+        totalBytes: totalBytes ?? this.totalBytes,
+        error: error ?? this.error,
+        mediaId: mediaId ?? this.mediaId,
+      );
+}
+
 class LocalMediaFile {
   final String id;
   final String name;

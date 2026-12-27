@@ -3936,6 +3936,126 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Encryption'**
   String get syncDetailsEncryption;
+
+  /// No description provided for @downloadTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Download a video'**
+  String get downloadTitle;
+
+  /// No description provided for @downloadSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a direct video file link to this device for offline playback.'**
+  String get downloadSubtitle;
+
+  /// No description provided for @downloadUrlHint.
+  ///
+  /// In en, this message translates to:
+  /// **'https://example.com/video.mp4'**
+  String get downloadUrlHint;
+
+  /// No description provided for @downloadNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'File name (optional)'**
+  String get downloadNameHint;
+
+  /// No description provided for @downloadRights.
+  ///
+  /// In en, this message translates to:
+  /// **'I own, or am authorized to download, this file.'**
+  String get downloadRights;
+
+  /// No description provided for @downloadSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get downloadSubmit;
+
+  /// No description provided for @downloadFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Only direct video files you own or may save. Streams, HLS playlists and addon links can’t be downloaded.'**
+  String get downloadFooter;
+
+  /// No description provided for @downloadPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloads stay on this device only — they are never uploaded or synced.'**
+  String get downloadPrivacy;
+
+  /// No description provided for @downloadErrRights.
+  ///
+  /// In en, this message translates to:
+  /// **'Please confirm you are allowed to save this file.'**
+  String get downloadErrRights;
+
+  /// No description provided for @downloadErrUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste a video file link first.'**
+  String get downloadErrUrl;
+
+  /// No description provided for @downloadErrNotVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a direct link to a video file (mp4, webm, mov, mkv…). Playlist and stream links can’t be downloaded.'**
+  String get downloadErrNotVideo;
+
+  /// No description provided for @downloadButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Download from link'**
+  String get downloadButton;
+
+  /// No description provided for @downloadSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'DOWNLOADS'**
+  String get downloadSectionTitle;
+
+  /// No description provided for @downloadStatusSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to this device'**
+  String get downloadStatusSaved;
+
+  /// No description provided for @downloadStatusFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Download failed'**
+  String get downloadStatusFailed;
+
+  /// No description provided for @downloadStatusCanceled.
+  ///
+  /// In en, this message translates to:
+  /// **'Download canceled'**
+  String get downloadStatusCanceled;
+
+  /// No description provided for @downloadCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel download'**
+  String get downloadCancel;
+
+  /// No description provided for @downloadDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get downloadDismiss;
+
+  /// No description provided for @downloadStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading {name}…'**
+  String downloadStarted(String name);
+
+  /// No description provided for @downloadOfTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'{received} of {total}'**
+  String downloadOfTotal(String received, String total);
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {
