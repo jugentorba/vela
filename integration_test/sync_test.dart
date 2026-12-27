@@ -553,7 +553,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.textContaining('Welcome'), findsOneWidget);
     expect(find.byKey(const Key('auth-new-device-hint')), findsOneWidget);
-    expect(find.byKey(const Key('forgot-password-button')), findsNothing);
+    // Forgot password is available on a new phone too (email confirmation code;
+    // the dialog falls back to the device-local reset if email isn't configured).
+    expect(find.byKey(const Key('forgot-password-button')), findsOneWidget);
 
     Future<void> submit(String email, String password) async {
       await tester.tap(find.byKey(const Key('auth-email')));
@@ -665,6 +667,99 @@ void main() {
     final check = await _httpJson('GET', '$_syncServer/v1/sync/${keys.accountId}', auth: syncAuthTokenForKey(keys.keyBytes));
     expect(check.status, 200);
     expect(check.json!['revision'], 1);
+    state.dispose();
+  });
+
+  testWidgets('forgot password: email confirmation code resets the password and replaces the cloud backup', (tester) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    await _secure().deleteAll();
+    const email = _syncEmail;
+    const oldPassword = _syncPassphrase;
+    const newPassword = 'newpass456';
+
+    // The cloud copy from the earlier flows exists for this email.
+    final oldKeys = await deriveSyncKeys(email: email, passphrase: oldPassword);
+    final before = await _httpJson('GET', '$_syncServer/v1/sync/${oldKeys.accountId}', auth: syncAuthTokenForKey(oldKeys.keyBytes));
+    expect(before.status, 200);
+
+    await _launchApp(tester);
+    await _pumpUntil(tester, find.byKey(const Key('auth-submit')), timeout: const Duration(seconds: 15));
+    // Fresh phone: Sign in tab → Forgot password.
+    await tester.tap(find.byKey(const Key('auth-tab-signin')));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byKey(const Key('forgot-password-button')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('forgot-password-button')));
+    // The local dev server runs in dev-email mode → the dialog switches from
+    // the device-local reset to the email-code flow.
+    await _pumpUntil(tester, find.byKey(const Key('reset-email-dialog')), timeout: const Duration(seconds: 25));
+    expect(find.text('Reset your password'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('reset-email')));
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.enterText(find.byKey(const Key('reset-email')), email);
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.ensureVisible(find.byKey(const Key('reset-send-code')));
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.tap(find.byKey(const Key('reset-send-code')));
+
+    // Step 2: the dev server returns the code as `devCode` (dev email mode).
+    await _pumpUntil(tester, find.byKey(const Key('reset-dev-code')), timeout: const Duration(seconds: 30));
+    final devText = tester.widget<Text>(find.byKey(const Key('reset-dev-code'))).data ?? '';
+    final code = RegExp(r'\d{6}').firstMatch(devText)?.group(0);
+    expect(code, isNotNull);
+    expect(find.byKey(const Key('reset-code')), findsOneWidget);
+
+    Future<void> submitReset(String enteredCode) async {
+      // enterText focuses each field itself (tapping lower fields can miss
+      // while the dialog content is scrolled under the keyboard).
+      await tester.enterText(find.byKey(const Key('reset-code')), enteredCode);
+      await tester.pump(const Duration(milliseconds: 120));
+      await tester.enterText(find.byKey(const Key('reset-new-password')), newPassword);
+      await tester.pump(const Duration(milliseconds: 120));
+      await tester.enterText(find.byKey(const Key('reset-confirm-password')), newPassword);
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump(const Duration(milliseconds: 250));
+      await tester.ensureVisible(find.byKey(const Key('reset-password-submit')));
+      await tester.pump(const Duration(milliseconds: 150));
+      await tester.tap(find.byKey(const Key('reset-password-submit')));
+    }
+
+    // Wrong code → clear error, nothing changed.
+    final wrong = ((int.parse(code!) + 1) % 1000000).toString().padLeft(6, '0');
+    await submitReset(wrong);
+    await _pumpUntil(tester, find.text('That code is wrong. Check the email and try again.'), timeout: const Duration(seconds: 25));
+    expect(find.byKey(const Key('reset-password-submit')), findsOneWidget);
+    expect(prefs.getString('vela.account.v1'), isNull);
+
+    // Right code → local password reset, signed in, cloud copy replaced under
+    // the key derived from the new password.
+    await submitReset(code);
+    await _pumpUntil(tester, find.text('Add your first source'), timeout: const Duration(seconds: 90));
+    await tester.pump(const Duration(milliseconds: 700));
+    final state = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
+    expect(state.signedIn, isTrue);
+    expect(state.account!.email, email);
+    expect(state.syncEnabled, isTrue);
+    expect(state.syncError, isNull);
+    expect(state.syncMessage, anyOf(AppState.resetSyncMessage, 'Up to date'));
+    expect(state.syncConfig!.serverUrl, _syncServer);
+    await prefs.reload();
+    expect(prefs.getString('vela.account.v1') ?? '', contains(email));
+    final accounts = AccountStore(prefs, iterations: 25);
+    await expectLater(accounts.signIn(email: email, password: oldPassword), throwsA(isA<AuthException>()));
+    expect((await accounts.signIn(email: email, password: newPassword)).email, email);
+
+    // Cloud copy: the old key is rejected, the new key reads the fresh backup.
+    final newKeys = await deriveSyncKeys(email: email, passphrase: newPassword);
+    expect(newKeys.accountId, oldKeys.accountId);
+    final oldAuth = await _httpJson('GET', '$_syncServer/v1/sync/${newKeys.accountId}', auth: syncAuthTokenForKey(oldKeys.keyBytes));
+    expect(oldAuth.status, 401);
+    final newAuth = await _httpJson('GET', '$_syncServer/v1/sync/${newKeys.accountId}', auth: syncAuthTokenForKey(newKeys.keyBytes));
+    expect(newAuth.status, 200);
+    final plain = await SyncPayloadCodec.decrypt(newAuth.json!['blob'] as String, newKeys.keyBytes);
+    expect(plain, contains('"version":2'));
     state.dispose();
   });
 }

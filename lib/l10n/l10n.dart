@@ -62,6 +62,20 @@ String localizedAuthError(AppL10n l, String message) {
       return l.authErrSyncUnreachable;
     case 'Cloud data is damaged or not in a Vela sync format.':
       return l.authErrCloudDamaged;
+    case 'Too many reset emails requested. Wait a few minutes and try again.':
+      return l.resetErrRateLimited;
+    case 'Email reset is not available right now.':
+      return l.resetErrNotAvailable;
+    case 'Could not send the email. Try again later.':
+      return l.resetErrEmailFailed;
+    case 'That code is wrong. Check the email and try again.':
+      return l.resetErrWrongCode;
+    case 'That code has expired. Request a new code.':
+      return l.resetErrCodeExpired;
+    case 'Too many wrong codes. Request a new code.':
+      return l.resetErrTooMany;
+    case 'The reset session expired. Request a new code.':
+      return l.resetErrSessionExpired;
     default:
       return message;
   }

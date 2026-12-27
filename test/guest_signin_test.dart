@@ -517,7 +517,7 @@ void main() {
       return state;
     }
 
-    testWidgets('fresh device: Sign in / Sign up switcher always visible, guest offered, no forgot link on Sign in', (tester) async {
+    testWidgets('fresh device: Sign in / Sign up switcher always visible, guest offered, forgot link on Sign in', (tester) async {
       final state = await pumpAuth(tester);
       // Default on a fresh device is Create, with both tabs and guest visible.
       expect(find.textContaining('Create your'), findsOneWidget);
@@ -534,7 +534,9 @@ void main() {
       expect(find.textContaining('Welcome'), findsOneWidget);
       expect(find.byKey(const Key('auth-name')), findsNothing);
       expect(find.byKey(const Key('auth-new-device-hint')), findsOneWidget);
-      expect(find.byKey(const Key('forgot-password-button')), findsNothing);
+      // Forgot password is also on the Sign in tab for new devices now
+      // (email reset code; falls back to the device-local reset if not configured).
+      expect(find.byKey(const Key('forgot-password-button')), findsOneWidget);
       expect(find.descendant(of: find.byKey(const Key('auth-submit')), matching: find.text('Sign in')), findsOneWidget);
 
       // And back to Sign up.

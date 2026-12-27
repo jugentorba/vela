@@ -1570,7 +1570,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get authSignInNewDeviceHint =>
-      'New device? Sign in with the same email and password as your other device to restore your encrypted backup. If this email has no backup yet, Sign in creates the account on this phone and uploads your data as the first backup.';
+      'New device? Sign in with the same email and password as your other device to restore your encrypted backup. If this email has no backup yet, Sign in creates the account on this phone and uploads your data as the first backup. Forgot your password? Tap Forgot password to get a reset code by email.';
 
   @override
   String get authErrSyncUnreachable =>
@@ -1613,4 +1613,65 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get authReplaceAction => 'Remove & create';
+
+  @override
+  String get resetEmailTitle => 'Reset your password';
+
+  @override
+  String get resetEmailBody =>
+      'Enter your account email and we\'ll send you a 6-digit confirmation code. After confirming it you can set a new password; your encrypted cloud backup is then re-uploaded under the new password.';
+
+  @override
+  String get resetEmailLabel => 'Email';
+
+  @override
+  String get resetSendCode => 'Send code';
+
+  @override
+  String get resetSendingCode => 'Sending…';
+
+  @override
+  String resetCodeSent(String email) {
+    return 'We sent a 6-digit code to $email. Enter it below with your new password.';
+  }
+
+  @override
+  String get resetCodeLabel => '6-digit code';
+
+  @override
+  String get resetCodeRequired => 'Enter the 6-digit code from the email.';
+
+  @override
+  String resetDevCodeHint(String code) {
+    return 'Dev email mode · code: $code';
+  }
+
+  @override
+  String get resetErrRateLimited =>
+      'Too many reset emails requested. Wait a few minutes and try again.';
+
+  @override
+  String get resetErrNotAvailable => 'Email reset is not available right now.';
+
+  @override
+  String get resetErrEmailFailed =>
+      'Could not send the email. Try again later.';
+
+  @override
+  String get resetErrWrongCode =>
+      'That code is wrong. Check the email and try again.';
+
+  @override
+  String get resetErrCodeExpired =>
+      'That code has expired. Request a new code.';
+
+  @override
+  String get resetErrTooMany => 'Too many wrong codes. Request a new code.';
+
+  @override
+  String get resetErrSessionExpired =>
+      'The reset session expired. Request a new code.';
+
+  @override
+  String get resetChangeEmail => 'Change email';
 }

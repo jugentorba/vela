@@ -423,6 +423,127 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
+  /// Sync status line after a successful email-verified password reset.
+  static const String resetSyncMessage = 'Password reset · new encrypted backup uploaded';
+
+  static bool _validEmail(String email) => RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email);
+
+  /// True when the built-in sync server can send password-reset confirmation
+  /// emails (an email provider is configured on the server).
+  Future<bool> emailResetAvailable() async {
+    try {
+      final cfg = await _syncHttpClient.resetConfig(serverUrl: kDefaultSyncServerUrl);
+      return cfg.available;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Requests a 6-digit password-reset confirmation code by email. Returns the
+  /// code only when the server runs in dev-email mode (local tests); in
+  /// production the code arrives solely in the email inbox.
+  Future<String?> requestPasswordResetCode(String email) async {
+    final normalized = email.trim().toLowerCase();
+    if (!_validEmail(normalized)) {
+      throw const AuthException('Enter a valid email address.');
+    }
+    try {
+      final result = await _syncHttpClient.requestPasswordReset(serverUrl: kDefaultSyncServerUrl, email: normalized);
+      return result.devCode;
+    } on SyncException catch (e) {
+      throw AuthException(e.message);
+    }
+  }
+
+  /// Email-verified password reset. Verifies the emailed code, sets
+  /// [newPassword] for the device-local account (same email as this account,
+  /// or a new local account on a phone without one) and replaces the encrypted
+  /// cloud copy with a fresh snapshot encrypted under the key derived from
+  /// [newPassword] — a cloud copy made with the old password cannot be
+  /// decrypted without that old password, so it is replaced.
+  Future<void> resetPasswordWithEmailCode({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) async {
+    final normalized = email.trim().toLowerCase();
+    if (!_validEmail(normalized)) {
+      throw const AuthException('Enter a valid email address.');
+    }
+    if (newPassword.length < 8) {
+      throw const AuthException('Use at least 8 characters for your new password.');
+    }
+    final local = _accounts.loadAccount();
+    if (local != null && local.email != normalized) {
+      throw const AuthException('That email doesn’t match the account on this device.');
+    }
+    final String resetToken;
+    try {
+      resetToken = await _syncHttpClient.verifyPasswordResetCode(
+        serverUrl: kDefaultSyncServerUrl,
+        email: normalized,
+        code: code.trim(),
+      );
+    } on SyncException catch (e) {
+      throw AuthException(e.message);
+    }
+
+    // Code verified: update / create the local account and load local data.
+    if (local != null) {
+      account = await _accounts.resetPasswordWithEmail(email: normalized, newPassword: newPassword);
+    } else {
+      account = await _accounts.createAccount(email: normalized, name: '', password: newPassword);
+    }
+    guest = false;
+    authPreferSignIn = false;
+    await _storage.setGuestSession(false);
+    _readLocalUserData();
+
+    // Fresh cloud copy under keys derived from the new password.
+    final keys = await deriveSyncKeys(email: normalized, passphrase: newPassword);
+    final localPayload = _encodeSyncPayload();
+    final blob = await SyncPayloadCodec.encrypt(localPayload, keys.keyBytes);
+    final now = DateTime.now().millisecondsSinceEpoch;
+    // Drop the old (now stale) sync config before replacing the cloud copy.
+    syncConfig = null;
+    await _storage.clearSyncConfig();
+    await _storage.clearSyncBaseBlob();
+    try {
+      final pushed = await _syncHttpClient.resetCloudCopy(
+        serverUrl: kDefaultSyncServerUrl,
+        accountId: keys.accountId,
+        resetToken: resetToken,
+        newAuthToken: keys.authToken,
+        blob: blob,
+        deviceName: _deviceLabel(),
+      );
+      syncConfig = SyncConfig(
+        serverUrl: kDefaultSyncServerUrl,
+        keyBase64: base64Encode(keys.keyBytes),
+        lastRevision: pushed.revision,
+        lastSyncedAt: pushed.updatedAt > 0 ? pushed.updatedAt : now,
+        lastSyncedHash: syncPayloadHash(localPayload),
+        enabled: true,
+        kdfVersion: kSyncKdfVersion,
+      );
+      await _storage.saveSyncConfig(syncConfig!);
+      await _saveSyncBase(localPayload, keys.keyBytes);
+      await _storage.setSyncOptOut(false);
+      syncError = null;
+      syncMessage = resetSyncMessage;
+      _startSyncRuntimeIfNeeded();
+    } on SyncException catch (e) {
+      // Local password is already reset and the account is signed in; the
+      // cloud copy could not be replaced. Surface it in Settings → Sync.
+      syncError = e.message;
+    }
+    notifyListeners();
+    unawaited(refreshSources());
+    unawaited(refreshPlaylists());
+    unawaited(refreshXtream());
+    unawaited(refreshBiometricAvailability());
+  }
+
   /// Starts a device-local guest session: no account, no cloud sync, data
   /// stays on this device. Only allowed while no local account exists on the
   /// device (so guest mode can never bypass a signed-out account's password

@@ -2824,7 +2824,7 @@ abstract class AppL10n {
   /// No description provided for @authSignInNewDeviceHint.
   ///
   /// In en, this message translates to:
-  /// **'New device? Sign in with the same email and password as your other device to restore your encrypted backup. If this email has no backup yet, Sign in creates the account on this phone and uploads your data as the first backup.'**
+  /// **'New device? Sign in with the same email and password as your other device to restore your encrypted backup. If this email has no backup yet, Sign in creates the account on this phone and uploads your data as the first backup. Forgot your password? Tap Forgot password to get a reset code by email.'**
   String get authSignInNewDeviceHint;
 
   /// No description provided for @authErrSyncUnreachable.
@@ -2898,6 +2898,108 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Remove & create'**
   String get authReplaceAction;
+
+  /// No description provided for @resetEmailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset your password'**
+  String get resetEmailTitle;
+
+  /// No description provided for @resetEmailBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your account email and we\'ll send you a 6-digit confirmation code. After confirming it you can set a new password; your encrypted cloud backup is then re-uploaded under the new password.'**
+  String get resetEmailBody;
+
+  /// No description provided for @resetEmailLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get resetEmailLabel;
+
+  /// No description provided for @resetSendCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Send code'**
+  String get resetSendCode;
+
+  /// No description provided for @resetSendingCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending…'**
+  String get resetSendingCode;
+
+  /// No description provided for @resetCodeSent.
+  ///
+  /// In en, this message translates to:
+  /// **'We sent a 6-digit code to {email}. Enter it below with your new password.'**
+  String resetCodeSent(String email);
+
+  /// No description provided for @resetCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'6-digit code'**
+  String get resetCodeLabel;
+
+  /// No description provided for @resetCodeRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the 6-digit code from the email.'**
+  String get resetCodeRequired;
+
+  /// No description provided for @resetDevCodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Dev email mode · code: {code}'**
+  String resetDevCodeHint(String code);
+
+  /// No description provided for @resetErrRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many reset emails requested. Wait a few minutes and try again.'**
+  String get resetErrRateLimited;
+
+  /// No description provided for @resetErrNotAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Email reset is not available right now.'**
+  String get resetErrNotAvailable;
+
+  /// No description provided for @resetErrEmailFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not send the email. Try again later.'**
+  String get resetErrEmailFailed;
+
+  /// No description provided for @resetErrWrongCode.
+  ///
+  /// In en, this message translates to:
+  /// **'That code is wrong. Check the email and try again.'**
+  String get resetErrWrongCode;
+
+  /// No description provided for @resetErrCodeExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'That code has expired. Request a new code.'**
+  String get resetErrCodeExpired;
+
+  /// No description provided for @resetErrTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many wrong codes. Request a new code.'**
+  String get resetErrTooMany;
+
+  /// No description provided for @resetErrSessionExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'The reset session expired. Request a new code.'**
+  String get resetErrSessionExpired;
+
+  /// No description provided for @resetChangeEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Change email'**
+  String get resetChangeEmail;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

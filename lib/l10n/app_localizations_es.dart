@@ -1588,7 +1588,7 @@ class AppL10nEs extends AppL10n {
 
   @override
   String get authSignInNewDeviceHint =>
-      '¿Dispositivo nuevo? Inicia sesión con el mismo correo y contraseña que en tu otro dispositivo para restaurar tu copia cifrada. Si este correo aún no tiene copia, al iniciar sesión se crea la cuenta en este teléfono y se suben tus datos como primera copia.';
+      '¿Dispositivo nuevo? Inicia sesión con el mismo correo y contraseña que en tu otro dispositivo para restaurar tu copia cifrada. Si este correo aún no tiene copia, al iniciar sesión se crea la cuenta en este teléfono y se suben tus datos como primera copia. ¿Olvidaste tu contraseña? Toca ¿Olvidaste tu contraseña? para recibir un código de restablecimiento por correo.';
 
   @override
   String get authErrSyncUnreachable =>
@@ -1633,4 +1633,67 @@ class AppL10nEs extends AppL10n {
 
   @override
   String get authReplaceAction => 'Quitar y crear';
+
+  @override
+  String get resetEmailTitle => 'Restablece tu contraseña';
+
+  @override
+  String get resetEmailBody =>
+      'Escribe el correo de tu cuenta y te enviaremos un código de confirmación de 6 dígitos. Tras confirmarlo podrás poner una contraseña nueva; tu copia cifrada en la nube se volverá a subir con esa contraseña.';
+
+  @override
+  String get resetEmailLabel => 'Correo electrónico';
+
+  @override
+  String get resetSendCode => 'Enviar código';
+
+  @override
+  String get resetSendingCode => 'Enviando…';
+
+  @override
+  String resetCodeSent(String email) {
+    return 'Enviamos un código de 6 dígitos a $email. Escríbelo abajo junto con tu nueva contraseña.';
+  }
+
+  @override
+  String get resetCodeLabel => 'Código de 6 dígitos';
+
+  @override
+  String get resetCodeRequired => 'Escribe el código de 6 dígitos del correo.';
+
+  @override
+  String resetDevCodeHint(String code) {
+    return 'Modo de correo de prueba · código: $code';
+  }
+
+  @override
+  String get resetErrRateLimited =>
+      'Se pidieron demasiados correos de restablecimiento. Espera unos minutos e inténtalo de nuevo.';
+
+  @override
+  String get resetErrNotAvailable =>
+      'El restablecimiento por correo no está disponible ahora mismo.';
+
+  @override
+  String get resetErrEmailFailed =>
+      'No se pudo enviar el correo. Inténtalo de nuevo más tarde.';
+
+  @override
+  String get resetErrWrongCode =>
+      'El código es incorrecto. Revisa el correo e inténtalo de nuevo.';
+
+  @override
+  String get resetErrCodeExpired =>
+      'El código ha caducado. Pide un código nuevo.';
+
+  @override
+  String get resetErrTooMany =>
+      'Demasiados códigos incorrectos. Pide un código nuevo.';
+
+  @override
+  String get resetErrSessionExpired =>
+      'La sesión de restablecimiento caducó. Pide un código nuevo.';
+
+  @override
+  String get resetChangeEmail => 'Cambiar correo';
 }

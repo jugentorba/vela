@@ -676,7 +676,8 @@ void main() {
     expect(find.textContaining('Welcome'), findsOneWidget);
     expect(find.byKey(const Key('auth-new-device-hint')), findsOneWidget);
     expect(find.byKey(const Key('auth-name')), findsNothing);
-    expect(find.byKey(const Key('forgot-password-button')), findsNothing);
+    // Forgot password (email reset code) is available on a new phone too.
+    expect(find.byKey(const Key('forgot-password-button')), findsOneWidget);
     await _tapWhenReady(tester, find.byKey(const Key('auth-tab-signup')));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.textContaining('Create your'), findsOneWidget);

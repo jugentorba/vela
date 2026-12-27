@@ -890,7 +890,7 @@
   "authTabSignUp": "Sign up",
   "authGuest": "Continue as guest",
   "authGuestHint": "No account needed. Your sources and progress stay on this device until you create an account or sign in.",
-  "authSignInNewDeviceHint": "New device? Sign in with the same email and password as your other device to restore your encrypted backup. If this email has no backup yet, Sign in creates the account on this phone and uploads your data as the first backup.",
+  "authSignInNewDeviceHint": "New device? Sign in with the same email and password as your other device to restore your encrypted backup. If this email has no backup yet, Sign in creates the account on this phone and uploads your data as the first backup. Forgot your password? Tap Forgot password to get a reset code by email.",
   "authErrSyncUnreachable": "Could not reach the sync server. Check your connection and try again.",
   "authErrCloudDamaged": "Cloud data is damaged or not in a Vela sync format.",
   "settingsGuestTitle": "Guest",
@@ -909,5 +909,36 @@
         "type": "String"
       }
     }
-  }
+  },
+  "resetEmailTitle": "Reset your password",
+  "resetEmailBody": "Enter your account email and we'll send you a 6-digit confirmation code. After confirming it you can set a new password; your encrypted cloud backup is then re-uploaded under the new password.",
+  "resetEmailLabel": "Email",
+  "resetSendCode": "Send code",
+  "resetSendingCode": "Sending…",
+  "resetCodeSent": "We sent a 6-digit code to {email}. Enter it below with your new password.",
+  "resetCodeLabel": "6-digit code",
+  "resetCodeRequired": "Enter the 6-digit code from the email.",
+  "resetDevCodeHint": "Dev email mode · code: {code}",
+  "resetErrRateLimited": "Too many reset emails requested. Wait a few minutes and try again.",
+  "resetErrNotAvailable": "Email reset is not available right now.",
+  "resetErrEmailFailed": "Could not send the email. Try again later.",
+  "resetErrWrongCode": "That code is wrong. Check the email and try again.",
+  "resetErrCodeExpired": "That code has expired. Request a new code.",
+  "resetErrTooMany": "Too many wrong codes. Request a new code.",
+  "resetErrSessionExpired": "The reset session expired. Request a new code.",
+  "@resetCodeSent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "@resetDevCodeHint": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "resetChangeEmail": "Change email"
 }

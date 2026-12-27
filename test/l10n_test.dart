@@ -631,6 +631,10 @@ void main() {
     expect(es.authGuest, 'Continuar como invitado');
     expect(es.settingsGuestTitle, 'Invitado');
     expect(es.settingsRemoveAccount, 'Quitar cuenta de este dispositivo');
+    expect(es.resetEmailTitle, 'Restablece tu contraseña');
+    expect(es.resetSendCode, 'Enviar código');
+    expect(es.resetErrWrongCode, contains('El código es incorrecto'));
+    expect(es.resetCodeSent('a@b.co'), contains('a@b.co'));
     expect(es.authReplaceTitle, '¿Crear una cuenta nueva en este teléfono?');
     expect(es.authReplaceBody('viejo@example.com'), contains('viejo@example.com'));
     expect(es.authReplaceAction, 'Quitar y crear');
@@ -656,6 +660,10 @@ void main() {
     expect(en.settingsGuestTitle, 'Guest');
     expect(en.authSignInNewDeviceHint, contains('New device?'));
     expect(en.settingsRemoveAccount, 'Remove account from this device');
+    expect(en.resetEmailTitle, 'Reset your password');
+    expect(en.resetSendCode, 'Send code');
+    expect(en.resetCodeSent('a@b.co'), contains('a@b.co'));
+    expect(en.resetDevCodeHint('123456'), contains('123456'));
     expect(en.authReplaceTitle, 'Create a new account on this phone?');
     expect(en.authReplaceBody('old@example.com'), contains('old@example.com'));
     expect(en.authSignInNewDeviceHint, contains('first backup'));

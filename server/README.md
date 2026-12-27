@@ -1,8 +1,8 @@
 # Vela sync backend
 
 Vela sync stores **only encrypted blobs**. The app derives an AES-256-GCM key from
-your Vela account email + your sync passphrase (PBKDF2-HMAC-SHA256, 60,000
-iterations in this prototype). The key never leaves the device. The server sees:
+your Vela account email + your sync passphrase (PBKDF2-HMAC-SHA256, 210,000
+iterations, v2 KDF). The key never leaves the device. The server sees:
 
 - an opaque account id (`sha256("vela-sync-account-v1|" + lowercase(email))`)
 - an auth token hash (the token is HMAC-SHA256 of the encryption key over a fixed string)
@@ -24,7 +24,7 @@ npx wrangler deploy
 ```
 
 Wrangler prints a URL like `https://vela-sync.<your-subdomain>.workers.dev`.
-Put that URL into Vela → Settings → Sync → Turn on encrypted sync.
+The app has the deployed URL built in (M37+) and turns sync on automatically after sign-in; `--dart-define=VELA_SYNC_SERVER=https://…` overrides it for tests / self-hosting.
 
 Check it with:
 
@@ -61,6 +61,29 @@ All sync calls send `X-Vela-Auth: <auth token>`.
 | GET | `/v1/sync/:accountId` | `200 {blob, revision, updatedAt, deviceName}` · `404 not_found` · `401 unauthorized` |
 | PUT | `/v1/sync/:accountId` body `{blob, deviceName?, authToken?}` | `201` first write, `200` updated `{revision, updatedAt, deviceName}` · `401` if auth hash differs · optional `authToken` rotates the stored auth hash after the current token authenticated (used when a client migrates its cloud copy to a newer KDF) |
 | DELETE | `/v1/sync/:accountId` | `200 {ok:true}` · `404` · `401` |
+
+### Email-verified password reset (M41)
+
+| Method | Path | Result |
+|---|---|---|
+| GET | `/v1/account/reset/config` | `200 {emailReset, provider, devMode}` — whether the server can send reset emails |
+| POST | `/v1/account/reset/request` body `{email}` | emails a 6-digit code (valid 10 min, max 5 tries, max 3 requests per email / 15 min) · `200 {ok, expiresIn}` (dev mode also `devCode`) · `429 rate_limited` · `503 email_not_configured` · `502 email_send_failed` |
+| POST | `/v1/account/reset/verify` body `{email, code}` | `200 {resetToken, expiresIn}` (one-time, 15 min) · `400 invalid_code` / `code_expired` · `429 too_many_attempts` |
+| PUT | `/v1/sync/:accountId` with header `X-Vela-Reset: <resetToken>` and body `{blob, authToken, deviceName?}` | replaces the cloud copy and stores the auth hash of the new `authToken` (derived from the new password) · `200/201` · `401 invalid_reset_token` |
+
+- The request endpoint never reveals whether a cloud copy exists for the email — it sends the same response for every valid address.
+- Codes are stored only as `sha256("vela-reset-code-v1|<accountId>|<code>")`, reset tokens only as their SHA-256, both with short TTLs (KV `expirationTtl` on Workers, in-memory maps on the Node server).
+- **Email delivery (Cloudflare Worker):** set one provider secret plus the sender — `BREVO_API_KEY`, `SENDGRID_API_KEY` or `RESEND_API_KEY` and `MAIL_FROM` (e.g. `"Vela <you@example.com>"`, the sender must be verified with the provider):
+  ```bash
+  cd server/cloudflare
+  npx wrangler secret put BREVO_API_KEY
+  npx wrangler secret put MAIL_FROM
+  npx wrangler deploy
+  curl https://vela-sync.<your-subdomain>.workers.dev/v1/account/reset/config   # → {"emailReset":true,...}
+  ```
+  Without a provider the endpoint returns `emailReset:false` and the app keeps its device-local reset. With `VELA_DEV_EMAIL=1` (or `DEV_EMAIL_MODE=1`) the Worker skips real email and returns `devCode` — for tests only.
+- **Node dev server:** dev email mode is on by default (no real email is sent; the code is printed as `[vela-dev-email] to=… reset code=…` and returned as `devCode`). Set `VELA_DEV_EMAIL=0` to disable it.
+- **Crypto caveat:** cloud sync is end-to-end encrypted with the account password, so a reset cannot decrypt the old cloud copy. After the code is verified, the resetting device derives a new key from the new password, re-uploads its current local data as a fresh encrypted snapshot (replacing the old cloud copy and auth hash) and turns sync on. Other devices must sync with the new password (or sign in again) to fetch the new copy; the old copy is gone.
 
 Limits: body ≤ 4 MB, encrypted blob ≤ 3.5 MB. Clients on M27+ derive keys with PBKDF2 210k iterations (v2 KDF) and transparently migrate cloud copies created with the legacy 60k KDF by re-encrypting with the new key and rotating the auth hash.
 

@@ -304,7 +304,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                   onTap: _busy ? null : _submit,
                                   height: 54,
                                 ),
-                                if (!_isCreate && hasLocalAccount) ...[
+                                if (!_isCreate) ...[
                                   const SizedBox(height: 4),
                                   Align(
                                     alignment: Alignment.centerRight,
@@ -504,14 +504,38 @@ class _ResetPasswordDialog extends StatefulWidget {
 
 class _ResetPasswordDialogState extends State<_ResetPasswordDialog> {
   late final TextEditingController _email = TextEditingController(text: widget.initialEmail.trim());
+  final TextEditingController _code = TextEditingController();
   final TextEditingController _newPassword = TextEditingController();
   final TextEditingController _confirm = TextEditingController();
   String? _error;
   bool _busy = false;
 
+  // Email-verified reset mode (when the sync server can send emails). Until
+  // the check finishes — or when email reset is not configured — the dialog
+  // shows the device-local reset that needs no network.
+  bool _emailMode = false;
+  bool _codeSent = false;
+  String? _devCode;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkEmailReset();
+  }
+
+  Future<void> _checkEmailReset() async {
+    final ok = await context.read<AppState>().emailResetAvailable();
+    if (!ok || !mounted) return;
+    setState(() {
+      _emailMode = true;
+      _error = null;
+    });
+  }
+
   @override
   void dispose() {
     _email.dispose();
+    _code.dispose();
     _newPassword.dispose();
     _confirm.dispose();
     super.dispose();
@@ -519,6 +543,107 @@ class _ResetPasswordDialogState extends State<_ResetPasswordDialog> {
 
   void _clearError() {
     if (_error != null) setState(() => _error = null);
+  }
+
+  Future<void> _sendCode() async {
+    if (_busy) return;
+    final l = AppL10n.of(context);
+    final email = _email.text.trim();
+    if (email.isEmpty) {
+      setState(() => _error = l.resetEmailRequired);
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final devCode = await context.read<AppState>().requestPasswordResetCode(email);
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _codeSent = true;
+        _devCode = devCode;
+        _error = null;
+      });
+    } on AuthException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = localizedAuthError(l, e.message);
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = l.authGenericError;
+      });
+    }
+  }
+
+  Future<void> _submitEmailReset() async {
+    if (_busy) return;
+    final l = AppL10n.of(context);
+    final email = _email.text.trim();
+    final code = _code.text.trim();
+    final password = _newPassword.text;
+    if (email.isEmpty) {
+      setState(() => _error = l.resetEmailRequired);
+      return;
+    }
+    if (!RegExp(r'^\d{6}$').hasMatch(code)) {
+      setState(() => _error = l.resetCodeRequired);
+      return;
+    }
+    if (password.length < 8) {
+      setState(() => _error = l.resetPasswordTooShort);
+      return;
+    }
+    if (password != _confirm.text) {
+      setState(() => _error = l.resetMismatch);
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await context.read<AppState>().resetPasswordWithEmailCode(email: email, code: code, newPassword: password);
+      if (!mounted) return;
+      Navigator.of(context).pop();
+    } on AuthException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = localizedAuthError(l, e.message);
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = l.authGenericError;
+      });
+    }
+  }
+
+  Widget _errorBox() {
+    if (_error == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: const Color(0x1FFF5A5A),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0x33FF5A5A)),
+        ),
+        child: Text(
+          _error!,
+          key: const Key('reset-password-error'),
+          style: TextStyle(fontSize: 12.5, color: VelaColors.dangerText, height: 1.35),
+        ),
+      ),
+    );
   }
 
   Future<void> _submit() async {
@@ -582,10 +707,124 @@ class _ResetPasswordDialogState extends State<_ResetPasswordDialog> {
         ),
       );
 
+  Widget _buildEmailMode(BuildContext context, AppL10n l) {
+    return AlertDialog(
+      key: const Key('reset-email-dialog'),
+      backgroundColor: VelaColors.surface,
+      title: Text(l.resetEmailTitle, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(l.resetEmailBody, style: TextStyle(fontSize: 13, height: 1.45, color: VelaColors.muted)),
+            const SizedBox(height: 14),
+            TextField(
+              key: const Key('reset-email'),
+              controller: _email,
+              enabled: !_busy && !_codeSent,
+              keyboardType: TextInputType.emailAddress,
+              autocorrect: false,
+              enableSuggestions: false,
+              textInputAction: TextInputAction.done,
+              onChanged: (_) => _clearError(),
+              onSubmitted: (_) => _codeSent ? null : _sendCode(),
+              style: const TextStyle(fontSize: 14.5),
+              decoration: _decoration(hint: l.resetEmailLabel, icon: Icons.alternate_email_rounded),
+            ),
+            if (_codeSent) ...[
+              const SizedBox(height: 12),
+              Text(l.resetCodeSent(_email.text.trim()), style: TextStyle(fontSize: 12.5, height: 1.4, color: VelaColors.muted)),
+              const SizedBox(height: 10),
+              TextField(
+                key: const Key('reset-code'),
+                controller: _code,
+                enabled: !_busy,
+                keyboardType: TextInputType.number,
+                autocorrect: false,
+                enableSuggestions: false,
+                maxLength: 6,
+                textInputAction: TextInputAction.next,
+                onChanged: (_) => _clearError(),
+                style: const TextStyle(fontSize: 14.5, letterSpacing: 2),
+                decoration: _decoration(hint: l.resetCodeLabel, icon: Icons.pin_outlined).copyWith(counterText: ''),
+              ),
+              if (_devCode != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  l.resetDevCodeHint(_devCode!),
+                  key: const Key('reset-dev-code'),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: VelaColors.accentText),
+                ),
+              ],
+              const SizedBox(height: 10),
+              TextField(
+                key: const Key('reset-new-password'),
+                controller: _newPassword,
+                enabled: !_busy,
+                obscureText: true,
+                textInputAction: TextInputAction.next,
+                onChanged: (_) => _clearError(),
+                style: const TextStyle(fontSize: 14.5),
+                decoration: _decoration(hint: l.resetNewPassword, icon: Icons.lock_outline_rounded),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                key: const Key('reset-confirm-password'),
+                controller: _confirm,
+                enabled: !_busy,
+                obscureText: true,
+                textInputAction: TextInputAction.done,
+                onChanged: (_) => _clearError(),
+                onSubmitted: (_) => _submitEmailReset(),
+                style: const TextStyle(fontSize: 14.5),
+                decoration: _decoration(hint: l.resetConfirm, icon: Icons.lock_outline_rounded),
+              ),
+            ],
+            _errorBox(),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _busy ? null : () => Navigator.of(context).pop(),
+          child: Text(l.commonCancel),
+        ),
+        if (!_codeSent)
+          TextButton(
+            key: const Key('reset-send-code'),
+            onPressed: _busy ? null : _sendCode,
+            child: Text(_busy ? l.resetSendingCode : l.resetSendCode),
+          ),
+        if (_codeSent) ...[
+          TextButton(
+            key: const Key('reset-change-email'),
+            onPressed: _busy
+                ? null
+                : () => setState(() {
+                      _codeSent = false;
+                      _devCode = null;
+                      _code.clear();
+                      _error = null;
+                    }),
+            child: Text(l.resetChangeEmail),
+          ),
+          TextButton(
+            key: const Key('reset-password-submit'),
+            onPressed: _busy ? null : _submitEmailReset,
+            child: Text(_busy ? l.resetBusy : l.resetSubmit),
+          ),
+        ],
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = AppL10n.of(context);
+    if (_emailMode) return _buildEmailMode(context, l);
     return AlertDialog(
+      key: const Key('reset-local-dialog'),
       backgroundColor: VelaColors.surface,
       title: Text(l.resetTitle, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
       content: SingleChildScrollView(
