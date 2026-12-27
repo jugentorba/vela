@@ -6,6 +6,12 @@ project(vela LANGUAGES CXX)
 # the on-disk name of your application.
 set(BINARY_NAME "Vela")
 
+# Plugins that use C++/WinRT (e.g. local_auth_windows) include the deprecated
+# <experimental/coroutine> header. MSVC 14.52+ (Visual Studio 2026) rejects it
+# with STL1011 unless this macro is defined; defining it here applies to every
+# target added below, including the generated plugin projects.
+add_compile_definitions(_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS)
+
 # Explicitly opt in to modern CMake behaviors to avoid warnings with recent
 # versions of CMake.
 cmake_policy(VERSION 3.14...3.25)
