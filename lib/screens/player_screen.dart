@@ -1635,72 +1635,20 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   Widget _buildVideo() {
     final controller = _controller!;
-    final value = controller.value;
-    final ratio = value.aspectRatio > 0 ? value.aspectRatio : 16 / 9;
-    final player = VelaVideoView(controller: controller);
-    final pictureKey = const Key('player-video-picture');
-    final Widget picture;
-    switch (_videoFit) {
-      case kVideoFitFill:
-        // Cover the player area, cropping whatever does not fit (center crop).
-        picture = ClipRect(
-          key: pictureKey,
-          child: SizedBox.expand(
-            child: FittedBox(
-              fit: BoxFit.cover,
-              clipBehavior: Clip.hardEdge,
-              child: SizedBox(width: ratio, height: 1, child: player),
-            ),
-          ),
-        );
-      case kVideoFitStretch:
-        // Fill the player area and distort the picture to its shape.
-        picture = SizedBox.expand(key: pictureKey, child: player);
-      case kVideoFit16x9:
-      case kVideoFit4x3:
-        picture = Center(
-          child: AspectRatio(
-            key: pictureKey,
-            aspectRatio: videoFitForcedRatio(_videoFit) ?? ratio,
-            child: player,
-          ),
-        );
-      case kVideoFitOriginal:
-        // 100%: one video pixel per physical screen pixel; clip when bigger
-        // than the player area, centered when smaller.
-        final dpr = MediaQuery.devicePixelRatioOf(context);
-        final rotated = value.rotationCorrection % 180 == 90;
-        final videoW = rotated ? value.size.height : value.size.width;
-        final videoH = rotated ? value.size.width : value.size.height;
-        final fallback = MediaQuery.sizeOf(context);
-        final native = videoW > 0 && videoH > 0
-            ? videoFitOriginalLogicalSize(videoW.round(), videoH.round(), dpr)
-            : fallback;
-        picture = ClipRect(
-          child: OverflowBox(
-            minWidth: 0,
-            minHeight: 0,
-            maxWidth: double.infinity,
-            maxHeight: double.infinity,
-            alignment: Alignment.center,
-            child: SizedBox(key: pictureKey, width: native.width, height: native.height, child: player),
-          ),
-        );
-      default: // kVideoFitFit
-        picture = Center(
-          child: AspectRatio(
-            key: pictureKey,
-            aspectRatio: ratio,
-            child: player,
-          ),
-        );
-    }
     return Stack(
       fit: StackFit.expand,
       children: [
         // SafeArea keeps the video inside the notch / Dynamic Island / cutout
         // and away from the home indicator on any screen shape, in every mode.
-        SafeArea(key: const Key('player-video-area'), child: picture),
+        SafeArea(
+          key: const Key('player-video-area'),
+          child: ValueListenableBuilder<int>(
+            // The engine can switch at runtime (AVPlayer → libmpv fallback), so
+            // the picture layout is rebuilt whenever that happens.
+            valueListenable: controller.engineRevision,
+            builder: (context, _, _) => _buildVideoPicture(controller),
+          ),
+        ),
         // In-player brightness: a dim layer between the video and the
         // subtitles/controls so those stay readable.
         if (_brightness < 0.999)
@@ -1714,6 +1662,82 @@ class _PlayerScreenState extends State<PlayerScreen> {
           ),
       ],
     );
+  }
+
+  Widget _buildVideoPicture(VelaVideoController controller) {
+    final value = controller.value;
+    final ratio = value.aspectRatio > 0 ? value.aspectRatio : 16 / 9;
+    final mpv = controller.isMpv;
+    final pictureKey = const Key('player-video-picture');
+    switch (_videoFit) {
+      case kVideoFitFill:
+        // Cover the player area, cropping whatever does not fit (center crop).
+        // libmpv has its own cover fit, so it gets the full player box directly
+        // instead of the tiny-box-then-scale trick used for the native texture.
+        if (mpv) {
+          return VelaVideoView(key: pictureKey, controller: controller, fit: BoxFit.cover);
+        }
+        return ClipRect(
+          key: pictureKey,
+          child: SizedBox.expand(
+            child: FittedBox(
+              fit: BoxFit.cover,
+              clipBehavior: Clip.hardEdge,
+              child: SizedBox(width: ratio, height: 1, child: VelaVideoView(controller: controller)),
+            ),
+          ),
+        );
+      case kVideoFitStretch:
+        // Fill the player area and distort the picture to its shape.
+        return VelaVideoView(
+          key: pictureKey,
+          controller: controller,
+          fit: mpv ? BoxFit.fill : BoxFit.contain,
+        );
+      case kVideoFit16x9:
+      case kVideoFit4x3:
+        return Center(
+          child: AspectRatio(
+            key: pictureKey,
+            aspectRatio: videoFitForcedRatio(_videoFit) ?? ratio,
+            child: VelaVideoView(controller: controller, fit: BoxFit.contain),
+          ),
+        );
+      case kVideoFitOriginal:
+        // 100%: one video pixel per physical screen pixel; clip when bigger
+        // than the player area, centered when smaller.
+        final dpr = MediaQuery.devicePixelRatioOf(context);
+        final rotated = value.rotationCorrection % 180 == 90;
+        final videoW = rotated ? value.size.height : value.size.width;
+        final videoH = rotated ? value.size.width : value.size.height;
+        final fallback = MediaQuery.sizeOf(context);
+        final native = videoW > 0 && videoH > 0
+            ? videoFitOriginalLogicalSize(videoW.round(), videoH.round(), dpr)
+            : fallback;
+        return ClipRect(
+          child: OverflowBox(
+            minWidth: 0,
+            minHeight: 0,
+            maxWidth: double.infinity,
+            maxHeight: double.infinity,
+            alignment: Alignment.center,
+            child: SizedBox(
+              key: pictureKey,
+              width: native.width,
+              height: native.height,
+              child: VelaVideoView(controller: controller, fit: BoxFit.contain),
+            ),
+          ),
+        );
+      default: // kVideoFitFit
+        return Center(
+          child: AspectRatio(
+            key: pictureKey,
+            aspectRatio: ratio,
+            child: VelaVideoView(controller: controller, fit: BoxFit.contain),
+          ),
+        );
+    }
   }
 
   Widget _buildStatus() {

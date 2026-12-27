@@ -275,6 +275,10 @@ class VelaVideoController extends ValueNotifier<VideoPlayerValue> {
         _pushMpvValue();
       }),
       player.stream.error.listen((e) {
+        // Missing audio hardware (e.g. the iOS Simulator or a disconnected
+        // Bluetooth output) must not fail video playback.
+        final lower = e.toLowerCase();
+        if (lower.contains('audio device') || lower.contains('no sound')) return;
         _mpvError = e;
         _pushMpvValue();
       }),
@@ -453,9 +457,14 @@ class VelaVideoController extends ValueNotifier<VideoPlayerValue> {
 /// widget for the native engine (so existing widget-tree tests keep finding
 /// `VideoPlayer`), or media_kit's `Video` texture when libmpv took over.
 class VelaVideoView extends StatelessWidget {
-  const VelaVideoView({super.key, required this.controller});
+  const VelaVideoView({super.key, required this.controller, this.fit = BoxFit.contain});
 
   final VelaVideoController controller;
+
+  /// How the mpv surface fits the box the player gives it: `contain` for
+  /// Fit/16:9/4:3/100%, `cover` for Fill screen (crop) and `fill` for Stretch.
+  /// The native `VideoPlayer` simply fills its box, so this is ignored there.
+  final BoxFit fit;
 
   @override
   Widget build(BuildContext context) {
@@ -467,7 +476,7 @@ class VelaVideoView extends StatelessWidget {
           return Video(
             controller: video,
             controls: NoVideoControls,
-            fit: BoxFit.contain,
+            fit: fit,
             fill: const Color(0xFF000000),
             wakelock: false,
           );
