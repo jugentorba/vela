@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/l10n.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
@@ -46,12 +47,12 @@ class _AddSourceSheetState extends State<_AddSourceSheet> {
   Future<void> _submit() async {
     if (_busy) return;
     if (!_accepted) {
-      setState(() => _error = 'Please confirm you are allowed to use the sources you add.');
+      setState(() => _error = AppL10n.of(context).srcAddErrRights);
       return;
     }
     final url = _controller.text.trim();
     if (url.isEmpty) {
-      setState(() => _error = 'Paste an addon manifest link first.');
+      setState(() => _error = AppL10n.of(context).srcAddErrUrl);
       return;
     }
     setState(() {
@@ -72,13 +73,14 @@ class _AddSourceSheetState extends State<_AddSourceSheet> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = 'Could not add that addon. Check the link and try again.';
+        _error = AppL10n.of(context).srcAddFailed;
       });
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l = AppL10n.of(context);
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
     return Container(
       decoration: BoxDecoration(
@@ -108,9 +110,9 @@ class _AddSourceSheetState extends State<_AddSourceSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Add a source', style: velaH2(context)),
+                      Text(l.srcAddTitle, style: velaH2(context)),
                       SizedBox(height: 2),
-                      Text('Paste a Stremio-compatible addon manifest link.', style: velaMutedStyle),
+                      Text(l.srcAddSubtitle, style: velaMutedStyle),
                     ],
                   ),
                 ),
@@ -159,7 +161,7 @@ class _AddSourceSheetState extends State<_AddSourceSheet> {
                   const SizedBox(width: 11),
                   Expanded(
                     child: Text(
-                      'I own, or am authorized to access, the sources I add with this addon.',
+                      l.srcAddRights,
                       style: TextStyle(fontSize: 12.5, height: 1.45, color: VelaColors.muted),
                     ),
                   ),
@@ -181,7 +183,7 @@ class _AddSourceSheetState extends State<_AddSourceSheet> {
             ],
             const SizedBox(height: 20),
             PrimaryButton(
-              label: 'Add source',
+              label: l.srcAddButton,
               icon: Icons.add_link_rounded,
               loading: _busy,
               onTap: _busy ? null : _submit,
@@ -190,7 +192,7 @@ class _AddSourceSheetState extends State<_AddSourceSheet> {
             const SizedBox(height: 12),
             Center(
               child: Text(
-                'Vela ships with no addons or content. Only add what you are allowed to use.',
+                l.srcAddFooter,
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 11.5, color: VelaColors.faint, height: 1.4),
               ),

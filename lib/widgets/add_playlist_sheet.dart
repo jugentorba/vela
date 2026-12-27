@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/l10n.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
@@ -58,7 +59,7 @@ class _AddPlaylistSheetState extends State<_AddPlaylistSheet> {
       final file = files.first;
       final length = await file.length();
       if (length != null && length > _maxContentBytes) {
-        setState(() => _error = 'That playlist file is too large (max 2 MB).');
+        setState(() => _error = AppL10n.of(context).plErrTooLarge);
         return;
       }
       final bytes = await file.readAsBytes();
@@ -72,23 +73,23 @@ class _AddPlaylistSheetState extends State<_AddPlaylistSheet> {
         }
       });
     } catch (_) {
-      if (mounted) setState(() => _error = 'Could not read that file.');
+      if (mounted) setState(() => _error = AppL10n.of(context).plErrRead);
     }
   }
 
   Future<void> _submit() async {
     if (_busy) return;
     if (!_accepted) {
-      setState(() => _error = 'Please confirm you are allowed to use this playlist.');
+      setState(() => _error = AppL10n.of(context).plErrRights);
       return;
     }
     if (_localMode) {
       if (_content.text.trim().isEmpty) {
-        setState(() => _error = 'Paste an M3U playlist or choose a local .m3u file first.');
+        setState(() => _error = AppL10n.of(context).plErrEmptyLocal);
         return;
       }
     } else if (_url.text.trim().isEmpty) {
-      setState(() => _error = 'Paste an M3U playlist link first.');
+      setState(() => _error = AppL10n.of(context).plErrEmptyLink);
       return;
     }
     setState(() {
@@ -112,13 +113,14 @@ class _AddPlaylistSheetState extends State<_AddPlaylistSheet> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = 'Could not add that playlist. Check the link and try again.';
+        _error = AppL10n.of(context).plErrFailed;
       });
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l = AppL10n.of(context);
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
     return Container(
       decoration: BoxDecoration(
@@ -156,12 +158,12 @@ class _AddPlaylistSheetState extends State<_AddPlaylistSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Add M3U playlist', style: velaH2(context)),
+                      Text(l.plTitle, style: velaH2(context)),
                       const SizedBox(height: 2),
                       Text(
                         _localMode
-                            ? 'Paste M3U text or choose a local .m3u/.m3u8 file — channels stay on this device.'
-                            : 'Add a playlist link — channels stay on this device.',
+                            ? l.plSubtitleLocal
+                            : l.plSubtitleLink,
                         style: velaMutedStyle,
                       ),
                     ],
@@ -176,7 +178,7 @@ class _AddPlaylistSheetState extends State<_AddPlaylistSheet> {
                   child: _PlaylistModeButton(
                     key: const Key('playlist-mode-link'),
                     icon: Icons.link_rounded,
-                    label: 'Link',
+                    label: l.plTabLink,
                     selected: !_localMode,
                     onTap: _busy
                         ? null
@@ -191,7 +193,7 @@ class _AddPlaylistSheetState extends State<_AddPlaylistSheet> {
                   child: _PlaylistModeButton(
                     key: const Key('playlist-mode-local'),
                     icon: Icons.upload_file_rounded,
-                    label: 'Local file or text',
+                    label: l.plTabLocal,
                     selected: _localMode,
                     onTap: _busy
                         ? null
@@ -212,7 +214,7 @@ class _AddPlaylistSheetState extends State<_AddPlaylistSheet> {
               textInputAction: TextInputAction.next,
               style: TextStyle(fontSize: 14, color: VelaColors.text),
               decoration: InputDecoration(
-                hintText: 'Name (optional)',
+                hintText: l.plNameHint,
                 prefixIcon: Icon(Icons.label_outline_rounded, size: 20, color: VelaColors.faint),
               ),
             ),
@@ -224,7 +226,7 @@ class _AddPlaylistSheetState extends State<_AddPlaylistSheet> {
                   key: const Key('playlist-pick-file'),
                   onPressed: _busy ? null : _pickFile,
                   icon: const Icon(Icons.folder_open_rounded, size: 18),
-                  label: const Text('Choose .m3u / .m3u8 file'),
+                  label: Text(l.plPickFile),
                 ),
               ),
               const SizedBox(height: 4),
@@ -271,8 +273,8 @@ class _AddPlaylistSheetState extends State<_AddPlaylistSheet> {
               onSubmitted: (_) => _submit(),
               style: TextStyle(fontSize: 14, color: VelaColors.text),
               decoration: InputDecoration(
-                hintText: 'EPG / XMLTV link (optional)',
-                helperText: 'Adds Now & Next and the TV guide. Taken from the playlist header if left empty.',
+                hintText: l.plEpgHint,
+                helperText: l.plEpgHelper,
                 helperStyle: TextStyle(fontSize: 11, color: VelaColors.faint, height: 1.3),
                 helperMaxLines: 2,
                 prefixIcon: Icon(Icons.calendar_month_outlined, size: 20, color: VelaColors.faint),
@@ -301,7 +303,7 @@ class _AddPlaylistSheetState extends State<_AddPlaylistSheet> {
                   const SizedBox(width: 11),
                   Expanded(
                     child: Text(
-                      'I own, or am authorized to access, the channels in this playlist.',
+                      l.plRights,
                       style: TextStyle(fontSize: 12.5, height: 1.45, color: VelaColors.muted),
                     ),
                   ),
@@ -323,7 +325,7 @@ class _AddPlaylistSheetState extends State<_AddPlaylistSheet> {
             ],
             const SizedBox(height: 20),
             PrimaryButton(
-              label: 'Add playlist',
+              label: l.plButton,
               icon: Icons.playlist_add_rounded,
               loading: _busy,
               onTap: _busy ? null : _submit,
@@ -332,7 +334,7 @@ class _AddPlaylistSheetState extends State<_AddPlaylistSheet> {
             const SizedBox(height: 12),
             Center(
               child: Text(
-                'Vela ships with no channels or playlists. Only add playlists you are allowed to use.',
+                l.plFooter,
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 11.5, color: VelaColors.faint, height: 1.4),
               ),

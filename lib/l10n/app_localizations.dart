@@ -3006,6 +3006,798 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Video playback isn\'t available on Windows yet. Sign in, sync, sources and library still work.'**
   String get playerDesktopUnsupported;
+
+  /// No description provided for @srcAddTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a source'**
+  String get srcAddTitle;
+
+  /// No description provided for @srcAddSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste a Stremio-compatible addon manifest link.'**
+  String get srcAddSubtitle;
+
+  /// No description provided for @srcAddRights.
+  ///
+  /// In en, this message translates to:
+  /// **'I own, or am authorized to access, the sources I add with this addon.'**
+  String get srcAddRights;
+
+  /// No description provided for @srcAddButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Add source'**
+  String get srcAddButton;
+
+  /// No description provided for @srcAddFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Vela ships with no addons or content. Only add what you are allowed to use.'**
+  String get srcAddFooter;
+
+  /// No description provided for @srcAddErrRights.
+  ///
+  /// In en, this message translates to:
+  /// **'Please confirm you are allowed to use the sources you add.'**
+  String get srcAddErrRights;
+
+  /// No description provided for @srcAddErrUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste an addon manifest link first.'**
+  String get srcAddErrUrl;
+
+  /// No description provided for @srcAddFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not add that addon. Check the link and try again.'**
+  String get srcAddFailed;
+
+  /// No description provided for @plTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add M3U playlist'**
+  String get plTitle;
+
+  /// No description provided for @plSubtitleLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste M3U text or choose a local .m3u/.m3u8 file — channels stay on this device.'**
+  String get plSubtitleLocal;
+
+  /// No description provided for @plSubtitleLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a playlist link — channels stay on this device.'**
+  String get plSubtitleLink;
+
+  /// No description provided for @plTabLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Link'**
+  String get plTabLink;
+
+  /// No description provided for @plTabLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Local file or text'**
+  String get plTabLocal;
+
+  /// No description provided for @plNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Name (optional)'**
+  String get plNameHint;
+
+  /// No description provided for @plPickFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose .m3u / .m3u8 file'**
+  String get plPickFile;
+
+  /// No description provided for @plEpgHint.
+  ///
+  /// In en, this message translates to:
+  /// **'EPG / XMLTV link (optional)'**
+  String get plEpgHint;
+
+  /// No description provided for @plEpgHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Adds Now & Next and the TV guide. Taken from the playlist header if left empty.'**
+  String get plEpgHelper;
+
+  /// No description provided for @plRights.
+  ///
+  /// In en, this message translates to:
+  /// **'I own, or am authorized to access, the channels in this playlist.'**
+  String get plRights;
+
+  /// No description provided for @plButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Add playlist'**
+  String get plButton;
+
+  /// No description provided for @plFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Vela ships with no channels or playlists. Only add playlists you are allowed to use.'**
+  String get plFooter;
+
+  /// No description provided for @plErrTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'That playlist file is too large (max 2 MB).'**
+  String get plErrTooLarge;
+
+  /// No description provided for @plErrRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read that file.'**
+  String get plErrRead;
+
+  /// No description provided for @plErrRights.
+  ///
+  /// In en, this message translates to:
+  /// **'Please confirm you are allowed to use this playlist.'**
+  String get plErrRights;
+
+  /// No description provided for @plErrEmptyLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste an M3U playlist or choose a local .m3u file first.'**
+  String get plErrEmptyLocal;
+
+  /// No description provided for @plErrEmptyLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste an M3U playlist link first.'**
+  String get plErrEmptyLink;
+
+  /// No description provided for @plErrFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not add that playlist. Check the link and try again.'**
+  String get plErrFailed;
+
+  /// No description provided for @spTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sources'**
+  String get spTitle;
+
+  /// No description provided for @spRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh sources'**
+  String get spRefresh;
+
+  /// No description provided for @spClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get spClose;
+
+  /// No description provided for @spErrCheckAddons.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check your addons for sources. Please try again.'**
+  String get spErrCheckAddons;
+
+  /// No description provided for @spErrCheckSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check sources'**
+  String get spErrCheckSources;
+
+  /// No description provided for @spChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking your addons…'**
+  String get spChecking;
+
+  /// No description provided for @spNoSources.
+  ///
+  /// In en, this message translates to:
+  /// **'No sources found'**
+  String get spNoSources;
+
+  /// No description provided for @spNoSourcesMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'None of your addons returned a playable source for this title.'**
+  String get spNoSourcesMsg;
+
+  /// No description provided for @spNothingPlayable.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here can be played directly. Details below.'**
+  String get spNothingPlayable;
+
+  /// No description provided for @spNotSupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Not supported'**
+  String get spNotSupported;
+
+  /// No description provided for @spUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported'**
+  String get spUnsupported;
+
+  /// No description provided for @spTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get spTryAgain;
+
+  /// No description provided for @fldNameOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Name (optional)'**
+  String get fldNameOptional;
+
+  /// No description provided for @fldUsername.
+  ///
+  /// In en, this message translates to:
+  /// **'Username'**
+  String get fldUsername;
+
+  /// No description provided for @fldPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get fldPassword;
+
+  /// No description provided for @fldShowPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get fldShowPassword;
+
+  /// No description provided for @fldHidePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get fldHidePassword;
+
+  /// No description provided for @xtTitleAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Xtream account'**
+  String get xtTitleAdd;
+
+  /// No description provided for @xtTitleEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Xtream account'**
+  String get xtTitleEdit;
+
+  /// No description provided for @xtSubAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Signs in to your provider and loads its live channels.'**
+  String get xtSubAdd;
+
+  /// No description provided for @xtSubEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Update the details and reconnect. Channels reload when you save.'**
+  String get xtSubEdit;
+
+  /// No description provided for @xtServerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Server URL — e.g. http://host:port'**
+  String get xtServerHint;
+
+  /// No description provided for @xtRights.
+  ///
+  /// In en, this message translates to:
+  /// **'I own, or am authorized to access, the account and channels I add.'**
+  String get xtRights;
+
+  /// No description provided for @xtSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save changes'**
+  String get xtSave;
+
+  /// No description provided for @xtConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect account'**
+  String get xtConnect;
+
+  /// No description provided for @xtFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Vela ships with no providers. Credentials are stored on this device only and are sent only to your provider.'**
+  String get xtFooter;
+
+  /// No description provided for @xtErrRights.
+  ///
+  /// In en, this message translates to:
+  /// **'Please confirm you are allowed to use this account.'**
+  String get xtErrRights;
+
+  /// No description provided for @xtErrFields.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the server, username and password.'**
+  String get xtErrFields;
+
+  /// No description provided for @xtErrFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not connect to that account. Check the details and try again.'**
+  String get xtErrFailed;
+
+  /// No description provided for @wdTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add WebDAV server'**
+  String get wdTitle;
+
+  /// No description provided for @wdSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connects to your own WebDAV share and lists its folders and videos.'**
+  String get wdSubtitle;
+
+  /// No description provided for @wdServerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Server URL — e.g. https://nas.example/dav'**
+  String get wdServerHint;
+
+  /// No description provided for @wdRights.
+  ///
+  /// In en, this message translates to:
+  /// **'I own, or am authorized to access, the media on this server.'**
+  String get wdRights;
+
+  /// No description provided for @wdConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect server'**
+  String get wdConnect;
+
+  /// No description provided for @wdFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Vela ships with no servers. Credentials are kept in secure storage on this device and are sent only to your server.'**
+  String get wdFooter;
+
+  /// No description provided for @wdErrRights.
+  ///
+  /// In en, this message translates to:
+  /// **'Please confirm you are allowed to access this server.'**
+  String get wdErrRights;
+
+  /// No description provided for @wdErrFields.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the server URL, username and password.'**
+  String get wdErrFields;
+
+  /// No description provided for @wdErrFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not connect to that server. Check the details and try again.'**
+  String get wdErrFailed;
+
+  /// No description provided for @jfTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Jellyfin / Emby server'**
+  String get jfTitle;
+
+  /// No description provided for @jfSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Signs in to your own server and lists its movies and episodes.'**
+  String get jfSubtitle;
+
+  /// No description provided for @jfServerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Server URL — e.g. http://home-server:8096'**
+  String get jfServerHint;
+
+  /// No description provided for @jfRights.
+  ///
+  /// In en, this message translates to:
+  /// **'I own, or am authorized to access, the library on this server.'**
+  String get jfRights;
+
+  /// No description provided for @jfConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect server'**
+  String get jfConnect;
+
+  /// No description provided for @jfFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Vela ships with no servers. Credentials are kept in secure storage on this device and are sent only to your server.'**
+  String get jfFooter;
+
+  /// No description provided for @jfErrRights.
+  ///
+  /// In en, this message translates to:
+  /// **'Please confirm you are allowed to use this server.'**
+  String get jfErrRights;
+
+  /// No description provided for @jfErrFields.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the server URL, username and password.'**
+  String get jfErrFields;
+
+  /// No description provided for @jfErrFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not connect to that server. Check the details and try again.'**
+  String get jfErrFailed;
+
+  /// No description provided for @accentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Accent color'**
+  String get accentTitle;
+
+  /// No description provided for @accentSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Used for buttons, highlights, focus states and the TV guide now line across the app.'**
+  String get accentSubtitle;
+
+  /// No description provided for @themeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get themeTitle;
+
+  /// No description provided for @themeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose how Vela looks across every screen. Accent colors work with all three themes.'**
+  String get themeSubtitle;
+
+  /// No description provided for @themeDescDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Deep charcoal surfaces with warm off-white text — the default look.'**
+  String get themeDescDark;
+
+  /// No description provided for @themeDescAmoled.
+  ///
+  /// In en, this message translates to:
+  /// **'True black backgrounds for OLED screens — saves battery and blends into the bezel.'**
+  String get themeDescAmoled;
+
+  /// No description provided for @themeDescLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Ink-on-paper palette for bright rooms and daylight viewing.'**
+  String get themeDescLight;
+
+  /// No description provided for @subTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitle appearance'**
+  String get subTitle;
+
+  /// No description provided for @subSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Used for subtitles rendered by Vela in the player. Saved with your settings and synced across devices.'**
+  String get subSubtitle;
+
+  /// No description provided for @subPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'The quick brown fox jumps over the lazy dog.'**
+  String get subPreview;
+
+  /// No description provided for @subTextSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Text size'**
+  String get subTextSize;
+
+  /// No description provided for @subBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Background'**
+  String get subBackground;
+
+  /// No description provided for @subTextColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Text color'**
+  String get subTextColor;
+
+  /// No description provided for @esTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on encrypted sync'**
+  String get esTitle;
+
+  /// No description provided for @esSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses your Vela account password — nothing else to set up.'**
+  String get esSubtitle;
+
+  /// No description provided for @esPasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Vela account password'**
+  String get esPasswordHint;
+
+  /// No description provided for @esPasswordHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Stays on this device and becomes the AES-256 encryption key on your other devices too when you sign in with the same email and password. It is never sent to the server.'**
+  String get esPasswordHelper;
+
+  /// No description provided for @esPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Your sources, library, progress and settings are encrypted on this device (AES-256-GCM) before upload and sync with Vela’s built-in server automatically. If this account already has cloud data it replaces the local data here; otherwise your current data becomes the first backup.'**
+  String get esPrivacy;
+
+  /// No description provided for @esErrFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not turn on sync. Check your connection and try again.'**
+  String get esErrFailed;
+
+  /// No description provided for @cusTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Customize home'**
+  String get cusTitle;
+
+  /// No description provided for @cusHomeAppearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Home appearance'**
+  String get cusHomeAppearance;
+
+  /// No description provided for @cusHero.
+  ///
+  /// In en, this message translates to:
+  /// **'Hero spotlight'**
+  String get cusHero;
+
+  /// No description provided for @cusHeroDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'The big banner at the top of Home. Turn it off for a poster-only layout.'**
+  String get cusHeroDesc;
+
+  /// No description provided for @cusPosterSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Poster size'**
+  String get cusPosterSize;
+
+  /// No description provided for @cusPosterSizeDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'How large posters appear in Home rows.'**
+  String get cusPosterSizeDesc;
+
+  /// No description provided for @cusSections.
+  ///
+  /// In en, this message translates to:
+  /// **'Sections on Home'**
+  String get cusSections;
+
+  /// No description provided for @cusDragHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold the handle to drag sections into the order you want. Use the switch to show or hide a section.'**
+  String get cusDragHint;
+
+  /// No description provided for @cusReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset to defaults'**
+  String get cusReset;
+
+  /// No description provided for @cusFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalog rows come only from addons you added. Hidden sections can be shown again at any time.'**
+  String get cusFooter;
+
+  /// No description provided for @localTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Local files'**
+  String get localTitle;
+
+  /// No description provided for @localSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Play videos stored on this device. Picked files are copied into Vela’s private storage on this device only — they are never uploaded or cloud-synced.'**
+  String get localSubtitle;
+
+  /// No description provided for @localAddButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Add video files'**
+  String get localAddButton;
+
+  /// No description provided for @localNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses the system picker. Max 4 GB per file. Playback uses the device video player (MP4/HLS and whatever the platform supports).'**
+  String get localNote;
+
+  /// No description provided for @localEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No local files yet. Tap Add video files to pick videos from this device.'**
+  String get localEmpty;
+
+  /// No description provided for @localRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove local file?'**
+  String get localRemoveTitle;
+
+  /// No description provided for @localRemoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This deletes Vela’s copied version of “{name}” from this device. The original file where you picked it is not touched.'**
+  String localRemoveBody(String name);
+
+  /// No description provided for @localRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get localRemove;
+
+  /// No description provided for @localRemoveTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove local file'**
+  String get localRemoveTooltip;
+
+  /// No description provided for @localAddedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Added 1 local file} other{Added {count} local files}}'**
+  String localAddedCount(int count);
+
+  /// No description provided for @localImportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not import that file. Check its format or size (max 4 GB).'**
+  String get localImportFailed;
+
+  /// No description provided for @localPickFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not pick files on this device.'**
+  String get localPickFailed;
+
+  /// No description provided for @localRemovedName.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed {name}'**
+  String localRemovedName(String name);
+
+  /// No description provided for @jfLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load this library.'**
+  String get jfLoadError;
+
+  /// No description provided for @jfRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh library'**
+  String get jfRefresh;
+
+  /// No description provided for @jfEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No movies or episodes in this library yet.'**
+  String get jfEmpty;
+
+  /// No description provided for @wdBrowseError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load this folder.'**
+  String get wdBrowseError;
+
+  /// No description provided for @wdUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Up'**
+  String get wdUp;
+
+  /// No description provided for @wdRefreshFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh folder'**
+  String get wdRefreshFolder;
+
+  /// No description provided for @wdEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No folders or video files here.'**
+  String get wdEmpty;
+
+  /// No description provided for @xtLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the Xtream library.'**
+  String get xtLoadError;
+
+  /// No description provided for @xtMovies.
+  ///
+  /// In en, this message translates to:
+  /// **'Movies'**
+  String get xtMovies;
+
+  /// No description provided for @xtSeries.
+  ///
+  /// In en, this message translates to:
+  /// **'Series'**
+  String get xtSeries;
+
+  /// No description provided for @xtAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get xtAll;
+
+  /// No description provided for @xtEmptyMovies.
+  ///
+  /// In en, this message translates to:
+  /// **'No movies in this category yet.'**
+  String get xtEmptyMovies;
+
+  /// No description provided for @xtEmptySeries.
+  ///
+  /// In en, this message translates to:
+  /// **'No series in this category yet.'**
+  String get xtEmptySeries;
+
+  /// No description provided for @xtEpisodesLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load episodes for this series.'**
+  String get xtEpisodesLoadError;
+
+  /// No description provided for @xtEpisodesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Episodes · tap one to play'**
+  String get xtEpisodesHint;
+
+  /// No description provided for @xtEpisodeCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 episode} other{{count} episodes}}'**
+  String xtEpisodeCount(int count);
+
+  /// No description provided for @xtNoEpisodes.
+  ///
+  /// In en, this message translates to:
+  /// **'No episodes were listed for this series.'**
+  String get xtNoEpisodes;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

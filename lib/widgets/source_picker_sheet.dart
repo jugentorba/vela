@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/l10n.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
@@ -53,12 +54,13 @@ class _SourcePickerSheetState extends State<_SourcePickerSheet> {
       setState(() => _candidates = list);
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = 'Could not check your addons for sources. Please try again.');
+      setState(() => _error = AppL10n.of(context).spErrCheckAddons);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l = AppL10n.of(context);
     final height = MediaQuery.sizeOf(context).height * 0.78;
     return Container(
       height: height,
@@ -84,7 +86,7 @@ class _SourcePickerSheetState extends State<_SourcePickerSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Sources', style: velaH2(context)),
+                      Text(l.spTitle, style: velaH2(context)),
                       const SizedBox(height: 4),
                       Text(
                         widget.title,
@@ -97,14 +99,14 @@ class _SourcePickerSheetState extends State<_SourcePickerSheet> {
                 ),
                 GlassIconButton(
                   icon: Icons.refresh_rounded,
-                  tooltip: 'Refresh sources',
+                  tooltip: l.spRefresh,
                   onDark: false,
                   onTap: _load,
                 ),
                 const SizedBox(width: 8),
                 GlassIconButton(
                   icon: Icons.close_rounded,
-                  tooltip: 'Close',
+                  tooltip: l.spClose,
                   onDark: false,
                   onTap: () => Navigator.of(context).pop(),
                 ),
@@ -112,20 +114,21 @@ class _SourcePickerSheetState extends State<_SourcePickerSheet> {
             ),
           ),
           Divider(height: 1, color: VelaColors.divider),
-          Expanded(child: _buildBody()),
+          Expanded(child: _buildBody(context)),
         ],
       ),
     );
   }
 
-  Widget _buildBody() {
+  Widget _buildBody(BuildContext context) {
+    final l = AppL10n.of(context);
     if (_error != null) {
       return Center(
         child: EmptyState(
           icon: Icons.cloud_off_rounded,
-          title: 'Could not check sources',
+          title: l.spErrCheckSources,
           message: _error!,
-          actionLabel: 'Try again',
+          actionLabel: l.spTryAgain,
           onAction: _load,
           compact: true,
         ),
@@ -139,17 +142,17 @@ class _SourcePickerSheetState extends State<_SourcePickerSheet> {
           children: [
             SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 2.4)),
             SizedBox(height: 16),
-            Text('Checking your addons…', style: TextStyle(color: VelaColors.muted, fontSize: 13)),
+            Text(l.spChecking, style: TextStyle(color: VelaColors.muted, fontSize: 13)),
           ],
         ),
       );
     }
     if (list.isEmpty) {
-      return const Center(
+      return Center(
         child: EmptyState(
           icon: Icons.search_off_rounded,
-          title: 'No sources found',
-          message: 'None of your addons returned a playable source for this title.',
+          title: l.spNoSources,
+          message: l.spNoSourcesMsg,
           compact: true,
         ),
       );
@@ -162,7 +165,7 @@ class _SourcePickerSheetState extends State<_SourcePickerSheet> {
         if (playable.isEmpty)
           Padding(
             padding: EdgeInsets.only(bottom: 10),
-            child: Text('Nothing here can be played directly. Details below.', style: velaMutedStyle),
+            child: Text(l.spNothingPlayable, style: velaMutedStyle),
           ),
         for (final c in playable) ...[
           _StreamTile(candidate: c, onTap: () => Navigator.of(context).pop(c)),
@@ -171,7 +174,7 @@ class _SourcePickerSheetState extends State<_SourcePickerSheet> {
         if (unsupported.isNotEmpty) ...[
           Padding(
             padding: EdgeInsets.only(top: 12, bottom: 8),
-            child: Text('Not supported', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: VelaColors.faint, letterSpacing: 0.4)),
+            child: Text(l.spNotSupported, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: VelaColors.faint, letterSpacing: 0.4)),
           ),
           for (final c in unsupported) ...[
             _StreamTile(candidate: c, onTap: null),
@@ -209,7 +212,7 @@ class _StreamTile extends StatelessWidget {
     }
     final size = _sizeText(candidate.videoSize);
     if (size != null) tags.add(_Tag(text: size));
-    if (!playable) tags.add(const _Tag(text: 'Unsupported'));
+    if (!playable) tags.add(_Tag(text: AppL10n.of(context).spUnsupported));
 
     return Opacity(
       opacity: playable ? 1 : 0.55,

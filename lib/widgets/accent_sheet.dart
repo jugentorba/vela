@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/l10n.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 
@@ -21,6 +22,7 @@ class _AccentColorSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     final current = state.settings.accent;
+    final l = AppL10n.of(context);
     return Container(
       decoration: BoxDecoration(
         color: VelaColors.surface,
@@ -43,15 +45,15 @@ class _AccentColorSheet extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 18),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 2),
-              child: Text('Accent color', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700, letterSpacing: -0.4)),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              child: Text(l.accentTitle, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700, letterSpacing: -0.4)),
             ),
             const SizedBox(height: 4),
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 2),
               child: Text(
-                'Used for buttons, highlights, focus states and the TV guide now line across the app.',
+                l.accentSubtitle,
                 style: TextStyle(fontSize: 12.5, height: 1.4, color: VelaColors.muted),
               ),
             ),

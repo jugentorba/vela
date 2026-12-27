@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../core/jellyfin_client.dart';
+import '../l10n/l10n.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
@@ -53,7 +54,7 @@ class _JellyfinBrowserScreenState extends State<JellyfinBrowserScreen> {
       setState(() {
         _items = const [];
         _loading = false;
-        _error = 'Could not load this library.';
+        _error = AppL10n.of(context).jfLoadError;
       });
     }
   }
@@ -87,6 +88,7 @@ class _JellyfinBrowserScreenState extends State<JellyfinBrowserScreen> {
   Widget build(BuildContext context) {
     final server = widget.server;
     final label = JellyfinClient.kindLabel(server.kind);
+    final l = AppL10n.of(context);
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -109,7 +111,7 @@ class _JellyfinBrowserScreenState extends State<JellyfinBrowserScreen> {
                   GlassIconButton(
                     key: const Key('jellyfin-refresh'),
                     icon: Icons.refresh_rounded,
-                    tooltip: 'Refresh library',
+                    tooltip: l.jfRefresh,
                     onDark: false,
                     onTap: _loading ? null : _load,
                   ),
@@ -130,7 +132,7 @@ class _JellyfinBrowserScreenState extends State<JellyfinBrowserScreen> {
                                 const SizedBox(height: 12),
                                 Text(_error!, textAlign: TextAlign.center, style: TextStyle(fontSize: 13, height: 1.45, color: VelaColors.muted)),
                                 const SizedBox(height: 14),
-                                GhostButton(label: 'Try again', icon: Icons.refresh_rounded, height: 44, onTap: _load),
+                                GhostButton(label: l.homeTryAgain, icon: Icons.refresh_rounded, height: 44, onTap: _load),
                               ],
                             ),
                           ),
@@ -140,7 +142,7 @@ class _JellyfinBrowserScreenState extends State<JellyfinBrowserScreen> {
                               child: Padding(
                                 padding: const EdgeInsets.all(28),
                                 child: Text(
-                                  'No movies or episodes in this library yet.',
+                                  l.jfEmpty,
                                   textAlign: TextAlign.center,
                                   style: TextStyle(fontSize: 13, color: VelaColors.muted),
                                 ),

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../core/xtream_client.dart';
+import '../l10n/l10n.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
@@ -87,7 +88,7 @@ class _XtreamLibraryScreenState extends State<XtreamLibraryScreen> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = 'Could not load the Xtream library.';
+        _error = AppL10n.of(context).xtLoadError;
       });
     }
   }
@@ -163,6 +164,7 @@ class _XtreamLibraryScreenState extends State<XtreamLibraryScreen> {
   @override
   Widget build(BuildContext context) {
     final account = widget.account;
+    final l = AppL10n.of(context);
     final categories = _mode == 'movies' ? _vodCategories : _seriesCategories;
     final visibleVod = _selectedCategoryId == null
         ? _vodItems
@@ -182,7 +184,7 @@ class _XtreamLibraryScreenState extends State<XtreamLibraryScreen> {
                   GlassIconButton(
                     key: const Key('xtream-library-back'),
                     icon: Icons.arrow_back_rounded,
-                    tooltip: 'Back',
+                    tooltip: l.commonBack,
                     onDark: false,
                     onTap: () => Navigator.of(context).pop(),
                   ),
@@ -199,7 +201,7 @@ class _XtreamLibraryScreenState extends State<XtreamLibraryScreen> {
                   GlassIconButton(
                     key: const Key('xtream-library-refresh'),
                     icon: Icons.refresh_rounded,
-                    tooltip: 'Refresh library',
+                    tooltip: l.jfRefresh,
                     onDark: false,
                     onTap: _loading ? null : () => _loadCurrent(force: true),
                   ),
@@ -213,7 +215,7 @@ class _XtreamLibraryScreenState extends State<XtreamLibraryScreen> {
                   Expanded(
                     child: _ModeButton(
                       key: const Key('xtream-mode-movies'),
-                      label: 'Movies',
+                      label: l.xtMovies,
                       icon: Icons.movie_outlined,
                       selected: _mode == 'movies',
                       onTap: () => _setMode('movies'),
@@ -223,7 +225,7 @@ class _XtreamLibraryScreenState extends State<XtreamLibraryScreen> {
                   Expanded(
                     child: _ModeButton(
                       key: const Key('xtream-mode-series'),
-                      label: 'Series',
+                      label: l.xtSeries,
                       icon: Icons.live_tv_outlined,
                       selected: _mode == 'series',
                       onTap: () => _setMode('series'),
@@ -241,7 +243,7 @@ class _XtreamLibraryScreenState extends State<XtreamLibraryScreen> {
                   children: [
                     _CategoryChip(
                       key: const ValueKey('xtream-category-all'),
-                      label: 'All',
+                      label: l.xtAll,
                       selected: _selectedCategoryId == null,
                       onTap: () => setState(() => _selectedCategoryId = null),
                     ),
@@ -270,7 +272,7 @@ class _XtreamLibraryScreenState extends State<XtreamLibraryScreen> {
                                 const SizedBox(height: 12),
                                 Text(_error!, textAlign: TextAlign.center, style: TextStyle(fontSize: 13, height: 1.45, color: VelaColors.muted)),
                                 const SizedBox(height: 14),
-                                GhostButton(label: 'Try again', icon: Icons.refresh_rounded, height: 44, onTap: () => _loadCurrent(force: true)),
+                                GhostButton(label: l.homeTryAgain, icon: Icons.refresh_rounded, height: 44, onTap: () => _loadCurrent(force: true)),
                               ],
                             ),
                           ),
@@ -280,7 +282,7 @@ class _XtreamLibraryScreenState extends State<XtreamLibraryScreen> {
                               child: Padding(
                                 padding: const EdgeInsets.all(28),
                                 child: Text(
-                                  _mode == 'movies' ? 'No movies in this category yet.' : 'No series in this category yet.',
+                                  _mode == 'movies' ? l.xtEmptyMovies : l.xtEmptySeries,
                                   textAlign: TextAlign.center,
                                   style: TextStyle(fontSize: 13, color: VelaColors.muted),
                                 ),
@@ -492,13 +494,14 @@ class _EpisodesSheetState extends State<_EpisodesSheet> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = 'Could not load episodes for this series.';
+        _error = AppL10n.of(context).xtEpisodesLoadError;
       });
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l = AppL10n.of(context);
     return Container(
       decoration: BoxDecoration(
         color: VelaColors.surface,
@@ -524,12 +527,12 @@ class _EpisodesSheetState extends State<_EpisodesSheet> {
                         children: [
                           Text(widget.series.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: velaH2(context)),
                           const SizedBox(height: 2),
-                          Text('Episodes · tap one to play', style: TextStyle(fontSize: 12, color: VelaColors.muted)),
+                          Text(l.xtEpisodesHint, style: TextStyle(fontSize: 12, color: VelaColors.muted)),
                         ],
                       ),
                     ),
                     if (!_loading && _error == null)
-                      Text('${_episodes.length} episode${_episodes.length == 1 ? '' : 's'}', style: TextStyle(fontSize: 11.5, color: VelaColors.faint)),
+                      Text(l.xtEpisodeCount(_episodes.length), style: TextStyle(fontSize: 11.5, color: VelaColors.faint)),
                   ],
                 ),
               ),
@@ -547,14 +550,14 @@ class _EpisodesSheetState extends State<_EpisodesSheet> {
                               children: [
                                 Text(_error!, textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: VelaColors.muted, height: 1.4)),
                                 const SizedBox(height: 12),
-                                GhostButton(label: 'Try again', icon: Icons.refresh_rounded, height: 42, onTap: _load),
+                                GhostButton(label: l.homeTryAgain, icon: Icons.refresh_rounded, height: 42, onTap: _load),
                               ],
                             ),
                           )
                         : _episodes.isEmpty
                             ? Padding(
                                 padding: EdgeInsets.all(24),
-                                child: Text('No episodes were listed for this series.', style: TextStyle(fontSize: 13, color: VelaColors.muted)),
+                                child: Text(l.xtNoEpisodes, style: TextStyle(fontSize: 13, color: VelaColors.muted)),
                               )
                             : ListView.separated(
                                 shrinkWrap: true,

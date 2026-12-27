@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/l10n.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
@@ -14,6 +15,7 @@ class CustomizeScreen extends StatelessWidget {
     final state = context.watch<AppState>();
     final sections = state.homeSections;
     final settings = state.settings;
+    final l = AppL10n.of(context);
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -24,13 +26,13 @@ class CustomizeScreen extends StatelessWidget {
                 children: [
                   GlassIconButton(
                     icon: Icons.arrow_back_rounded,
-                    tooltip: 'Back',
+                    tooltip: l.commonBack,
                     onDark: false,
                     onTap: () => Navigator.of(context).pop(),
                   ),
                   const SizedBox(width: 12),
-                  const Expanded(
-                    child: Text('Customize home', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700, letterSpacing: -0.4)),
+                  Expanded(
+                    child: Text(l.cusTitle, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700, letterSpacing: -0.4)),
                   ),
                 ],
               ),
@@ -76,10 +78,11 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppL10n.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const _SectionLabel('Home appearance'),
+        _SectionLabel(l.cusHomeAppearance),
         _Panel(
           children: [
             Padding(
@@ -90,10 +93,10 @@ class _Header extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Hero spotlight', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
+                        Text(l.cusHero, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
                         SizedBox(height: 3),
                         Text(
-                          'The big banner at the top of Home. Turn it off for a poster-only layout.',
+                          l.cusHeroDesc,
                           style: TextStyle(fontSize: 12, height: 1.4, color: VelaColors.muted),
                         ),
                       ],
@@ -110,10 +113,10 @@ class _Header extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Poster size', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
+                  Text(l.cusPosterSize, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 3),
                   Text(
-                    'How large posters appear in Home rows.',
+                    l.cusPosterSizeDesc,
                     style: TextStyle(fontSize: 12, height: 1.4, color: VelaColors.muted),
                   ),
                   const SizedBox(height: 12),
@@ -137,11 +140,11 @@ class _Header extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 22),
-        const _SectionLabel('Sections on Home'),
+        _SectionLabel(l.cusSections),
         Padding(
           padding: EdgeInsets.only(bottom: 10),
           child: Text(
-            'Hold the handle to drag sections into the order you want. Use the switch to show or hide a section.',
+            l.cusDragHint,
             style: TextStyle(fontSize: 12.5, height: 1.45, color: VelaColors.muted),
           ),
         ),
@@ -219,19 +222,20 @@ class _Footer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppL10n.of(context);
     return Padding(
       padding: const EdgeInsets.only(top: 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           GhostButton(
-            label: 'Reset to defaults',
+            label: l.cusReset,
             icon: Icons.restart_alt_rounded,
             onTap: onReset,
           ),
           const SizedBox(height: 12),
           Text(
-            'Catalog rows come only from addons you added. Hidden sections can be shown again at any time.',
+            l.cusFooter,
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 11.5, height: 1.45, color: VelaColors.faint),
           ),

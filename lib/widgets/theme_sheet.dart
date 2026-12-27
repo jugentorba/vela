@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/l10n.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 
@@ -16,15 +17,25 @@ Future<void> showThemeSheet(BuildContext context) {
 
 class _ThemeOption {
   final VelaThemeMode mode;
-  final String description;
   final List<Color> preview;
-  const _ThemeOption(this.mode, this.description, this.preview);
+  const _ThemeOption(this.mode, this.preview);
+}
+
+String _themeDescription(AppL10n l, VelaThemeMode mode) {
+  switch (mode) {
+    case VelaThemeMode.dark:
+      return l.themeDescDark;
+    case VelaThemeMode.amoled:
+      return l.themeDescAmoled;
+    case VelaThemeMode.light:
+      return l.themeDescLight;
+  }
 }
 
 const _options = [
-  _ThemeOption(VelaThemeMode.dark, 'Deep charcoal surfaces with warm off-white text — the default look.', [Color(0xFF14161D), Color(0xFF0A0B10), Color(0xFFF4EEE6)]),
-  _ThemeOption(VelaThemeMode.amoled, 'True black backgrounds for OLED screens — saves battery and blends into the bezel.', [Color(0xFF000000), Color(0xFF0B0B0F), Color(0xFFF7F3EE)]),
-  _ThemeOption(VelaThemeMode.light, 'Ink-on-paper palette for bright rooms and daylight viewing.', [Color(0xFFFFFFFF), Color(0xFFF5F2ED), Color(0xFF1A1B22)]),
+  _ThemeOption(VelaThemeMode.dark, [Color(0xFF14161D), Color(0xFF0A0B10), Color(0xFFF4EEE6)]),
+  _ThemeOption(VelaThemeMode.amoled, [Color(0xFF000000), Color(0xFF0B0B0F), Color(0xFFF7F3EE)]),
+  _ThemeOption(VelaThemeMode.light, [Color(0xFFFFFFFF), Color(0xFFF5F2ED), Color(0xFF1A1B22)]),
 ];
 
 class _ThemeSheet extends StatelessWidget {
@@ -34,6 +45,7 @@ class _ThemeSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     final current = state.settings.theme;
+    final l = AppL10n.of(context);
     return Container(
       key: const Key('theme-sheet'),
       decoration: BoxDecoration(
@@ -59,12 +71,12 @@ class _ThemeSheet extends StatelessWidget {
               const SizedBox(height: 18),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 2),
-                child: Text('Theme', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700, letterSpacing: -0.4, color: VelaColors.text)),
+                child: Text(l.themeTitle, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700, letterSpacing: -0.4, color: VelaColors.text)),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(2, 4, 2, 16),
                 child: Text(
-                  'Choose how Vela looks across every screen. Accent colors work with all three themes.',
+                  l.themeSubtitle,
                   style: TextStyle(fontSize: 12.5, height: 1.4, color: VelaColors.muted),
                 ),
               ),
@@ -98,6 +110,7 @@ class _ThemeOptionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppL10n.of(context);
     return Material(
       color: selected ? VelaColors.accent.withValues(alpha: 0.12) : VelaColors.tint(0.035),
       shape: RoundedRectangleBorder(
@@ -133,7 +146,7 @@ class _ThemeOptionTile extends StatelessWidget {
                   children: [
                     Text(option.mode.label, style: TextStyle(fontSize: 14.5, fontWeight: selected ? FontWeight.w700 : FontWeight.w600, color: VelaColors.text)),
                     const SizedBox(height: 2),
-                    Text(option.description, style: TextStyle(fontSize: 11.5, height: 1.35, color: VelaColors.muted)),
+                    Text(_themeDescription(l, option.mode), style: TextStyle(fontSize: 11.5, height: 1.35, color: VelaColors.muted)),
                   ],
                 ),
               ),

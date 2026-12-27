@@ -1678,4 +1678,469 @@ class AppL10nEn extends AppL10n {
   @override
   String get playerDesktopUnsupported =>
       'Video playback isn\'t available on Windows yet. Sign in, sync, sources and library still work.';
+
+  @override
+  String get srcAddTitle => 'Add a source';
+
+  @override
+  String get srcAddSubtitle =>
+      'Paste a Stremio-compatible addon manifest link.';
+
+  @override
+  String get srcAddRights =>
+      'I own, or am authorized to access, the sources I add with this addon.';
+
+  @override
+  String get srcAddButton => 'Add source';
+
+  @override
+  String get srcAddFooter =>
+      'Vela ships with no addons or content. Only add what you are allowed to use.';
+
+  @override
+  String get srcAddErrRights =>
+      'Please confirm you are allowed to use the sources you add.';
+
+  @override
+  String get srcAddErrUrl => 'Paste an addon manifest link first.';
+
+  @override
+  String get srcAddFailed =>
+      'Could not add that addon. Check the link and try again.';
+
+  @override
+  String get plTitle => 'Add M3U playlist';
+
+  @override
+  String get plSubtitleLocal =>
+      'Paste M3U text or choose a local .m3u/.m3u8 file — channels stay on this device.';
+
+  @override
+  String get plSubtitleLink =>
+      'Add a playlist link — channels stay on this device.';
+
+  @override
+  String get plTabLink => 'Link';
+
+  @override
+  String get plTabLocal => 'Local file or text';
+
+  @override
+  String get plNameHint => 'Name (optional)';
+
+  @override
+  String get plPickFile => 'Choose .m3u / .m3u8 file';
+
+  @override
+  String get plEpgHint => 'EPG / XMLTV link (optional)';
+
+  @override
+  String get plEpgHelper =>
+      'Adds Now & Next and the TV guide. Taken from the playlist header if left empty.';
+
+  @override
+  String get plRights =>
+      'I own, or am authorized to access, the channels in this playlist.';
+
+  @override
+  String get plButton => 'Add playlist';
+
+  @override
+  String get plFooter =>
+      'Vela ships with no channels or playlists. Only add playlists you are allowed to use.';
+
+  @override
+  String get plErrTooLarge => 'That playlist file is too large (max 2 MB).';
+
+  @override
+  String get plErrRead => 'Could not read that file.';
+
+  @override
+  String get plErrRights =>
+      'Please confirm you are allowed to use this playlist.';
+
+  @override
+  String get plErrEmptyLocal =>
+      'Paste an M3U playlist or choose a local .m3u file first.';
+
+  @override
+  String get plErrEmptyLink => 'Paste an M3U playlist link first.';
+
+  @override
+  String get plErrFailed =>
+      'Could not add that playlist. Check the link and try again.';
+
+  @override
+  String get spTitle => 'Sources';
+
+  @override
+  String get spRefresh => 'Refresh sources';
+
+  @override
+  String get spClose => 'Close';
+
+  @override
+  String get spErrCheckAddons =>
+      'Could not check your addons for sources. Please try again.';
+
+  @override
+  String get spErrCheckSources => 'Could not check sources';
+
+  @override
+  String get spChecking => 'Checking your addons…';
+
+  @override
+  String get spNoSources => 'No sources found';
+
+  @override
+  String get spNoSourcesMsg =>
+      'None of your addons returned a playable source for this title.';
+
+  @override
+  String get spNothingPlayable =>
+      'Nothing here can be played directly. Details below.';
+
+  @override
+  String get spNotSupported => 'Not supported';
+
+  @override
+  String get spUnsupported => 'Unsupported';
+
+  @override
+  String get spTryAgain => 'Try again';
+
+  @override
+  String get fldNameOptional => 'Name (optional)';
+
+  @override
+  String get fldUsername => 'Username';
+
+  @override
+  String get fldPassword => 'Password';
+
+  @override
+  String get fldShowPassword => 'Show password';
+
+  @override
+  String get fldHidePassword => 'Hide password';
+
+  @override
+  String get xtTitleAdd => 'Add Xtream account';
+
+  @override
+  String get xtTitleEdit => 'Edit Xtream account';
+
+  @override
+  String get xtSubAdd =>
+      'Signs in to your provider and loads its live channels.';
+
+  @override
+  String get xtSubEdit =>
+      'Update the details and reconnect. Channels reload when you save.';
+
+  @override
+  String get xtServerHint => 'Server URL — e.g. http://host:port';
+
+  @override
+  String get xtRights =>
+      'I own, or am authorized to access, the account and channels I add.';
+
+  @override
+  String get xtSave => 'Save changes';
+
+  @override
+  String get xtConnect => 'Connect account';
+
+  @override
+  String get xtFooter =>
+      'Vela ships with no providers. Credentials are stored on this device only and are sent only to your provider.';
+
+  @override
+  String get xtErrRights =>
+      'Please confirm you are allowed to use this account.';
+
+  @override
+  String get xtErrFields => 'Enter the server, username and password.';
+
+  @override
+  String get xtErrFailed =>
+      'Could not connect to that account. Check the details and try again.';
+
+  @override
+  String get wdTitle => 'Add WebDAV server';
+
+  @override
+  String get wdSubtitle =>
+      'Connects to your own WebDAV share and lists its folders and videos.';
+
+  @override
+  String get wdServerHint => 'Server URL — e.g. https://nas.example/dav';
+
+  @override
+  String get wdRights =>
+      'I own, or am authorized to access, the media on this server.';
+
+  @override
+  String get wdConnect => 'Connect server';
+
+  @override
+  String get wdFooter =>
+      'Vela ships with no servers. Credentials are kept in secure storage on this device and are sent only to your server.';
+
+  @override
+  String get wdErrRights =>
+      'Please confirm you are allowed to access this server.';
+
+  @override
+  String get wdErrFields => 'Enter the server URL, username and password.';
+
+  @override
+  String get wdErrFailed =>
+      'Could not connect to that server. Check the details and try again.';
+
+  @override
+  String get jfTitle => 'Add Jellyfin / Emby server';
+
+  @override
+  String get jfSubtitle =>
+      'Signs in to your own server and lists its movies and episodes.';
+
+  @override
+  String get jfServerHint => 'Server URL — e.g. http://home-server:8096';
+
+  @override
+  String get jfRights =>
+      'I own, or am authorized to access, the library on this server.';
+
+  @override
+  String get jfConnect => 'Connect server';
+
+  @override
+  String get jfFooter =>
+      'Vela ships with no servers. Credentials are kept in secure storage on this device and are sent only to your server.';
+
+  @override
+  String get jfErrRights =>
+      'Please confirm you are allowed to use this server.';
+
+  @override
+  String get jfErrFields => 'Enter the server URL, username and password.';
+
+  @override
+  String get jfErrFailed =>
+      'Could not connect to that server. Check the details and try again.';
+
+  @override
+  String get accentTitle => 'Accent color';
+
+  @override
+  String get accentSubtitle =>
+      'Used for buttons, highlights, focus states and the TV guide now line across the app.';
+
+  @override
+  String get themeTitle => 'Theme';
+
+  @override
+  String get themeSubtitle =>
+      'Choose how Vela looks across every screen. Accent colors work with all three themes.';
+
+  @override
+  String get themeDescDark =>
+      'Deep charcoal surfaces with warm off-white text — the default look.';
+
+  @override
+  String get themeDescAmoled =>
+      'True black backgrounds for OLED screens — saves battery and blends into the bezel.';
+
+  @override
+  String get themeDescLight =>
+      'Ink-on-paper palette for bright rooms and daylight viewing.';
+
+  @override
+  String get subTitle => 'Subtitle appearance';
+
+  @override
+  String get subSubtitle =>
+      'Used for subtitles rendered by Vela in the player. Saved with your settings and synced across devices.';
+
+  @override
+  String get subPreview => 'The quick brown fox jumps over the lazy dog.';
+
+  @override
+  String get subTextSize => 'Text size';
+
+  @override
+  String get subBackground => 'Background';
+
+  @override
+  String get subTextColor => 'Text color';
+
+  @override
+  String get esTitle => 'Turn on encrypted sync';
+
+  @override
+  String get esSubtitle =>
+      'Uses your Vela account password — nothing else to set up.';
+
+  @override
+  String get esPasswordHint => 'Your Vela account password';
+
+  @override
+  String get esPasswordHelper =>
+      'Stays on this device and becomes the AES-256 encryption key on your other devices too when you sign in with the same email and password. It is never sent to the server.';
+
+  @override
+  String get esPrivacy =>
+      'Your sources, library, progress and settings are encrypted on this device (AES-256-GCM) before upload and sync with Vela’s built-in server automatically. If this account already has cloud data it replaces the local data here; otherwise your current data becomes the first backup.';
+
+  @override
+  String get esErrFailed =>
+      'Could not turn on sync. Check your connection and try again.';
+
+  @override
+  String get cusTitle => 'Customize home';
+
+  @override
+  String get cusHomeAppearance => 'Home appearance';
+
+  @override
+  String get cusHero => 'Hero spotlight';
+
+  @override
+  String get cusHeroDesc =>
+      'The big banner at the top of Home. Turn it off for a poster-only layout.';
+
+  @override
+  String get cusPosterSize => 'Poster size';
+
+  @override
+  String get cusPosterSizeDesc => 'How large posters appear in Home rows.';
+
+  @override
+  String get cusSections => 'Sections on Home';
+
+  @override
+  String get cusDragHint =>
+      'Hold the handle to drag sections into the order you want. Use the switch to show or hide a section.';
+
+  @override
+  String get cusReset => 'Reset to defaults';
+
+  @override
+  String get cusFooter =>
+      'Catalog rows come only from addons you added. Hidden sections can be shown again at any time.';
+
+  @override
+  String get localTitle => 'Local files';
+
+  @override
+  String get localSubtitle =>
+      'Play videos stored on this device. Picked files are copied into Vela’s private storage on this device only — they are never uploaded or cloud-synced.';
+
+  @override
+  String get localAddButton => 'Add video files';
+
+  @override
+  String get localNote =>
+      'Uses the system picker. Max 4 GB per file. Playback uses the device video player (MP4/HLS and whatever the platform supports).';
+
+  @override
+  String get localEmpty =>
+      'No local files yet. Tap Add video files to pick videos from this device.';
+
+  @override
+  String get localRemoveTitle => 'Remove local file?';
+
+  @override
+  String localRemoveBody(String name) {
+    return 'This deletes Vela’s copied version of “$name” from this device. The original file where you picked it is not touched.';
+  }
+
+  @override
+  String get localRemove => 'Remove';
+
+  @override
+  String get localRemoveTooltip => 'Remove local file';
+
+  @override
+  String localAddedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Added $count local files',
+      one: 'Added 1 local file',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get localImportFailed =>
+      'Could not import that file. Check its format or size (max 4 GB).';
+
+  @override
+  String get localPickFailed => 'Could not pick files on this device.';
+
+  @override
+  String localRemovedName(String name) {
+    return 'Removed $name';
+  }
+
+  @override
+  String get jfLoadError => 'Could not load this library.';
+
+  @override
+  String get jfRefresh => 'Refresh library';
+
+  @override
+  String get jfEmpty => 'No movies or episodes in this library yet.';
+
+  @override
+  String get wdBrowseError => 'Could not load this folder.';
+
+  @override
+  String get wdUp => 'Up';
+
+  @override
+  String get wdRefreshFolder => 'Refresh folder';
+
+  @override
+  String get wdEmpty => 'No folders or video files here.';
+
+  @override
+  String get xtLoadError => 'Could not load the Xtream library.';
+
+  @override
+  String get xtMovies => 'Movies';
+
+  @override
+  String get xtSeries => 'Series';
+
+  @override
+  String get xtAll => 'All';
+
+  @override
+  String get xtEmptyMovies => 'No movies in this category yet.';
+
+  @override
+  String get xtEmptySeries => 'No series in this category yet.';
+
+  @override
+  String get xtEpisodesLoadError => 'Could not load episodes for this series.';
+
+  @override
+  String get xtEpisodesHint => 'Episodes · tap one to play';
+
+  @override
+  String xtEpisodeCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count episodes',
+      one: '1 episode',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get xtNoEpisodes => 'No episodes were listed for this series.';
 }

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../core/webdav_client.dart';
+import '../l10n/l10n.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
@@ -55,7 +56,7 @@ class _WebDavBrowserScreenState extends State<WebDavBrowserScreen> {
       setState(() {
         _entries = const [];
         _loading = false;
-        _error = 'Could not load this folder.';
+        _error = AppL10n.of(context).wdBrowseError;
       });
     }
   }
@@ -110,6 +111,7 @@ class _WebDavBrowserScreenState extends State<WebDavBrowserScreen> {
   @override
   Widget build(BuildContext context) {
     final current = _trail.last.title;
+    final l = AppL10n.of(context);
     final visible = [
       for (final e in _entries)
         if (e.isDirectory || WebDavClient.isVideoFile(e.name)) e,
@@ -124,7 +126,7 @@ class _WebDavBrowserScreenState extends State<WebDavBrowserScreen> {
                 children: [
                   GlassIconButton(
                     icon: Icons.arrow_back_rounded,
-                    tooltip: _trail.length > 1 ? 'Up' : 'Back',
+                    tooltip: _trail.length > 1 ? l.wdUp : l.commonBack,
                     onDark: false,
                     onTap: _goBack,
                   ),
@@ -146,7 +148,7 @@ class _WebDavBrowserScreenState extends State<WebDavBrowserScreen> {
                   GlassIconButton(
                     key: const Key('webdav-refresh'),
                     icon: Icons.refresh_rounded,
-                    tooltip: 'Refresh folder',
+                    tooltip: l.wdRefreshFolder,
                     onDark: false,
                     onTap: _loading ? null : () => _load(_trail.last.url),
                   ),
@@ -167,7 +169,7 @@ class _WebDavBrowserScreenState extends State<WebDavBrowserScreen> {
                                 const SizedBox(height: 12),
                                 Text(_error!, textAlign: TextAlign.center, style: TextStyle(fontSize: 13, height: 1.45, color: VelaColors.muted)),
                                 const SizedBox(height: 14),
-                                GhostButton(label: 'Try again', icon: Icons.refresh_rounded, height: 44, onTap: () => _load(_trail.last.url)),
+                                GhostButton(label: l.homeTryAgain, icon: Icons.refresh_rounded, height: 44, onTap: () => _load(_trail.last.url)),
                               ],
                             ),
                           ),
@@ -177,7 +179,7 @@ class _WebDavBrowserScreenState extends State<WebDavBrowserScreen> {
                               child: Padding(
                                 padding: EdgeInsets.all(28),
                                 child: Text(
-                                  'No folders or video files here.',
+                                  l.wdEmpty,
                                   style: TextStyle(fontSize: 13, color: VelaColors.muted),
                                 ),
                               ),

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../core/xtream_client.dart';
+import '../l10n/l10n.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
@@ -63,11 +64,11 @@ class _AddXtreamSheetState extends State<_AddXtreamSheet> {
   Future<void> _submit() async {
     if (_busy) return;
     if (!_accepted) {
-      setState(() => _error = 'Please confirm you are allowed to use this account.');
+      setState(() => _error = AppL10n.of(context).xtErrRights);
       return;
     }
     if (_server.text.trim().isEmpty || _username.text.trim().isEmpty || _password.text.trim().isEmpty) {
-      setState(() => _error = 'Enter the server, username and password.');
+      setState(() => _error = AppL10n.of(context).xtErrFields);
       return;
     }
     setState(() {
@@ -103,13 +104,14 @@ class _AddXtreamSheetState extends State<_AddXtreamSheet> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = 'Could not connect to that account. Check the details and try again.';
+        _error = AppL10n.of(context).xtErrFailed;
       });
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l = AppL10n.of(context);
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
     return Container(
       decoration: BoxDecoration(
@@ -147,10 +149,10 @@ class _AddXtreamSheetState extends State<_AddXtreamSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(_isEdit ? 'Edit Xtream account' : 'Add Xtream account', style: velaH2(context)),
+                      Text(_isEdit ? l.xtTitleEdit : l.xtTitleAdd, style: velaH2(context)),
                       const SizedBox(height: 2),
                       Text(
-                        _isEdit ? 'Update the details and reconnect. Channels reload when you save.' : 'Signs in to your provider and loads its live channels.',
+                        _isEdit ? l.xtSubEdit : l.xtSubAdd,
                         style: velaMutedStyle,
                       ),
                     ],
@@ -167,7 +169,7 @@ class _AddXtreamSheetState extends State<_AddXtreamSheet> {
               textInputAction: TextInputAction.next,
               style: TextStyle(fontSize: 14, color: VelaColors.text),
               decoration: InputDecoration(
-                hintText: 'Name (optional)',
+                hintText: l.fldNameOptional,
                 prefixIcon: Icon(Icons.label_outline_rounded, size: 20, color: VelaColors.faint),
               ),
             ),
@@ -182,7 +184,7 @@ class _AddXtreamSheetState extends State<_AddXtreamSheet> {
               textInputAction: TextInputAction.next,
               style: TextStyle(fontSize: 14, color: VelaColors.text),
               decoration: InputDecoration(
-                hintText: 'Server URL — e.g. http://host:port',
+                hintText: l.xtServerHint,
                 prefixIcon: Icon(Icons.dns_outlined, size: 20, color: VelaColors.faint),
               ),
             ),
@@ -196,7 +198,7 @@ class _AddXtreamSheetState extends State<_AddXtreamSheet> {
               textInputAction: TextInputAction.next,
               style: TextStyle(fontSize: 14, color: VelaColors.text),
               decoration: InputDecoration(
-                hintText: 'Username',
+                hintText: l.fldUsername,
                 prefixIcon: Icon(Icons.person_outline_rounded, size: 20, color: VelaColors.faint),
               ),
             ),
@@ -212,11 +214,11 @@ class _AddXtreamSheetState extends State<_AddXtreamSheet> {
               onSubmitted: (_) => _submit(),
               style: TextStyle(fontSize: 14, color: VelaColors.text),
               decoration: InputDecoration(
-                hintText: 'Password',
+                hintText: l.fldPassword,
                 prefixIcon: Icon(Icons.lock_outline_rounded, size: 20, color: VelaColors.faint),
                 suffixIcon: IconButton(
                   onPressed: () => setState(() => _obscure = !_obscure),
-                  tooltip: _obscure ? 'Show password' : 'Hide password',
+                  tooltip: _obscure ? l.fldShowPassword : l.fldHidePassword,
                   icon: Icon(
                     _obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
                     size: 19,
@@ -248,7 +250,7 @@ class _AddXtreamSheetState extends State<_AddXtreamSheet> {
                   const SizedBox(width: 11),
                   Expanded(
                     child: Text(
-                      'I own, or am authorized to access, the account and channels I add.',
+                      l.xtRights,
                       style: TextStyle(fontSize: 12.5, height: 1.45, color: VelaColors.muted),
                     ),
                   ),
@@ -271,7 +273,7 @@ class _AddXtreamSheetState extends State<_AddXtreamSheet> {
             const SizedBox(height: 18),
             PrimaryButton(
               key: const Key('xtream-submit'),
-              label: _isEdit ? 'Save changes' : 'Connect account',
+              label: _isEdit ? l.xtSave : l.xtConnect,
               icon: _isEdit ? Icons.save_outlined : Icons.link_rounded,
               loading: _busy,
               onTap: _busy ? null : _submit,
@@ -280,7 +282,7 @@ class _AddXtreamSheetState extends State<_AddXtreamSheet> {
             const SizedBox(height: 12),
             Center(
               child: Text(
-                'Vela ships with no providers. Credentials are stored on this device only and are sent only to your provider.',
+                l.xtFooter,
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 11.5, color: VelaColors.faint, height: 1.4),
               ),

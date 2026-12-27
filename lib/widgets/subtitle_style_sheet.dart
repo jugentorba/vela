@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../core/subtitle_style.dart';
+import '../l10n/l10n.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 
@@ -24,6 +25,7 @@ class _SubtitleStyleSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     final style = SubtitleStyle.fromSettings(state.settings);
+    final l = AppL10n.of(context);
     return Container(
       key: const Key('subtitle-style-sheet'),
       decoration: BoxDecoration(
@@ -47,10 +49,10 @@ class _SubtitleStyleSheet extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 18),
-              Text('Subtitle appearance', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700, letterSpacing: -0.4, color: VelaColors.text)),
+              Text(l.subTitle, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700, letterSpacing: -0.4, color: VelaColors.text)),
               const SizedBox(height: 4),
               Text(
-                'Used for subtitles rendered by Vela in the player. Saved with your settings and synced across devices.',
+                l.subSubtitle,
                 style: TextStyle(fontSize: 12.5, height: 1.4, color: VelaColors.muted),
               ),
               const SizedBox(height: 16),
@@ -80,7 +82,7 @@ class _SubtitleStyleSheet extends StatelessWidget {
                         )
                       : null,
                   child: Text(
-                    'The quick brown fox jumps over the lazy dog.',
+                    l.subPreview,
                     key: const Key('subtitle-preview-text'),
                     textAlign: TextAlign.center,
                     style: TextStyle(
@@ -94,7 +96,7 @@ class _SubtitleStyleSheet extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 18),
-              _SectionTitle('Text size'),
+              _SectionTitle(l.subTextSize),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
@@ -109,7 +111,7 @@ class _SubtitleStyleSheet extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 18),
-              _SectionTitle('Background'),
+              _SectionTitle(l.subBackground),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
@@ -124,7 +126,7 @@ class _SubtitleStyleSheet extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 18),
-              _SectionTitle('Text color'),
+              _SectionTitle(l.subTextColor),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,

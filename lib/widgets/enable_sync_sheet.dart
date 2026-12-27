@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../core/sync_client.dart';
 import '../core/sync_crypto.dart';
+import '../l10n/l10n.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import 'common.dart';
@@ -67,13 +68,14 @@ class _EnableSyncSheetState extends State<_EnableSyncSheet> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = 'Could not turn on sync. Check your connection and try again.';
+        _error = AppL10n.of(context).esErrFailed;
       });
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l = AppL10n.of(context);
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
     return Container(
       decoration: BoxDecoration(
@@ -111,9 +113,9 @@ class _EnableSyncSheetState extends State<_EnableSyncSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Turn on encrypted sync', style: velaH2(context)),
+                      Text(l.esTitle, style: velaH2(context)),
                       const SizedBox(height: 2),
-                      Text('Uses your Vela account password — nothing else to set up.', style: velaMutedStyle),
+                      Text(l.esSubtitle, style: velaMutedStyle),
                     ],
                   ),
                 ),
@@ -131,14 +133,14 @@ class _EnableSyncSheetState extends State<_EnableSyncSheet> {
               onSubmitted: (_) => _submit(),
               style: TextStyle(fontSize: 14, color: VelaColors.text),
               decoration: InputDecoration(
-                hintText: 'Your Vela account password',
-                helperText: 'Stays on this device and becomes the AES-256 encryption key on your other devices too when you sign in with the same email and password. It is never sent to the server.',
+                hintText: l.esPasswordHint,
+                helperText: l.esPasswordHelper,
                 helperStyle: TextStyle(fontSize: 11, color: VelaColors.faint, height: 1.3),
                 helperMaxLines: 4,
                 prefixIcon: Icon(Icons.lock_outline_rounded, size: 20, color: VelaColors.faint),
                 suffixIcon: IconButton(
                   onPressed: () => setState(() => _obscure = !_obscure),
-                  tooltip: _obscure ? 'Show password' : 'Hide password',
+                  tooltip: _obscure ? l.fldShowPassword : l.fldHidePassword,
                   icon: Icon(
                     _obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
                     size: 19,
@@ -162,7 +164,7 @@ class _EnableSyncSheetState extends State<_EnableSyncSheet> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Your sources, library, progress and settings are encrypted on this device (AES-256-GCM) before upload and sync with Vela’s built-in server automatically. If this account already has cloud data it replaces the local data here; otherwise your current data becomes the first backup.',
+                      l.esPrivacy,
                       style: TextStyle(fontSize: 12, height: 1.45, color: VelaColors.muted),
                     ),
                   ),
@@ -185,7 +187,7 @@ class _EnableSyncSheetState extends State<_EnableSyncSheet> {
             const SizedBox(height: 18),
             PrimaryButton(
               key: const Key('sync-submit'),
-              label: 'Turn on encrypted sync',
+              label: l.esTitle,
               icon: Icons.cloud_upload_outlined,
               loading: _busy,
               onTap: _busy ? null : _submit,

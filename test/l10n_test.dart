@@ -22,6 +22,12 @@ import 'package:vela/screens/search_screen.dart';
 import 'package:vela/screens/settings_screen.dart';
 import 'package:vela/state/app_state.dart';
 import 'package:vela/theme.dart';
+import 'package:vela/widgets/add_playlist_sheet.dart';
+import 'package:vela/widgets/add_jellyfin_sheet.dart';
+import 'package:vela/widgets/add_source_sheet.dart';
+import 'package:vela/widgets/add_webdav_sheet.dart';
+import 'package:vela/widgets/add_xtream_sheet.dart';
+import 'package:vela/widgets/theme_sheet.dart';
 
 Widget _localizedApp(AppState state, Widget home, {Locale locale = const Locale('es')}) {
   return ChangeNotifierProvider<AppState>.value(
@@ -635,6 +641,22 @@ void main() {
     expect(es.resetSendCode, 'Enviar código');
     expect(es.resetErrWrongCode, contains('El código es incorrecto'));
     expect(es.playerDesktopUnsupported, contains('aún no está disponible en Windows'));
+    expect(es.srcAddTitle, 'Añadir una fuente');
+    expect(es.plTitle, 'Añadir lista M3U');
+    expect(es.spNoSources, 'No se encontraron fuentes');
+    expect(es.srcAddButton, 'Añadir fuente');
+    expect(es.xtTitleAdd, 'Añadir cuenta Xtream');
+    expect(es.wdTitle, 'Añadir servidor WebDAV');
+    expect(es.jfTitle, 'Añadir servidor Jellyfin / Emby');
+    expect(es.themeTitle, 'Tema');
+    expect(es.subTitle, 'Aspecto de los subtítulos');
+    expect(es.esTitle, 'Activar la sincronización cifrada');
+    expect(es.cusTitle, 'Personalizar inicio');
+    expect(es.localTitle, 'Archivos locales');
+    expect(es.localAddedCount(1), 'Añadido 1 archivo local');
+    expect(es.localAddedCount(3), 'Añadidos 3 archivos locales');
+    expect(es.xtEpisodeCount(1), contains('1 episodio'));
+    expect(es.xtEpisodesHint, 'Episodios · toca uno para reproducir');
     expect(es.resetCodeSent('a@b.co'), contains('a@b.co'));
     expect(es.authReplaceTitle, '¿Crear una cuenta nueva en este teléfono?');
     expect(es.authReplaceBody('viejo@example.com'), contains('viejo@example.com'));
@@ -666,6 +688,22 @@ void main() {
     expect(en.resetCodeSent('a@b.co'), contains('a@b.co'));
     expect(en.resetDevCodeHint('123456'), contains('123456'));
     expect(en.playerDesktopUnsupported, contains("isn't available on Windows yet"));
+    expect(en.srcAddTitle, 'Add a source');
+    expect(en.plButton, 'Add playlist');
+    expect(en.spChecking, 'Checking your addons…');
+    expect(en.xtConnect, 'Connect account');
+    expect(en.wdConnect, 'Connect server');
+    expect(en.jfServerHint, 'Server URL — e.g. http://home-server:8096');
+    expect(en.themeDescAmoled, contains('True black backgrounds'));
+    expect(en.subTextSize, 'Text size');
+    expect(en.esTitle, 'Turn on encrypted sync');
+    expect(en.cusReset, 'Reset to defaults');
+    expect(en.localEmpty, contains('No local files yet'));
+    expect(en.localAddedCount(1), 'Added 1 local file');
+    expect(en.localAddedCount(3), 'Added 3 local files');
+    expect(en.localRemovedName('clip.mp4'), 'Removed clip.mp4');
+    expect(en.xtEpisodeCount(1), '1 episode');
+    expect(en.xtEpisodeCount(4), '4 episodes');
     expect(en.authReplaceTitle, 'Create a new account on this phone?');
     expect(en.authReplaceBody('old@example.com'), contains('old@example.com'));
     expect(en.authSignInNewDeviceHint, contains('first backup'));
@@ -712,6 +750,122 @@ void main() {
     expect(find.text('Atrás'), findsOneWidget);
     expect(find.text('Reintentar'), findsOneWidget);
     expect(tester.takeException(), isNull);
+    state.dispose();
+  });
+
+  testWidgets('Spanish add-source and M3U playlist sheets translate their copy', (tester) async {
+    _usePhoneSurface(tester);
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final accounts = AccountStore(prefs, iterations: 25);
+    final state = AppState(Storage(prefs), accounts, autoSyncAfterSignIn: false);
+    await state.init();
+    await tester.pumpWidget(_localizedApp(
+      state,
+      Builder(
+        builder: (ctx) => Scaffold(
+          body: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextButton(onPressed: () => showAddSourceSheet(ctx), child: const Text('open-addon')),
+                TextButton(onPressed: () => showAddPlaylistSheet(ctx), child: const Text('open-m3u')),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ));
+    await tester.pump(const Duration(milliseconds: 200));
+
+    await tester.tap(find.text('open-addon'));
+    await tester.pump(const Duration(milliseconds: 450));
+    expect(find.text('Añadir una fuente'), findsOneWidget);
+    expect(find.textContaining('manifiesto de un addon compatible con Stremio'), findsOneWidget);
+    expect(find.textContaining('Soy dueño de las fuentes'), findsOneWidget);
+    expect(find.text('Añadir fuente'), findsOneWidget);
+    expect(find.textContaining('Vela no incluye addons ni contenido'), findsOneWidget);
+    Navigator.of(tester.element(find.text('Añadir una fuente'))).pop();
+    await tester.pump(const Duration(milliseconds: 450));
+
+    await tester.tap(find.text('open-m3u'));
+    await tester.pump(const Duration(milliseconds: 450));
+    expect(find.text('Añadir lista M3U'), findsOneWidget);
+    expect(find.text('Enlace'), findsOneWidget);
+    expect(find.text('Archivo local o texto'), findsOneWidget);
+    expect(find.text('Nombre (opcional)'), findsOneWidget);
+    expect(find.text('Enlace EPG / XMLTV (opcional)'), findsOneWidget);
+    expect(find.text('Añadir lista'), findsOneWidget);
+    expect(find.textContaining('Vela no incluye canales ni listas'), findsOneWidget);
+    Navigator.of(tester.element(find.text('Añadir lista M3U'))).pop();
+    await tester.pump(const Duration(milliseconds: 450));
+    state.dispose();
+  });
+
+  testWidgets('Spanish server forms (Xtream, WebDAV, Jellyfin) and theme sheet translate their copy', (tester) async {
+    _usePhoneSurface(tester);
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final accounts = AccountStore(prefs, iterations: 25);
+    final state = AppState(Storage(prefs), accounts, autoSyncAfterSignIn: false);
+    await state.init();
+    await tester.pumpWidget(_localizedApp(
+      state,
+      Builder(
+        builder: (ctx) => Scaffold(
+          body: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextButton(onPressed: () => showAddXtreamSheet(ctx), child: const Text('open-xtream')),
+                TextButton(onPressed: () => showAddWebDavSheet(ctx), child: const Text('open-webdav')),
+                TextButton(onPressed: () => showAddJellyfinSheet(ctx), child: const Text('open-jellyfin')),
+                TextButton(onPressed: () => showThemeSheet(ctx), child: const Text('open-theme')),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ));
+    await tester.pump(const Duration(milliseconds: 200));
+
+    await tester.tap(find.text('open-xtream'));
+    await tester.pump(const Duration(milliseconds: 450));
+    expect(find.text('Añadir cuenta Xtream'), findsOneWidget);
+    expect(find.text('Nombre (opcional)'), findsOneWidget);
+    expect(find.text('URL del servidor — p. ej. http://host:port'), findsOneWidget);
+    expect(find.text('Conectar cuenta'), findsOneWidget);
+    expect(find.textContaining('Vela no incluye proveedores'), findsOneWidget);
+    Navigator.of(tester.element(find.text('Añadir cuenta Xtream'))).pop();
+    await tester.pump(const Duration(milliseconds: 450));
+
+    await tester.tap(find.text('open-webdav'));
+    await tester.pump(const Duration(milliseconds: 450));
+    expect(find.text('Añadir servidor WebDAV'), findsOneWidget);
+    expect(find.textContaining('Se conecta a tu propio recurso WebDAV'), findsOneWidget);
+    expect(find.text('Conectar servidor'), findsOneWidget);
+    Navigator.of(tester.element(find.text('Añadir servidor WebDAV'))).pop();
+    await tester.pump(const Duration(milliseconds: 450));
+
+    await tester.tap(find.text('open-jellyfin'));
+    await tester.pump(const Duration(milliseconds: 450));
+    expect(find.text('Añadir servidor Jellyfin / Emby'), findsOneWidget);
+    expect(find.textContaining('Inicia sesión en tu propio servidor'), findsOneWidget);
+    expect(find.text('Jellyfin'), findsOneWidget);
+    expect(find.text('Emby'), findsOneWidget);
+    expect(find.text('Conectar servidor'), findsOneWidget);
+    Navigator.of(tester.element(find.text('Añadir servidor Jellyfin / Emby'))).pop();
+    await tester.pump(const Duration(milliseconds: 450));
+
+    await tester.tap(find.text('open-theme'));
+    await tester.pump(const Duration(milliseconds: 450));
+    expect(find.text('Tema'), findsOneWidget);
+    expect(find.textContaining('Elige cómo se ve Vela'), findsOneWidget);
+    expect(find.textContaining('Superficies gris carbón'), findsOneWidget);
+    expect(find.textContaining('Fondos negros puros'), findsOneWidget);
+    expect(find.textContaining('Paleta de tinta sobre papel'), findsOneWidget);
+    Navigator.of(tester.element(find.text('Tema'))).pop();
+    await tester.pump(const Duration(milliseconds: 450));
     state.dispose();
   });
 }

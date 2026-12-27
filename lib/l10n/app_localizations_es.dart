@@ -1700,4 +1700,478 @@ class AppL10nEs extends AppL10n {
   @override
   String get playerDesktopUnsupported =>
       'La reproducción de vídeo aún no está disponible en Windows. Iniciar sesión, sincronizar, las fuentes y la biblioteca siguen funcionando.';
+
+  @override
+  String get srcAddTitle => 'Añadir una fuente';
+
+  @override
+  String get srcAddSubtitle =>
+      'Pega el enlace del manifiesto de un addon compatible con Stremio.';
+
+  @override
+  String get srcAddRights =>
+      'Soy dueño de las fuentes que añado con este addon o tengo autorización para acceder a ellas.';
+
+  @override
+  String get srcAddButton => 'Añadir fuente';
+
+  @override
+  String get srcAddFooter =>
+      'Vela no incluye addons ni contenido. Añade solo lo que tengas permiso para usar.';
+
+  @override
+  String get srcAddErrRights =>
+      'Confirma que tienes permiso para usar las fuentes que añades.';
+
+  @override
+  String get srcAddErrUrl => 'Pega primero el enlace del manifiesto del addon.';
+
+  @override
+  String get srcAddFailed =>
+      'No se pudo añadir ese addon. Revisa el enlace e inténtalo de nuevo.';
+
+  @override
+  String get plTitle => 'Añadir lista M3U';
+
+  @override
+  String get plSubtitleLocal =>
+      'Pega texto M3U o elige un archivo .m3u/.m3u8 local: los canales se quedan en este dispositivo.';
+
+  @override
+  String get plSubtitleLink =>
+      'Añade el enlace de una lista: los canales se quedan en este dispositivo.';
+
+  @override
+  String get plTabLink => 'Enlace';
+
+  @override
+  String get plTabLocal => 'Archivo local o texto';
+
+  @override
+  String get plNameHint => 'Nombre (opcional)';
+
+  @override
+  String get plPickFile => 'Elegir archivo .m3u / .m3u8';
+
+  @override
+  String get plEpgHint => 'Enlace EPG / XMLTV (opcional)';
+
+  @override
+  String get plEpgHelper =>
+      'Añade «Ahora» y «A continuación» y la guía de TV. Si lo dejas vacío, se toma de la cabecera de la lista.';
+
+  @override
+  String get plRights =>
+      'Soy dueño de los canales de esta lista o tengo autorización para acceder a ellos.';
+
+  @override
+  String get plButton => 'Añadir lista';
+
+  @override
+  String get plFooter =>
+      'Vela no incluye canales ni listas. Añade solo listas que tengas permiso para usar.';
+
+  @override
+  String get plErrTooLarge =>
+      'Ese archivo de lista es demasiado grande (máx. 2 MB).';
+
+  @override
+  String get plErrRead => 'No se pudo leer ese archivo.';
+
+  @override
+  String get plErrRights => 'Confirma que tienes permiso para usar esta lista.';
+
+  @override
+  String get plErrEmptyLocal =>
+      'Pega una lista M3U o elige primero un archivo .m3u local.';
+
+  @override
+  String get plErrEmptyLink => 'Pega primero el enlace de una lista M3U.';
+
+  @override
+  String get plErrFailed =>
+      'No se pudo añadir esa lista. Revisa el enlace e inténtalo de nuevo.';
+
+  @override
+  String get spTitle => 'Fuentes';
+
+  @override
+  String get spRefresh => 'Actualizar fuentes';
+
+  @override
+  String get spClose => 'Cerrar';
+
+  @override
+  String get spErrCheckAddons =>
+      'No se pudieron buscar fuentes en tus addons. Inténtalo de nuevo.';
+
+  @override
+  String get spErrCheckSources => 'No se pudieron comprobar las fuentes';
+
+  @override
+  String get spChecking => 'Comprobando tus addons…';
+
+  @override
+  String get spNoSources => 'No se encontraron fuentes';
+
+  @override
+  String get spNoSourcesMsg =>
+      'Ninguno de tus addons devolvió una fuente reproducible para este título.';
+
+  @override
+  String get spNothingPlayable =>
+      'Nada de esto se puede reproducir directamente. Detalles abajo.';
+
+  @override
+  String get spNotSupported => 'No compatible';
+
+  @override
+  String get spUnsupported => 'No compatible';
+
+  @override
+  String get spTryAgain => 'Reintentar';
+
+  @override
+  String get fldNameOptional => 'Nombre (opcional)';
+
+  @override
+  String get fldUsername => 'Usuario';
+
+  @override
+  String get fldPassword => 'Contraseña';
+
+  @override
+  String get fldShowPassword => 'Mostrar contraseña';
+
+  @override
+  String get fldHidePassword => 'Ocultar contraseña';
+
+  @override
+  String get xtTitleAdd => 'Añadir cuenta Xtream';
+
+  @override
+  String get xtTitleEdit => 'Editar cuenta Xtream';
+
+  @override
+  String get xtSubAdd =>
+      'Inicia sesión en tu proveedor y carga sus canales en directo.';
+
+  @override
+  String get xtSubEdit =>
+      'Actualiza los datos y vuelve a conectar. Los canales se recargan al guardar.';
+
+  @override
+  String get xtServerHint => 'URL del servidor — p. ej. http://host:port';
+
+  @override
+  String get xtRights =>
+      'Soy dueño de la cuenta y los canales que añado o tengo autorización para acceder a ellos.';
+
+  @override
+  String get xtSave => 'Guardar cambios';
+
+  @override
+  String get xtConnect => 'Conectar cuenta';
+
+  @override
+  String get xtFooter =>
+      'Vela no incluye proveedores. Las credenciales se guardan solo en este dispositivo y se envían únicamente a tu proveedor.';
+
+  @override
+  String get xtErrRights =>
+      'Confirma que tienes permiso para usar esta cuenta.';
+
+  @override
+  String get xtErrFields =>
+      'Introduce el servidor, el usuario y la contraseña.';
+
+  @override
+  String get xtErrFailed =>
+      'No se pudo conectar con esa cuenta. Revisa los datos e inténtalo de nuevo.';
+
+  @override
+  String get wdTitle => 'Añadir servidor WebDAV';
+
+  @override
+  String get wdSubtitle =>
+      'Se conecta a tu propio recurso WebDAV y muestra sus carpetas y vídeos.';
+
+  @override
+  String get wdServerHint =>
+      'URL del servidor — p. ej. https://nas.example/dav';
+
+  @override
+  String get wdRights =>
+      'Soy dueño del contenido de este servidor o tengo autorización para acceder a él.';
+
+  @override
+  String get wdConnect => 'Conectar servidor';
+
+  @override
+  String get wdFooter =>
+      'Vela no incluye servidores. Las credenciales se guardan en el almacén seguro de este dispositivo y se envían solo a tu servidor.';
+
+  @override
+  String get wdErrRights =>
+      'Confirma que tienes permiso para acceder a este servidor.';
+
+  @override
+  String get wdErrFields =>
+      'Introduce la URL del servidor, el usuario y la contraseña.';
+
+  @override
+  String get wdErrFailed =>
+      'No se pudo conectar con ese servidor. Revisa los datos e inténtalo de nuevo.';
+
+  @override
+  String get jfTitle => 'Añadir servidor Jellyfin / Emby';
+
+  @override
+  String get jfSubtitle =>
+      'Inicia sesión en tu propio servidor y muestra sus películas y episodios.';
+
+  @override
+  String get jfServerHint =>
+      'URL del servidor — p. ej. http://home-server:8096';
+
+  @override
+  String get jfRights =>
+      'Soy dueño de la biblioteca de este servidor o tengo autorización para acceder a ella.';
+
+  @override
+  String get jfConnect => 'Conectar servidor';
+
+  @override
+  String get jfFooter =>
+      'Vela no incluye servidores. Las credenciales se guardan en el almacén seguro de este dispositivo y se envían solo a tu servidor.';
+
+  @override
+  String get jfErrRights =>
+      'Confirma que tienes permiso para usar este servidor.';
+
+  @override
+  String get jfErrFields =>
+      'Introduce la URL del servidor, el usuario y la contraseña.';
+
+  @override
+  String get jfErrFailed =>
+      'No se pudo conectar con ese servidor. Revisa los datos e inténtalo de nuevo.';
+
+  @override
+  String get accentTitle => 'Color de acento';
+
+  @override
+  String get accentSubtitle =>
+      'Se usa en botones, resaltados, estados de foco y la línea de «ahora» de la guía de TV en toda la app.';
+
+  @override
+  String get themeTitle => 'Tema';
+
+  @override
+  String get themeSubtitle =>
+      'Elige cómo se ve Vela en todas las pantallas. Los colores de acento funcionan con los tres temas.';
+
+  @override
+  String get themeDescDark =>
+      'Superficies gris carbón con texto blanco cálido: el aspecto predeterminado.';
+
+  @override
+  String get themeDescAmoled =>
+      'Fondos negros puros para pantallas OLED: ahorra batería y se funde con el marco.';
+
+  @override
+  String get themeDescLight =>
+      'Paleta de tinta sobre papel para habitaciones iluminadas y ver de día.';
+
+  @override
+  String get subTitle => 'Aspecto de los subtítulos';
+
+  @override
+  String get subSubtitle =>
+      'Se usa para los subtítulos que Vela dibuja en el reproductor. Se guarda en tus ajustes y se sincroniza entre dispositivos.';
+
+  @override
+  String get subPreview =>
+      'El rápido zorro marrón salta sobre el perro perezoso.';
+
+  @override
+  String get subTextSize => 'Tamaño del texto';
+
+  @override
+  String get subBackground => 'Fondo';
+
+  @override
+  String get subTextColor => 'Color del texto';
+
+  @override
+  String get esTitle => 'Activar la sincronización cifrada';
+
+  @override
+  String get esSubtitle =>
+      'Usa la contraseña de tu cuenta Vela: no hay nada más que configurar.';
+
+  @override
+  String get esPasswordHint => 'Tu contraseña de la cuenta Vela';
+
+  @override
+  String get esPasswordHelper =>
+      'Se queda en este dispositivo y también se convierte en la clave de cifrado AES-256 de tus otros dispositivos cuando inicias sesión con el mismo correo y contraseña. Nunca se envía al servidor.';
+
+  @override
+  String get esPrivacy =>
+      'Tus fuentes, biblioteca, progreso y ajustes se cifran en este dispositivo (AES-256-GCM) antes de subirse y se sincronizan automáticamente con el servidor integrado de Vela. Si esta cuenta ya tiene datos en la nube, sustituyen a los datos locales; si no, tus datos actuales se convierten en la primera copia de seguridad.';
+
+  @override
+  String get esErrFailed =>
+      'No se pudo activar la sincronización. Comprueba tu conexión e inténtalo de nuevo.';
+
+  @override
+  String get cusTitle => 'Personalizar inicio';
+
+  @override
+  String get cusHomeAppearance => 'Aspecto de Inicio';
+
+  @override
+  String get cusHero => 'Destacado principal';
+
+  @override
+  String get cusHeroDesc =>
+      'El gran cartel de la parte superior de Inicio. Desactívalo para ver solo pósters.';
+
+  @override
+  String get cusPosterSize => 'Tamaño del póster';
+
+  @override
+  String get cusPosterSizeDesc =>
+      'Cómo de grandes se ven los pósters en las filas de Inicio.';
+
+  @override
+  String get cusSections => 'Secciones en Inicio';
+
+  @override
+  String get cusDragHint =>
+      'Mantén pulsado el asa para arrastrar las secciones en el orden que quieras. Usa el interruptor para mostrar u ocultar una sección.';
+
+  @override
+  String get cusReset => 'Restablecer valores';
+
+  @override
+  String get cusFooter =>
+      'Las filas del catálogo solo vienen de los addons que añadiste. Las secciones ocultas se pueden volver a mostrar cuando quieras.';
+
+  @override
+  String get localTitle => 'Archivos locales';
+
+  @override
+  String get localSubtitle =>
+      'Reproduce vídeos guardados en este dispositivo. Los archivos elegidos se copian al almacenamiento privado de Vela solo en este dispositivo: nunca se suben ni se sincronizan en la nube.';
+
+  @override
+  String get localAddButton => 'Añadir vídeos';
+
+  @override
+  String get localNote =>
+      'Usa el selector del sistema. Máx. 4 GB por archivo. La reproducción usa el reproductor de vídeo del dispositivo (MP4/HLS y lo que admita la plataforma).';
+
+  @override
+  String get localEmpty =>
+      'Aún no hay archivos locales. Toca Añadir vídeos para elegir vídeos de este dispositivo.';
+
+  @override
+  String get localRemoveTitle => '¿Quitar el archivo local?';
+
+  @override
+  String localRemoveBody(String name) {
+    return 'Esto borra de este dispositivo la copia de «$name» que guarda Vela. El archivo original del lugar donde lo elegiste no se toca.';
+  }
+
+  @override
+  String get localRemove => 'Quitar';
+
+  @override
+  String get localRemoveTooltip => 'Quitar archivo local';
+
+  @override
+  String localAddedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Añadidos $count archivos locales',
+      one: 'Añadido 1 archivo local',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get localImportFailed =>
+      'No se pudo importar ese archivo. Comprueba su formato o tamaño (máx. 4 GB).';
+
+  @override
+  String get localPickFailed =>
+      'No se pudieron elegir archivos en este dispositivo.';
+
+  @override
+  String localRemovedName(String name) {
+    return 'Se quitó $name';
+  }
+
+  @override
+  String get jfLoadError => 'No se pudo cargar esta biblioteca.';
+
+  @override
+  String get jfRefresh => 'Actualizar biblioteca';
+
+  @override
+  String get jfEmpty => 'Aún no hay películas ni episodios en esta biblioteca.';
+
+  @override
+  String get wdBrowseError => 'No se pudo cargar esta carpeta.';
+
+  @override
+  String get wdUp => 'Subir';
+
+  @override
+  String get wdRefreshFolder => 'Actualizar carpeta';
+
+  @override
+  String get wdEmpty => 'Aquí no hay carpetas ni archivos de vídeo.';
+
+  @override
+  String get xtLoadError => 'No se pudo cargar la biblioteca Xtream.';
+
+  @override
+  String get xtMovies => 'Películas';
+
+  @override
+  String get xtSeries => 'Series';
+
+  @override
+  String get xtAll => 'Todo';
+
+  @override
+  String get xtEmptyMovies => 'Aún no hay películas en esta categoría.';
+
+  @override
+  String get xtEmptySeries => 'Aún no hay series en esta categoría.';
+
+  @override
+  String get xtEpisodesLoadError =>
+      'No se pudieron cargar los episodios de esta serie.';
+
+  @override
+  String get xtEpisodesHint => 'Episodios · toca uno para reproducir';
+
+  @override
+  String xtEpisodeCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count episodios',
+      one: '1 episodio',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get xtNoEpisodes => 'No se listaron episodios para esta serie.';
 }
