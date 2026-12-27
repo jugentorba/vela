@@ -19,6 +19,10 @@ class AddonClient {
 
   final Duration timeout;
 
+  /// One shared client keeps connections alive across manifest, catalog and
+  /// search requests instead of a fresh TLS handshake per call.
+  final http.Client _http = http.Client();
+
   /// Turns whatever the user pasted into the addon's base URL.
   static String normalizeBaseUrl(String input) {
     final raw = input.trim();
@@ -138,7 +142,7 @@ class AddonClient {
 
   Future<Map<String, dynamic>> _getJson(Uri uri) async {
     try {
-      final response = await http.get(uri, headers: const {'Accept': 'application/json'}).timeout(timeout);
+      final response = await _http.get(uri, headers: const {'Accept': 'application/json'}).timeout(timeout);
       if (response.statusCode == 404) {
         throw const AddonException('That addon does not offer this resource (404).');
       }

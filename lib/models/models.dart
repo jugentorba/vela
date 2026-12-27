@@ -16,6 +16,8 @@ class ManifestExtra {
     }
     return const ManifestExtra(name: '');
   }
+
+  Map<String, dynamic> toJson() => {'name': name, if (isRequired) 'isRequired': true};
 }
 
 class ManifestCatalog {
@@ -44,6 +46,13 @@ class ManifestCatalog {
           .toList(),
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        'type': type,
+        'id': id,
+        'name': name,
+        'extra': extra.map((e) => e.toJson()).toList(),
+      };
 }
 
 class ManifestResource {

@@ -4056,6 +4056,12 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'{received} of {total}'**
   String downloadOfTotal(String received, String total);
+
+  /// No description provided for @playerCheckSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Check sources'**
+  String get playerCheckSources;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

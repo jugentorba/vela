@@ -61,10 +61,18 @@ class _SearchScreenState extends State<SearchScreen> {
 
   Future<void> _run(String query) async {
     final id = ++_requestId;
-    setState(() => _searching = true);
+    setState(() {
+      _searching = true;
+      _results = null;
+    });
     List<MediaItem> results = const [];
     try {
-      results = await context.read<AppState>().search(query);
+      // Local/library matches arrive synchronously; addon results stream in
+      // as each addon answers.
+      results = await context.read<AppState>().search(query, onUpdate: (partial) {
+        if (!mounted || id != _requestId) return;
+        setState(() => _results = partial);
+      });
     } catch (_) {
       results = const [];
     }

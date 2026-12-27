@@ -32,6 +32,7 @@ class Storage {
   static const _kProfiles = 'vela.profiles.v1';
   static const _kActiveProfile = 'vela.profile.active.v1';
   static const _kUiLanguage = 'vela.language.v1';
+  static const _kCatalogCache = 'vela.catalogs.cache.v1';
 
   static const _profileScopedBases = [_kLibrary, _kProgress, _kSettings, _kChannelFavorites];
 
@@ -321,6 +322,63 @@ class Storage {
       _writeSecret(_kMediaServers, jsonEncode(servers.map((e) => e.toJson()).toList()));
 
   // --- local media files (device-only; paths are never synced) ---
+  /// Last successfully loaded home catalogs (capped), shown instantly on the
+  /// next launch while fresh data loads in the background.
+  List<CatalogRow> loadCatalogCache() {
+    final raw = _prefs.getString(_kCatalogCache);
+    if (raw == null || raw.isEmpty) return const [];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return const [];
+      final rows = <CatalogRow>[];
+      for (final r in decoded) {
+        if (r is! Map) continue;
+        final addonName = (r['addonName'] ?? '').toString();
+        final addonUrl = (r['addonUrl'] ?? '').toString();
+        final catalogRaw = r['catalog'];
+        if (addonUrl.isEmpty || catalogRaw is! Map) continue;
+        final itemsRaw = r['items'];
+        final items = <MediaItem>[];
+        if (itemsRaw is List) {
+          for (final it in itemsRaw) {
+            if (it is Map) items.add(MediaItem.fromJson(Map<String, dynamic>.from(it)));
+          }
+        }
+        if (items.isEmpty) continue;
+        rows.add(CatalogRow(
+          addonName: addonName,
+          addonUrl: addonUrl,
+          catalog: ManifestCatalog.fromJson(Map<String, dynamic>.from(catalogRaw)),
+          items: items,
+        ));
+      }
+      return rows;
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<void> saveCatalogCache(List<CatalogRow> rows) async {
+    try {
+      const maxRows = 40;
+      const maxItems = 40;
+      final data = [
+        for (final r in rows.where((r) => r.items.isNotEmpty).take(maxRows))
+          {
+            'addonName': r.addonName,
+            'addonUrl': r.addonUrl,
+            'catalog': r.catalog.toJson(),
+            'items': r.items.take(maxItems).map((i) => i.toJson()).toList(),
+          }
+      ];
+      await _prefs.setString(_kCatalogCache, jsonEncode(data));
+    } catch (_) {
+      // A missing cache only means the next launch starts from a spinner.
+    }
+  }
+
+  Future<void> clearCatalogCache() => _prefs.remove(_kCatalogCache);
+
   List<LocalMediaFile> loadLocalMedia() {
     final raw = _prefs.getString(_kLocalMedia);
     if (raw == null || raw.isEmpty) return [];
@@ -430,6 +488,7 @@ class Storage {
     await _prefs.remove(_kPinGuard);
     await _prefs.remove(_kIntroMarkers);
     await _prefs.remove(_kLocalMedia);
+    await _prefs.remove(_kCatalogCache);
     await _prefs.remove(_kProfiles);
     await _prefs.remove(_kActiveProfile);
     final stale = <String>[];

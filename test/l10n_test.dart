@@ -659,6 +659,7 @@ void main() {
     expect(es.xtEpisodeCount(1), contains('1 episodio'));
     expect(es.xtEpisodesHint, 'Episodios · toca uno para reproducir');
     expect(es.playerSubtitleDelayValue('+0.5 s'), 'Retardo de subtítulos: +0.5 s');
+    expect(es.playerCheckSources, 'Comprobar fuentes');
     expect(es.playerSubtitleDelayLess, '0,5 s antes');
     expect(es.playerSubtitleDelayMore, '0,5 s después');
     expect(es.playerSubtitleDelayReset, 'Restablecer retardo');
@@ -722,6 +723,7 @@ void main() {
     expect(en.xtEpisodeCount(1), '1 episode');
     expect(en.xtEpisodeCount(4), '4 episodes');
     expect(en.playerSubtitleDelayValue('-1.0 s'), 'Subtitle delay: -1.0 s');
+    expect(en.playerCheckSources, 'Check sources');
     expect(en.playerSubtitleDelayHint, 'Positive values show subtitles later.');
     expect(en.syncDetailsTitle, 'Sync details');
     expect(en.syncDetailsStatus, 'Status');

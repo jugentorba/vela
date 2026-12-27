@@ -1175,5 +1175,6 @@
         "type": "String"
       }
     }
-  }
+  },
+  "playerCheckSources": "Check sources"
 }

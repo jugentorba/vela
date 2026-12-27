@@ -1494,6 +1494,25 @@ class _PlayerScreenState extends State<PlayerScreen> {
     );
   }
 
+  /// Opens the Sources sheet from a failed / no-sources state so the user can
+  /// inspect the resources list and retry with any pick.
+  Future<void> _checkSources() async {
+    for (final c in _controllers.toList()) {
+      _disposeQuietly(c);
+    }
+    _controllers.clear();
+    _controller = null;
+    final picked = await showSourcePickerSheet(
+      context,
+      item: _item,
+      streamId: _streamId,
+      title: _displayTitle,
+    );
+    if (picked == null || !mounted || _disposed) return;
+    _manualCandidates = [picked];
+    await _start(manualCandidates: [picked]);
+  }
+
   Future<void> _applySubtitle(SubtitleTrack? track) async {
     if (track == null) {
       setState(() {
@@ -1634,32 +1653,52 @@ class _PlayerScreenState extends State<PlayerScreen> {
   Widget _buildStatus() {
     final l = AppL10n.of(context);
     if (_phase == _Phase.loading) {
-      return Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const VelaLogo(size: 42),
-              const SizedBox(height: 18),
-              const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.4)),
-              const SizedBox(height: 16),
-              Text(
-                l.playerFindingSource,
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: VelaColors.text),
-                textAlign: TextAlign.center,
+      return Stack(
+        children: [
+          Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const VelaLogo(size: 42),
+                  const SizedBox(height: 18),
+                  const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.4)),
+                  const SizedBox(height: 16),
+                  Text(
+                    l.playerFindingSource,
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: VelaColors.text),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    _displayTitle,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 12.5, color: VelaColors.muted),
+                  ),
+                ],
               ),
-              const SizedBox(height: 6),
-              Text(
-                _displayTitle,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12.5, color: VelaColors.muted),
-              ),
-            ],
+            ),
           ),
-        ),
+          // Always offer a way back while sources are being searched — iOS has
+          // no system back button and the player top bar only exists once ready.
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Align(
+                alignment: Alignment.topLeft,
+                child: GlassIconButton(
+                  key: const Key('player-loading-back'),
+                  icon: Icons.arrow_back_rounded,
+                  tooltip: l.commonBack,
+                  onTap: () => Navigator.of(context).pop(),
+                ),
+              ),
+            ),
+          ),
+        ],
       );
     }
 
@@ -1687,6 +1726,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   runSpacing: 10,
                   children: [
                     GhostButton(label: l.commonBack, icon: Icons.arrow_back_rounded, onTap: () => Navigator.of(context).pop()),
+                    GhostButton(
+                      key: const Key('player-check-sources'),
+                      label: l.playerCheckSources,
+                      icon: Icons.playlist_play_rounded,
+                      onTap: _checkSources,
+                    ),
                     GhostButton(
                       label: l.homeTryAgain,
                       icon: Icons.refresh_rounded,

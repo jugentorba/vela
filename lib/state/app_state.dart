@@ -13,6 +13,7 @@ import '../core/biometric_auth.dart';
 import '../core/download_policy.dart';
 import '../core/jellyfin_client.dart';
 import '../core/m3u.dart';
+import '../core/search_rank.dart';
 import '../core/profile_pin.dart';
 import '../core/xmltv.dart';
 import '../core/xtream_client.dart';
@@ -42,7 +43,9 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     this.downloadClientFactory,
     this.autoSyncAfterSignIn = true,
     SyncClient? syncClient,
-  }) : _syncHttpClient = syncClient ?? SyncClient();
+    AddonClient? addonClient,
+  })  : _syncHttpClient = syncClient ?? SyncClient(),
+        _client = addonClient ?? AddonClient();
 
   final Storage _storage;
   final AccountStore _accounts;
@@ -68,7 +71,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   final bool autoSyncAfterSignIn;
   final Map<String, int> _pinFailures = {};
   final Map<String, int> _pinLockedUntil = {};
-  final AddonClient _client = AddonClient();
+  final AddonClient _client;
   final XtreamClient _xtreamClient = XtreamClient();
   final SyncClient _syncHttpClient;
 
@@ -1052,13 +1055,20 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   // ------------------------------------------------------------------ sources
 
   Future<void> refreshSources() async {
+    // Show the rows cached from the last session immediately so Home never
+    // starts from an empty spinner, then refresh in the background.
+    if (catalogRows.isEmpty) {
+      final cached = _storage.loadCatalogCache().where((r) => addons.any((a) => a.enabled && a.url == r.addonUrl)).toList();
+      if (cached.isNotEmpty) catalogRows = cached;
+    }
     catalogsLoading = true;
-    notifyListeners();
+    if (!_disposed) notifyListeners();
 
     addonErrors.clear();
     if (manifests.isNotEmpty) manifests.clear();
 
     final enabled = addons.where((a) => a.enabled).toList();
+    final previousRows = List<CatalogRow>.of(catalogRows);
     final loaded = <String, AddonManifest>{};
 
     await Future.wait(enabled.map((cfg) async {
@@ -1070,7 +1080,18 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     }));
     manifests.addAll(loaded);
 
-    await _reloadCatalogs(notifyStart: false);
+    // Addons whose manifest could not be loaded this time (e.g. briefly
+    // offline) keep their previous rows instead of vanishing from Home.
+    final failedUrls = enabled.map((a) => a.url).where((u) => !loaded.containsKey(u)).toSet();
+    final fallback = previousRows.where((r) => failedUrls.contains(r.addonUrl)).toList();
+
+    if (enabled.isNotEmpty && loaded.isEmpty) {
+      // Nothing reachable right now: keep whatever Home is already showing.
+      catalogsLoading = false;
+      if (!_disposed) notifyListeners();
+      return;
+    }
+    await _reloadCatalogs(notifyStart: false, fallbackRows: fallback);
   }
 
   bool _supportsCatalog(AddonManifest manifest, String type) {
@@ -1078,41 +1099,11 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     return r != null && r.types.contains(type);
   }
 
-  Future<void> _reloadCatalogs({bool notifyStart = true}) async {
-    if (notifyStart) {
-      catalogsLoading = true;
-      notifyListeners();
-    }
-    final rows = <CatalogRow>[];
-    final jobs = <Future<void>>[];
-
-    for (final cfg in addons.where((a) => a.enabled)) {
-      final manifest = manifests[cfg.url];
-      if (manifest == null) continue;
-      for (final catalog in manifest.catalogs) {
-        if (!_supportsCatalog(manifest, catalog.type)) continue;
-        jobs.add(() async {
-          try {
-            final items = await _client.fetchCatalog(cfg.url, catalog);
-            if (items.isNotEmpty) {
-              rows.add(CatalogRow(
-                addonName: manifest.name,
-                addonUrl: cfg.url,
-                catalog: catalog,
-                items: items,
-              ));
-            }
-          } catch (e) {
-            // A single failing catalog should never break the rest of the home screen.
-          }
-        }());
-      }
-    }
-
-    await Future.wait(jobs);
-    // Keep rows in the user's addon order and each manifest's catalog order,
-    // regardless of which HTTP response happened to finish first.
-    rows.sort((a, b) {
+  /// Keeps rows in the user's addon order and each manifest's catalog order,
+  /// regardless of which HTTP response happened to finish first.
+  List<CatalogRow> _orderCatalogRows(List<CatalogRow> rows) {
+    final sorted = List<CatalogRow>.of(rows);
+    sorted.sort((a, b) {
       final ai = addons.indexWhere((cfg) => cfg.url == a.addonUrl);
       final bi = addons.indexWhere((cfg) => cfg.url == b.addonUrl);
       if (ai != bi) return ai.compareTo(bi);
@@ -1120,9 +1111,57 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       final bc = manifests[b.addonUrl]?.catalogs.indexWhere((c) => c.id == b.catalog.id && c.type == b.catalog.type) ?? 0;
       return ac.compareTo(bc);
     });
-    catalogRows = rows;
+    return sorted;
+  }
+
+  Future<void> _reloadCatalogs({bool notifyStart = true, List<CatalogRow> fallbackRows = const []}) async {
+    if (notifyStart) {
+      catalogsLoading = true;
+      if (!_disposed) notifyListeners();
+    }
+    final slots = <({String addonUrl, String addonName, ManifestCatalog catalog})>[];
+    for (final cfg in addons.where((a) => a.enabled)) {
+      final manifest = manifests[cfg.url];
+      if (manifest == null) continue;
+      for (final catalog in manifest.catalogs) {
+        if (!_supportsCatalog(manifest, catalog.type)) continue;
+        slots.add((addonUrl: cfg.url, addonName: manifest.name, catalog: catalog));
+      }
+    }
+
+    final results = List<CatalogRow?>.filled(slots.length, null);
+    final jobs = <Future<void>>[];
+    for (var i = 0; i < slots.length; i++) {
+      final slot = slots[i];
+      jobs.add(() async {
+        try {
+          final items = await _client.fetchCatalog(slot.addonUrl, slot.catalog);
+          if (items.isEmpty) return;
+          results[i] = CatalogRow(
+            addonName: slot.addonName,
+            addonUrl: slot.addonUrl,
+            catalog: slot.catalog,
+            items: items,
+          );
+          // Publish this catalog the moment it arrives so Home fills in
+          // progressively instead of waiting for the slowest addon.
+          catalogRows = _orderCatalogRows([
+            for (final r in results) ?r,
+            ...fallbackRows,
+          ]);
+          if (!_disposed) notifyListeners();
+        } catch (_) {
+          // A single failing catalog should never break the rest of the home screen.
+        }
+      }());
+    }
+
+    await Future.wait(jobs);
+    final fresh = [for (final r in results) ?r];
+    catalogRows = _orderCatalogRows([...fresh, ...fallbackRows]);
     catalogsLoading = false;
-    notifyListeners();
+    unawaited(_storage.saveCatalogCache(catalogRows));
+    if (!_disposed) notifyListeners();
   }
 
   Future<AddonManifest> addAddon(String input) async {
@@ -1160,34 +1199,37 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   // ------------------------------------------------------------------- search
 
-  Future<List<MediaItem>> search(String query) async {
-    final q = query.trim().toLowerCase();
+  Future<List<MediaItem>> search(String query, {void Function(List<MediaItem>)? onUpdate}) async {
+    final q = query.trim();
     if (q.isEmpty) return [];
 
-    final results = <String, MediaItem>{};
+    final found = <String, MediaItem>{};
 
-    // Instant local matches from catalogs the user already added.
+    void addIfMatch(MediaItem item) {
+      if (searchScore(item.name, q) <= 0) return;
+      found.putIfAbsent(item.key, () => item);
+    }
+
+    // Instant local matches: already-loaded catalogs, library and local files.
     for (final row in catalogRows) {
       for (final item in row.items) {
-        if (item.name.toLowerCase().contains(q)) {
-          results.putIfAbsent(item.key, () => item);
-        }
+        addIfMatch(item);
       }
     }
     for (final item in _library) {
-      if (item.name.toLowerCase().contains(q)) {
-        results.putIfAbsent(item.key, () => item);
-      }
+      addIfMatch(item);
     }
-    // Device-local video files (matched by file name; never uploaded).
     for (final file in localMedia) {
-      if (file.name.toLowerCase().contains(q)) {
+      if (searchScore(file.name, q) > 0) {
         final item = MediaItem(id: 'local:${file.id}', type: 'local', name: file.name);
-        results.putIfAbsent(item.key, () => item);
+        found.putIfAbsent(item.key, () => item);
       }
     }
+    if (found.isNotEmpty) onUpdate?.call(rankSearchResults(found.values, q));
 
-    // Server-side search on catalogs that declare the "search" extra.
+    // Server-side search on catalogs that declare the "search" extra. Results
+    // stream in as each addon answers; loosely related addon hits are filtered
+    // out and same-title results from different addons are merged/ranked.
     final jobs = <Future<void>>[];
     for (final cfg in addons.where((a) => a.enabled)) {
       final manifest = manifests[cfg.url];
@@ -1197,10 +1239,15 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
         if (!_supportsCatalog(manifest, catalog.type)) continue;
         jobs.add(() async {
           try {
-            final items = await _client.fetchCatalog(cfg.url, catalog, extra: {'search': query.trim()});
+            final items = await _client.fetchCatalog(cfg.url, catalog, extra: {'search': q});
+            var changed = false;
             for (final item in items) {
-              results.putIfAbsent(item.key, () => item);
+              if (searchScore(item.name, q) <= 0) continue;
+              if (found.containsKey(item.key)) continue;
+              found[item.key] = item;
+              changed = true;
             }
+            if (changed) onUpdate?.call(rankSearchResults(found.values, q));
           } catch (_) {
             // Ignore this catalog's search failure.
           }
@@ -1208,10 +1255,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       }
     }
     await Future.wait(jobs);
-
-    final list = results.values.toList()
-      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-    return list;
+    return rankSearchResults(found.values, q);
   }
 
   bool get hasSearchableCatalog {

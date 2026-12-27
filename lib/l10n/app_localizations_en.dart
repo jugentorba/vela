@@ -2287,4 +2287,7 @@ class AppL10nEn extends AppL10n {
   String downloadOfTotal(String received, String total) {
     return '$received of $total';
   }
+
+  @override
+  String get playerCheckSources => 'Check sources';
 }

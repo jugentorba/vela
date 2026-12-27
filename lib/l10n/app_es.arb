@@ -1074,5 +1074,6 @@
   "downloadCancel": "Cancelar descarga",
   "downloadDismiss": "Descartar",
   "downloadStarted": "Descargando {name}…",
-  "downloadOfTotal": "{received} de {total}"
+  "downloadOfTotal": "{received} de {total}",
+  "playerCheckSources": "Comprobar fuentes"
 }
