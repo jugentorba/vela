@@ -842,7 +842,7 @@ class SettingsScreen extends StatelessWidget {
                           children: [
                             const Text('Vela', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                             const SizedBox(height: 2),
-                            Text(l.settingsVersion('1.48.0 (M49)'), style: TextStyle(fontSize: 12, color: VelaColors.muted)),
+                            Text(l.settingsVersion('1.49.0 (M50)'), style: TextStyle(fontSize: 12, color: VelaColors.muted)),
                             const SizedBox(height: 8),
                             Text(
                               l.settingsAboutBody,
@@ -860,7 +860,7 @@ class SettingsScreen extends StatelessWidget {
                   onTap: () => showLicensePage(
                     context: context,
                     applicationName: 'Vela',
-                    applicationVersion: '1.48.0',
+                    applicationVersion: '1.49.0',
                     applicationLegalese: l.settingsLegalese,
                   ),
                 ),

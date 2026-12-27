@@ -1,7 +1,29 @@
 import '../models/models.dart';
 import 'language_hints.dart';
+import 'search_rank.dart' show foldSearchText;
 
 class StreamRanker {
+  static final RegExp _trailerPattern = RegExp(
+    r'\btrailers?\b|\bteasers?\b|\bsamples?\b|\bpromos?\b|\bfirst look\b|\bsneak peek\b',
+  );
+
+  /// True when [rawText] describes a trailer, teaser, sample or promo clip
+  /// rather than a full movie/episode. Case- and accent-insensitive
+  /// (“Tráiler” counts); “Trailer Park …” titles are not flagged.
+  static bool looksLikeTrailerOrSample(String rawText) {
+    if (rawText.trim().isEmpty) return false;
+    final folded = foldSearchText(rawText).replaceAll('trailer park', ' ');
+    return _trailerPattern.hasMatch(folded);
+  }
+
+  /// Words from a URL (path + query) with separators turned into spaces, so
+  /// `/media/official_trailer-1080p.mp4?token=x` → `media official trailer 1080p mp4 token x`.
+  static String _urlWords(String url) {
+    final uri = Uri.tryParse(url);
+    final raw = uri == null ? url : '${uri.path} ${uri.query}';
+    return raw.replaceAll(RegExp(r'[_\-./?&=+%]+'), ' ');
+  }
+
   static StreamCandidate fromJson(
     Map<String, dynamic> json, {
     required String addonName,
@@ -78,6 +100,10 @@ class StreamRanker {
       );
     }
 
+    // Trailers, teasers, samples and promo clips are never the movie: mark the
+    // source as non-playable so auto-pick skips it and the Sources sheet lists
+    // it as “Trailer or sample clip — not the full title”.
+    final trailerLike = looksLikeTrailerOrSample(text) || looksLikeTrailerOrSample(_urlWords(url));
     final score = _score(text: text, resolution: resolution, tier: tier, videoSize: videoSize);
     return StreamCandidate(
       addonName: addonName,
@@ -91,9 +117,11 @@ class StreamRanker {
       qualityTag: qualityTag,
       sourceTier: tier.label,
       videoSize: videoSize,
-      score: score,
-      playable: true,
+      score: trailerLike ? 0 : score,
+      playable: !trailerLike,
+      unsupportedReason: trailerLike ? 'Trailer or sample clip — not the full title' : null,
       headers: headers,
+      isTrailer: trailerLike,
     );
   }
 

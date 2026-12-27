@@ -351,6 +351,10 @@ class StreamCandidate {
   final String? unsupportedReason;
   final Map<String, String> headers;
 
+  /// True when the source looks like a trailer / teaser / sample clip rather
+  /// than the full title (always non-playable; never auto-picked).
+  final bool isTrailer;
+
   /// Absolute path of a local device file; when set the player opens the file
   /// directly instead of [url].
   final String? localPath;
@@ -372,6 +376,7 @@ class StreamCandidate {
     this.unsupportedReason,
     this.headers = const {},
     this.localPath,
+    this.isTrailer = false,
   });
 
   StreamCandidate copyWith({double? score, bool? playable, String? unsupportedReason}) => StreamCandidate(
@@ -391,6 +396,7 @@ class StreamCandidate {
         unsupportedReason: unsupportedReason ?? this.unsupportedReason,
         headers: headers,
         localPath: localPath,
+        isTrailer: isTrailer,
       );
 
   String get displayTitle {

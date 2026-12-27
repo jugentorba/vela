@@ -7,6 +7,8 @@ import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:video_player/video_player.dart';
 
+import 'playback_support.dart';
+
 /// Video controller used by the player (M48).
 ///
 /// * **Android / macOS:** drives the platform `video_player` implementation
@@ -99,23 +101,43 @@ class VelaVideoController extends ValueNotifier<VideoPlayerValue> {
 
   bool get _isIOS => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
 
+  /// How long AVPlayer may take to initialize before libmpv takes over on iOS.
+  /// Streams AVPlayer cannot open would otherwise waste the player's full 15 s
+  /// candidate timeout before falling back; 8 s leaves room for cold starts
+  /// (first AVPlayer use after a fresh install / on a busy device).
+  static const Duration _nativeInitTimeout = Duration(seconds: 8);
+
+  /// True when the path extension tells us AVPlayer cannot open this file
+  /// (MKV, AVI, WebM, FLV, raw MPEG-TS, …), so libmpv is used straight away.
+  bool get _isMpvOnlyPath {
+    if (_file != null) return preferLibmpvForPath(_file!.path);
+    final url = _url;
+    if (url == null) return false;
+    return preferLibmpvForPath(url.path);
+  }
+
   /// libmpv native libraries are bundled for iOS only. A `platformView`
   /// controller (AVPlayerLayer retry) also stays on the native engine.
   bool get _mpvAllowed => _isIOS && _nativeViewType != VideoViewType.platformView;
 
   Future<void> initialize() async {
     if (_disposed) throw StateError('VelaVideoController disposed');
-    if (_mpvAllowed && _preferMpv) {
+    if (_mpvAllowed && (_preferMpv || _isMpvOnlyPath)) {
       await _startMpv();
       return;
     }
     try {
-      await _initNative();
+      await _initNative().timeout(_nativeInitTimeout);
       if (_disposed) return;
       final v = _native?.value;
       if (!_mpvAllowed || (v != null && v.size.width > 0 && v.size.height > 0)) return;
       // AVPlayer initialized but reports no video track size (audio-only /
       // black picture). Fall back to libmpv before giving up.
+    } on TimeoutException {
+      // AVPlayer is taking too long (or hanging on a container it cannot
+      // open): hand the stream straight to libmpv instead of waiting 15 s.
+      if (!_mpvAllowed) rethrow;
+      await _teardownNative();
     } catch (_) {
       if (!_mpvAllowed) rethrow;
     }
@@ -138,19 +160,18 @@ class VelaVideoController extends ValueNotifier<VideoPlayerValue> {
     _native = c;
     c.addListener(_onNativeValue);
     await c.initialize();
-    if (_disposed) {
+    if (_disposed || !identical(_native, c)) {
+      // The controller was disposed or handed over to libmpv while AVPlayer
+      // was still initializing (native init timeout).
       c.removeListener(_onNativeValue);
       try {
         await c.dispose();
       } catch (_) {}
-      if (identical(_native, c)) _native = null;
       return;
     }
-    if (identical(_native, c)) {
-      _usingMpv = false;
-      value = c.value;
-      engineRevision.value++;
-    }
+    _usingMpv = false;
+    value = c.value;
+    engineRevision.value++;
   }
 
   void _onNativeValue() {
@@ -165,7 +186,7 @@ class VelaVideoController extends ValueNotifier<VideoPlayerValue> {
     }
     value = v;
     // iOS watchdog: AVPlayer is "playing" (audio) but never reports video size.
-    if (_mpvAllowed && !_switchingToMpv && v.isPlaying && v.position > const Duration(milliseconds: 2500) && v.size.width <= 0) {
+    if (_mpvAllowed && !_switchingToMpv && v.isPlaying && v.position > const Duration(milliseconds: 1500) && v.size.width <= 0) {
       unawaited(_fallbackToMpvFromNative(position: v.position, autoplay: true));
     }
   }

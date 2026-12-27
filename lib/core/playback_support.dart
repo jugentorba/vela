@@ -37,3 +37,31 @@ bool needsPlatformViewFallback({
   if (p != TargetPlatform.iOS && p != TargetPlatform.macOS) return false;
   return videoWidth <= 0 || videoHeight <= 0;
 }
+
+/// Container extensions that AVPlayer plays natively (plus audio-only files).
+/// Everything else is started directly on libmpv on iOS, because AVPlayer
+/// cannot open it (MKV, AVI, WebM, FLV, raw MPEG-TS, …) and trying AVPlayer
+/// first would only waste several seconds before falling back.
+const Set<String> kNativeFriendlyExtensions = {
+  'mp4', 'm4v', 'mov', 'm3u8', 'mp3', 'm4a', 'aac', 'wav', 'aiff', 'aif',
+};
+
+/// True when [path] (a URL path, file path or bare file name) has an extension
+/// that AVPlayer cannot play natively and should therefore open on libmpv
+/// directly (iOS only — other platforms ignore this hint).
+///
+/// Paths without an extension (typical for addon proxy URLs, which usually
+/// redirect to HLS/MP4) return false so AVPlayer is still tried first.
+bool preferLibmpvForPath(String path) {
+  final trimmed = path.trim();
+  if (trimmed.isEmpty) return false;
+  final clean = trimmed.split('?').first.split('#').first;
+  final segments = clean.split('/').where((s) => s.trim().isNotEmpty).toList();
+  if (segments.isEmpty) return false;
+  final name = segments.last.toLowerCase();
+  final dot = name.lastIndexOf('.');
+  if (dot <= 0 || dot == name.length - 1) return false;
+  final ext = name.substring(dot + 1);
+  if (!RegExp(r'^[a-z0-9]{1,6}$').hasMatch(ext)) return false;
+  return !kNativeFriendlyExtensions.contains(ext);
+}

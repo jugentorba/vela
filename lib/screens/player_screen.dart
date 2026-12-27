@@ -289,7 +289,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
       candidates = manualCandidates;
     } else {
       try {
-        candidates = await _state.fetchStreams(_type, _streamId);
+        // Start as soon as the first addon answers (plus a short grace
+        // window for the other fast addons) instead of waiting for all.
+        candidates = await _state.fetchStreams(_type, _streamId, grace: const Duration(milliseconds: 350));
       } catch (_) {
         candidates = const [];
       }

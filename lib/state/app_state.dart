@@ -1306,20 +1306,47 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     throw const AddonException('No details were found for this title.');
   }
 
-  Future<List<StreamCandidate>> fetchStreams(String type, String id) async {
+  /// Fetches stream sources from every enabled addon that supports `stream`
+  /// for this title, ranked and filtered by the user's preferences.
+  ///
+  /// With [grace] > 0 the call returns as soon as an addon has answered with
+  /// sources **plus** at most [grace] of waiting for the remaining addons
+  /// (whichever comes first) — the player uses this to start playback quickly
+  /// instead of waiting for the slowest addon (up to the 8 s addon timeout).
+  /// With [grace] == 0 (default, e.g. the Sources sheet) it waits for all.
+  Future<List<StreamCandidate>> fetchStreams(String type, String id, {Duration grace = Duration.zero}) async {
     final targets = addons
         .where((a) => a.enabled && (manifests[a.url]?.supports('stream', type, id) ?? false))
         .toList();
+    if (targets.isEmpty) return [];
     final all = <StreamCandidate>[];
-    await Future.wait(targets.map((cfg) async {
-      try {
-        final manifest = manifests[cfg.url]!;
-        final list = await _client.fetchStreams(cfg.url, manifest.name, type, id);
-        all.addAll(list);
-      } catch (_) {
-        // One addon failing must not block the others.
-      }
-    }));
+    final completer = Completer<void>();
+    var remaining = targets.length;
+    Timer? graceTimer;
+
+    void finish() {
+      graceTimer?.cancel();
+      if (!completer.isCompleted) completer.complete();
+    }
+
+    for (final cfg in targets) {
+      () async {
+        try {
+          final manifest = manifests[cfg.url]!;
+          final list = await _client.fetchStreams(cfg.url, manifest.name, type, id);
+          all.addAll(list);
+          if (grace > Duration.zero && list.isNotEmpty) {
+            graceTimer ??= Timer(grace, finish);
+          }
+        } catch (_) {
+          // One addon failing must not block the others.
+        }
+        remaining--;
+        if (remaining == 0) finish();
+      }();
+    }
+    await completer.future;
+    graceTimer?.cancel();
     return StreamRanker.applyPreferences(
       StreamRanker.rank(all),
       preferredQuality: settings.preferredQuality,
