@@ -14,6 +14,7 @@ import 'detail_screen.dart';
 import 'player_screen.dart';
 import 'profiles_screen.dart';
 import 'search_screen.dart';
+import 'local_media_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -23,26 +24,7 @@ class HomeScreen extends StatelessWidget {
   }
 
   static void _playLocal(BuildContext context, LocalMediaFile file) {
-    final candidate = StreamCandidate(
-      addonName: 'Local files',
-      addonUrl: 'local',
-      url: '',
-      name: 'Local file',
-      title: file.name,
-      score: 1,
-      playable: true,
-      localPath: file.path,
-    );
-    final item = MediaItem(id: 'local:${file.id}', type: 'local', name: file.name);
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => PlayerScreen(
-        item: item,
-        type: 'local',
-        streamId: item.id,
-        displayTitle: file.name,
-        preCandidates: [candidate],
-      ),
-    ));
+    playLocalFile(context, file, queue: context.read<AppState>().localMedia);
   }
 
   static Future<void> _resumeEntry(BuildContext context, ProgressEntry entry) async {

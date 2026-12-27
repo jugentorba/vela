@@ -9,6 +9,57 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import 'player_screen.dart';
 
+/// Stream candidate for a device-local video file (played from its private
+/// copy inside Vela's app storage).
+StreamCandidate localFileCandidate(LocalMediaFile file) => StreamCandidate(
+      addonName: 'Local files',
+      addonUrl: 'local',
+      url: '',
+      name: 'Local file',
+      title: file.name,
+      score: 1,
+      playable: true,
+      localPath: file.path,
+    );
+
+/// Playback target for a device-local video file, usable inside a playlist
+/// queue so autoplay can move on to the next local file.
+PlaybackTarget localFileTarget(LocalMediaFile file) {
+  final candidate = localFileCandidate(file);
+  final item = MediaItem(id: 'local:${file.id}', type: 'local', name: file.name);
+  return PlaybackTarget(
+    streamId: item.id,
+    displayTitle: file.name,
+    item: item,
+    preCandidates: [candidate],
+  );
+}
+
+/// Opens the player for [file]. When [queue] is given, every local file in it
+/// is queued in order (starting at [file]) so autoplay continues to the next
+/// local video when this one ends.
+void playLocalFile(BuildContext context, LocalMediaFile file, {List<LocalMediaFile>? queue}) {
+  var files = (queue == null || queue.isEmpty) ? <LocalMediaFile>[file] : List<LocalMediaFile>.of(queue);
+  var index = files.indexWhere((f) => f.id == file.id);
+  if (index < 0) {
+    files = <LocalMediaFile>[file];
+    index = 0;
+  }
+  final targets = files.map(localFileTarget).toList();
+  final start = targets[index];
+  Navigator.of(context).push(MaterialPageRoute(
+    builder: (_) => PlayerScreen(
+      item: start.item,
+      type: 'local',
+      streamId: start.streamId,
+      displayTitle: start.displayTitle,
+      preCandidates: start.preCandidates,
+      queue: targets,
+      queueIndex: index,
+    ),
+  ));
+}
+
 /// Device-local video files: pick with the native picker, copy into app
 /// private storage and play directly. Nothing is uploaded or synced.
 class LocalMediaScreen extends StatefulWidget {
@@ -77,26 +128,7 @@ class _LocalMediaScreenState extends State<LocalMediaScreen> {
   }
 
   void _play(LocalMediaFile file) {
-    final candidate = StreamCandidate(
-      addonName: 'Local files',
-      addonUrl: 'local',
-      url: '',
-      name: 'Local file',
-      title: file.name,
-      score: 1,
-      playable: true,
-      localPath: file.path,
-    );
-    final item = MediaItem(id: 'local:${file.id}', type: 'local', name: file.name);
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => PlayerScreen(
-        item: item,
-        type: 'local',
-        streamId: item.id,
-        displayTitle: file.name,
-        preCandidates: [candidate],
-      ),
-    ));
+    playLocalFile(context, file, queue: context.read<AppState>().localMedia);
   }
 
   static String _formatSize(int bytes) {

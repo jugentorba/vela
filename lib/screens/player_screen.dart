@@ -488,7 +488,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       introChanged = true;
     }
 
-    final cue = _cues.isEmpty ? null : activeCueAt(_cues, _positionMs);
+    final cue = _cues.isEmpty ? null : activeCueAtWithDelay(_cues, _positionMs, _state.settings.subtitleDelayMs);
     final newCueText = cue?.text;
     var shouldRebuild = introChanged;
     if (newCueText != _visibleCueText) {
@@ -1480,6 +1480,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     await showModalBottomSheet<void>(
       context: context,
       useSafeArea: true,
+      isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) => _SubtitleSheet(
         future: future,
@@ -1513,7 +1514,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
         _subtitleAddon = track.addonName;
         _visibleCueText = null;
       });
-      final cue = activeCueAt(_cues, _positionMs);
+      final cue = activeCueAtWithDelay(_cues, _positionMs, _state.settings.subtitleDelayMs);
       if (mounted) {
         setState(() => _visibleCueText = cue?.text);
         _wakeControls();
@@ -2447,6 +2448,8 @@ class _SubtitleSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppL10n.of(context);
+    final state = context.watch<AppState>();
+    final delayMs = state.settings.subtitleDelayMs;
     return Container(
       decoration: BoxDecoration(
         color: VelaColors.surface,
@@ -2457,7 +2460,7 @@ class _SubtitleSheet extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.6),
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.85),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -2473,6 +2476,56 @@ class _SubtitleSheet extends StatelessWidget {
                     Text(l.playerSubtitles, style: velaH2(context)),
                     const Spacer(),
                     Text(l.playerFromYourAddons, style: TextStyle(fontSize: 12, color: VelaColors.faint)),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(22, 0, 22, 10),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l.playerSubtitleDelayValue(formatSubtitleDelay(delayMs)),
+                            key: const Key('player-subtitle-delay-value'),
+                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: VelaColors.text),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(l.playerSubtitleDelayHint, style: TextStyle(fontSize: 11.5, color: VelaColors.faint)),
+                        ],
+                      ),
+                    ),
+                    GlassIconButton(
+                      key: const Key('subtitle-delay-minus'),
+                      icon: Icons.remove_rounded,
+                      tooltip: l.playerSubtitleDelayLess,
+                      size: 36,
+                      iconSize: 18,
+                      onDark: false,
+                      onTap: delayMs <= -kSubtitleDelayMaxMs ? null : () => state.setSubtitleDelayMs(delayMs - kSubtitleDelayStepMs),
+                    ),
+                    const SizedBox(width: 6),
+                    GlassIconButton(
+                      key: const Key('subtitle-delay-plus'),
+                      icon: Icons.add_rounded,
+                      tooltip: l.playerSubtitleDelayMore,
+                      size: 36,
+                      iconSize: 18,
+                      onDark: false,
+                      onTap: delayMs >= kSubtitleDelayMaxMs ? null : () => state.setSubtitleDelayMs(delayMs + kSubtitleDelayStepMs),
+                    ),
+                    const SizedBox(width: 6),
+                    GlassIconButton(
+                      key: const Key('subtitle-delay-reset'),
+                      icon: Icons.restart_alt_rounded,
+                      tooltip: l.playerSubtitleDelayReset,
+                      size: 36,
+                      iconSize: 18,
+                      onDark: false,
+                      onTap: delayMs == 0 ? null : () => state.setSubtitleDelayMs(0),
+                    ),
                   ],
                 ),
               ),

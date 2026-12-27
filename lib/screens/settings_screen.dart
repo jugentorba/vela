@@ -520,21 +520,36 @@ class SettingsScreen extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
                     child: state.syncEnabled
-                      ? Row(
+                      ? Column(
                           children: [
-                            Expanded(
-                              child: GhostButton(
-                                label: state.syncBusy ? l.settingsSyncing : l.settingsSyncNow,
-                                icon: Icons.sync_rounded,
-                                onTap: state.syncBusy ? null : () => _syncNow(context, state),
-                              ),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: GhostButton(
+                                    label: state.syncBusy ? l.settingsSyncing : l.settingsSyncNow,
+                                    icon: Icons.sync_rounded,
+                                    onTap: state.syncBusy ? null : () => _syncNow(context, state),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: GhostButton(
+                                    label: l.commonTurnOff,
+                                    icon: Icons.cloud_off_outlined,
+                                    onTap: state.syncBusy ? null : () => _turnOffSync(context, state),
+                                  ),
+                                ),
+                              ],
                             ),
-                            const SizedBox(width: 8),
-                            Expanded(
+                            const SizedBox(height: 8),
+                            SizedBox(
+                              width: double.infinity,
                               child: GhostButton(
-                                label: l.commonTurnOff,
-                                icon: Icons.cloud_off_outlined,
-                                onTap: state.syncBusy ? null : () => _turnOffSync(context, state),
+                                key: const Key('sync-details-button'),
+                                label: l.syncDetailsTitle,
+                                icon: Icons.fact_check_outlined,
+                                height: 42,
+                                onTap: () => _showSyncDetails(context),
                               ),
                             ),
                           ],
@@ -827,7 +842,7 @@ class SettingsScreen extends StatelessWidget {
                           children: [
                             const Text('Vela', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                             const SizedBox(height: 2),
-                            Text(l.settingsVersion('1.43.0 (M44)'), style: TextStyle(fontSize: 12, color: VelaColors.muted)),
+                            Text(l.settingsVersion('1.44.0 (M45)'), style: TextStyle(fontSize: 12, color: VelaColors.muted)),
                             const SizedBox(height: 8),
                             Text(
                               l.settingsAboutBody,
@@ -845,7 +860,7 @@ class SettingsScreen extends StatelessWidget {
                   onTap: () => showLicensePage(
                     context: context,
                     applicationName: 'Vela',
-                    applicationVersion: '1.43.0',
+                    applicationVersion: '1.44.0',
                     applicationLegalese: l.settingsLegalese,
                   ),
                 ),
@@ -1517,3 +1532,173 @@ class _NavRow extends StatelessWidget {
     );
   }
 }
+
+/// Formats the last-sync timestamp: today shows only the time, older days add
+/// the short date (mirrors the Sync card subtitle).
+String _formatSyncTime(AppL10n l, String localeCode, DateTime dt) {
+  final local = dt.toLocal();
+  final now = DateTime.now();
+  final hm = DateFormat('HH:mm', localeCode).format(local);
+  if (local.year == now.year && local.month == now.month && local.day == now.day) return l.settingsTodayAt(hm);
+  return '${DateFormat.MMMd(localeCode).format(local)}, $hm';
+}
+
+Future<void> _showSyncDetails(BuildContext context) {
+  return showModalBottomSheet<void>(
+    context: context,
+    useSafeArea: true,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (_) => const _SyncDetailsSheet(),
+  );
+}
+
+/// Read-only sync diagnostics (M45): current status, last sync time, whether
+/// local changes are waiting to upload, the encryption/KDF in use and how many
+/// items of each kind are part of the encrypted backup. Local video files are
+/// explicitly device-only. Includes a "Sync now" action.
+class _SyncDetailsSheet extends StatelessWidget {
+  const _SyncDetailsSheet();
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<AppState>();
+    final l = AppL10n.of(context);
+    final localeCode = Localizations.localeOf(context).toLanguageTag();
+    final cfg = state.syncConfig;
+    final error = state.syncError;
+    final busy = state.syncBusy;
+    final statusText = busy ? l.settingsSyncing : (error != null ? l.settingsSyncNeedsAttention : l.settingsSyncOnStatus);
+    final last = state.lastSyncedAt;
+    final lastText = last == null ? l.syncDetailsNever : _formatSyncTime(l, localeCode, last);
+    final pending = state.syncHasPendingChanges;
+    final rounds = (cfg?.kdfVersion ?? 2) >= 2 ? '210,000' : '60,000';
+
+    Widget row(String label, String value, {Key? key, Color? valueColor}) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: Text(label, style: TextStyle(fontSize: 13, color: VelaColors.muted))),
+              const SizedBox(width: 12),
+              Flexible(
+                child: Text(
+                  value,
+                  key: key,
+                  textAlign: TextAlign.end,
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: valueColor ?? VelaColors.text),
+                ),
+              ),
+            ],
+          ),
+        );
+
+    return Container(
+      decoration: BoxDecoration(
+        color: VelaColors.surface,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        border: Border(top: BorderSide(color: VelaColors.border)),
+      ),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 18),
+      child: SafeArea(
+        top: false,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.8),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 42,
+                    height: 4,
+                    decoration: BoxDecoration(color: VelaColors.tint(0.2), borderRadius: BorderRadius.circular(4)),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Icon(Icons.cloud_done_rounded, size: 22, color: VelaColors.accent),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(l.syncDetailsTitle, style: velaH2(context))),
+                    GlassIconButton(
+                      icon: Icons.close_rounded,
+                      tooltip: l.spClose,
+                      size: 36,
+                      iconSize: 18,
+                      onDark: false,
+                      onTap: () => Navigator.of(context).pop(),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                row(l.syncDetailsStatus, statusText,
+                    key: const Key('sync-details-status'),
+                    valueColor: error != null ? VelaColors.dangerText : (pending ? VelaColors.accent : VelaColors.positive)),
+                row(l.syncDetailsLastSynced, lastText, key: const Key('sync-details-last')),
+                row(
+                  l.syncDetailsChanges,
+                  pending ? l.syncDetailsPending : l.syncDetailsUpToDate,
+                  key: const Key('sync-details-changes'),
+                  valueColor: pending ? VelaColors.accent : VelaColors.positive,
+                ),
+                row(l.syncDetailsEncryption, l.syncDetailsEncryptionValue(rounds)),
+                if (error != null && error.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text(error, key: const Key('sync-details-error'), style: TextStyle(fontSize: 12, height: 1.4, color: VelaColors.dangerText)),
+                ],
+                const SizedBox(height: 12),
+                Divider(height: 1, color: VelaColors.divider),
+                const SizedBox(height: 14),
+                Text(
+                  l.syncDetailsWhatSyncs.toUpperCase(),
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.4, color: VelaColors.faint),
+                ),
+                const SizedBox(height: 4),
+                row(l.syncDetailsAddons, '${state.addons.length}'),
+                row(l.syncDetailsPlaylists, '${state.playlists.length}'),
+                row(l.syncDetailsXtream, '${state.xtreamAccounts.length}'),
+                row(l.syncDetailsServers, '${state.mediaServers.length}'),
+                row(l.syncDetailsLibrary, '${state.library.length}'),
+                row(l.syncDetailsProgress, '${state.progressCount}'),
+                row(l.syncDetailsProfiles, '${state.profiles.length}'),
+                const SizedBox(height: 8),
+                Text(l.syncDetailsLocalNote, style: TextStyle(fontSize: 11.5, height: 1.4, color: VelaColors.faint)),
+                const SizedBox(height: 16),
+                PrimaryButton(
+                  key: const Key('sync-details-now'),
+                  label: busy ? l.settingsSyncing : l.settingsSyncNow,
+                  icon: Icons.sync_rounded,
+                  loading: busy,
+                  height: 48,
+                  onTap: busy
+                      ? null
+                      : () async {
+                          try {
+                            await state.syncNow();
+                          } catch (_) {
+                            // state.syncError is rendered right above the button.
+                          }
+                        },
+                ),
+                if (error == null && state.syncMessage != null && state.syncMessage!.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Center(
+                    child: Text(
+                      state.syncMessage!,
+                      key: const Key('sync-details-message'),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: VelaColors.positive),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+

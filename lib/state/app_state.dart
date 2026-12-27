@@ -1168,6 +1168,13 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
         results.putIfAbsent(item.key, () => item);
       }
     }
+    // Device-local video files (matched by file name; never uploaded).
+    for (final file in localMedia) {
+      if (file.name.toLowerCase().contains(q)) {
+        final item = MediaItem(id: 'local:${file.id}', type: 'local', name: file.name);
+        results.putIfAbsent(item.key, () => item);
+      }
+    }
 
     // Server-side search on catalogs that declare the "search" extra.
     final jobs = <Future<void>>[];
@@ -1775,6 +1782,17 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   DateTime? get lastSyncedAt {
     final ms = syncConfig?.lastSyncedAt ?? 0;
     return ms > 0 ? DateTime.fromMillisecondsSinceEpoch(ms) : null;
+  }
+
+  /// Number of watch-progress entries across history for the active profile.
+  int get progressCount => _progress.length;
+
+  /// True when sync is on and the local data differs from the snapshot that
+  /// was last uploaded or restored (i.e. there are local changes to push).
+  bool get syncHasPendingChanges {
+    final cfg = syncConfig;
+    if (cfg == null || !cfg.enabled) return false;
+    return _hashSyncPayload(_encodeSyncPayload()) != cfg.lastSyncedHash;
   }
 
   void _maybeAutoSync() {
@@ -2893,6 +2911,17 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> setSubtitleColor(String id) async {
     final valid = SubtitleColor.ids.contains(id) ? id : 'white';
     settings = settings.copyWith(subtitleColor: valid);
+    await _storage.saveSettings(settings, profileId: activeProfileId);
+    notifyListeners();
+    _markSyncDirty();
+  }
+
+  /// Subtitle timing offset in milliseconds (M45): clamped to ±10 s and snapped
+  /// to 500 ms steps. 0 resets to the authored timing. Per profile and synced.
+  Future<void> setSubtitleDelayMs(int ms) async {
+    final valid = normalizeSubtitleDelayMs(ms);
+    if (settings.subtitleDelayMs == valid) return;
+    settings = settings.copyWith(subtitleDelayMs: valid);
     await _storage.saveSettings(settings, profileId: activeProfileId);
     notifyListeners();
     _markSyncDirty();

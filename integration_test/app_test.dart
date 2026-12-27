@@ -1933,6 +1933,19 @@ void main() {
     await tester.pump(const Duration(milliseconds: 700));
     await tester.tap(find.byTooltip('Subtitles'));
     await _pumpUntil(tester, find.text('English'), timeout: const Duration(seconds: 10));
+    // M45: subtitle delay controls — shift later twice, then reset to 0.
+    expect(find.byKey(const Key('player-subtitle-delay-value')), findsOneWidget);
+    expect(tester.widget<Text>(find.byKey(const Key('player-subtitle-delay-value'))).data, 'Subtitle delay: 0.0 s');
+    await tester.tap(find.byKey(const Key('subtitle-delay-plus')));
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.tap(find.byKey(const Key('subtitle-delay-plus')));
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(tester.widget<Text>(find.byKey(const Key('player-subtitle-delay-value'))).data, 'Subtitle delay: +1.0 s');
+    final withDelay = jsonDecode(prefs.getString('vela.settings.v1')!) as Map<String, dynamic>;
+    expect(withDelay['subtitleDelayMs'], 1000);
+    await tester.tap(find.byKey(const Key('subtitle-delay-reset')));
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(tester.widget<Text>(find.byKey(const Key('player-subtitle-delay-value'))).data, 'Subtitle delay: 0.0 s');
     await tester.tap(find.text('English'));
     await _pumpUntil(tester, find.byKey(const Key('player-subtitle-text')), timeout: const Duration(seconds: 20));
     final cue = tester.widget<Text>(find.byKey(const Key('player-subtitle-text')));

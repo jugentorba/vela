@@ -43,6 +43,7 @@ Map<String, dynamic> _settings({
       'subtitleSize': 'medium',
       'subtitleBackground': 'medium',
       'subtitleColor': 'white',
+      'subtitleDelayMs': 0,
       'language': 'system',
       'audioLanguage': 'any',
       'preferLighterStreams': true,

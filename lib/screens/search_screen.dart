@@ -10,6 +10,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/responsive.dart';
 import 'detail_screen.dart';
+import 'local_media_screen.dart';
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
@@ -208,9 +209,20 @@ class _SearchScreenState extends State<SearchScreen> {
                 item: item,
                 width: cardWidth,
                 height: cardHeight,
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => DetailScreen(item: item)),
-                ),
+                onTap: () {
+                  if (item.type == 'local') {
+                    final fileId = item.id.startsWith('local:') ? item.id.substring(6) : item.id;
+                    final files = state.localMedia;
+                    final match = files.where((f) => f.id == fileId).toList();
+                    if (match.isNotEmpty) {
+                      playLocalFile(context, match.first, queue: files);
+                      return;
+                    }
+                  }
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => DetailScreen(item: item)),
+                  );
+                },
               );
             },
           );

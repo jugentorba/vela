@@ -62,6 +62,21 @@ List<SubtitleCue> parseSubtitleCues(String content) {
   return cues;
 }
 
+/// Active cue at [positionMs] after shifting subtitle timing by [delayMs]
+/// (positive = subtitles appear later, negative = earlier).
+SubtitleCue? activeCueAtWithDelay(List<SubtitleCue> cues, int positionMs, int delayMs) {
+  if (delayMs == 0) return activeCueAt(cues, positionMs);
+  return activeCueAt(cues, positionMs - delayMs);
+}
+
+/// Formats a subtitle delay in milliseconds as a signed seconds label:
+/// `0.0 s`, `+0.5 s`, `-1.0 s`.
+String formatSubtitleDelay(int ms) {
+  if (ms == 0) return '0.0 s';
+  final abs = ms.abs() / 1000;
+  return '${ms > 0 ? '+' : '-'}${abs.toStringAsFixed(1)} s';
+}
+
 SubtitleCue? activeCueAt(List<SubtitleCue> cues, int ms) {
   // Binary search for the last cue starting at or before ms.
   var lo = 0;

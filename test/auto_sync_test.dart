@@ -10,6 +10,7 @@ import 'package:vela/core/sync_crypto.dart';
 import 'package:vela/data/account_store.dart';
 import 'package:vela/data/secure_store.dart';
 import 'package:vela/data/storage.dart';
+import 'package:vela/models/models.dart';
 import 'package:vela/state/app_state.dart';
 
 String _sha256Hex(String value) => crypto.sha256.convert(utf8.encode(value)).toString();
@@ -211,5 +212,40 @@ void main() {
     expect(d.state.syncConfig!.serverUrl, 'https://sync.example');
     final keys = await deriveSyncKeys(email: 'selfhost@example.com', passphrase: 'custom-pass-123');
     expect(backend.records[keys.accountId]!['revision'], 1);
+  });
+
+  test('syncHasPendingChanges tracks local edits vs the last synced snapshot', () async {
+    final backend = _FakeBackend();
+    final d = await _device(backend);
+    addTearDown(d.state.dispose);
+    // No sync configured yet: nothing to upload.
+    expect(d.state.syncHasPendingChanges, isFalse);
+
+    await d.state.createAccount(email: 'pending@example.com', name: 'Avery', password: 'password123');
+    await d.state.autoEnableSync(email: 'pending@example.com', password: 'password123');
+    // Right after the first backup everything matches the synced snapshot.
+    expect(d.state.syncEnabled, isTrue);
+    expect(d.state.syncHasPendingChanges, isFalse);
+
+    await d.state.setAccent('ocean');
+    expect(d.state.syncHasPendingChanges, isTrue);
+    await d.state.setSubtitleDelayMs(500);
+    expect(d.state.syncHasPendingChanges, isTrue);
+
+    await d.state.syncNow();
+    expect(d.state.syncError, isNull);
+    expect(d.state.syncHasPendingChanges, isFalse);
+  });
+
+  test('progressCount reflects saved watch progress for the active profile', () async {
+    final backend = _FakeBackend();
+    final d = await _device(backend);
+    addTearDown(d.state.dispose);
+    expect(d.state.progressCount, 0);
+    await d.state.createAccount(email: 'progress@example.com', name: 'Avery', password: 'password123');
+    const item = MediaItem(id: 'movie:tt1', type: 'movie', name: 'Example Movie');
+    await d.state.recordProgress(item, 60000, 600000);
+    expect(d.state.progressCount, 1);
+    expect(d.state.syncHasPendingChanges, isFalse, reason: 'sync is not enabled on this device');
   });
 }

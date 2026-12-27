@@ -565,6 +565,18 @@ class Profile {
 /// Audio language preferences offered in Settings (ISO 639-1 codes, plus `any`).
 const List<String> kAudioLanguageIds = ['any', 'en', 'es', 'pt', 'fr', 'de', 'it', 'ru', 'hi', 'ar', 'ja', 'ko', 'zh'];
 
+/// Subtitle timing offset (M45): positive values show subtitles later, negative
+/// earlier. Stored per profile in [AppSettings.subtitleDelayMs] and synced.
+const int kSubtitleDelayMaxMs = 10000;
+const int kSubtitleDelayStepMs = 500;
+
+/// Clamps a subtitle delay to ±[kSubtitleDelayMaxMs] and snaps it to
+/// [kSubtitleDelayStepMs] steps.
+int normalizeSubtitleDelayMs(int ms) {
+  final clamped = ms.clamp(-kSubtitleDelayMaxMs, kSubtitleDelayMaxMs);
+  return (clamped / kSubtitleDelayStepMs).round() * kSubtitleDelayStepMs;
+}
+
 class AppSettings {
   final bool autoPickBestSource;
   final bool fastStart;
@@ -596,6 +608,10 @@ class AppSettings {
   final String subtitleSize;
   final String subtitleBackground;
   final String subtitleColor;
+
+  /// Subtitle timing offset in milliseconds (0 = as authored, positive =
+  /// subtitles appear later). Range ±[kSubtitleDelayMaxMs], 500 ms steps.
+  final int subtitleDelayMs;
 
   /// Interface language: 'system' (default; follows the device), 'en' or 'es'.
   final String language;
@@ -629,6 +645,7 @@ class AppSettings {
     this.subtitleSize = 'medium',
     this.subtitleBackground = 'medium',
     this.subtitleColor = 'white',
+    this.subtitleDelayMs = 0,
     this.language = 'system',
     this.audioLanguage = 'any',
     this.preferLighterStreams = true,
@@ -652,6 +669,7 @@ class AppSettings {
     String? subtitleSize,
     String? subtitleBackground,
     String? subtitleColor,
+    int? subtitleDelayMs,
     String? language,
     String? audioLanguage,
     bool? preferLighterStreams,
@@ -674,6 +692,7 @@ class AppSettings {
         subtitleSize: subtitleSize ?? this.subtitleSize,
         subtitleBackground: subtitleBackground ?? this.subtitleBackground,
         subtitleColor: subtitleColor ?? this.subtitleColor,
+        subtitleDelayMs: subtitleDelayMs ?? this.subtitleDelayMs,
         language: language ?? this.language,
         audioLanguage: audioLanguage ?? this.audioLanguage,
         preferLighterStreams: preferLighterStreams ?? this.preferLighterStreams,
@@ -697,6 +716,7 @@ class AppSettings {
         'subtitleSize': subtitleSize,
         'subtitleBackground': subtitleBackground,
         'subtitleColor': subtitleColor,
+        'subtitleDelayMs': subtitleDelayMs,
         'language': language,
         'audioLanguage': audioLanguage,
         'preferLighterStreams': preferLighterStreams,
@@ -719,6 +739,8 @@ class AppSettings {
     }
     final quality = (json['preferredQuality'] ?? 'best').toString();
     final scale = (json['posterScale'] as num?)?.toDouble() ?? 1.0;
+    final rawDelay = json['subtitleDelayMs'];
+    final delay = rawDelay is num ? normalizeSubtitleDelayMs(rawDelay.round()) : 0;
     return AppSettings(
       autoPickBestSource: json['autoPickBestSource'] != false,
       fastStart: json['fastStart'] != false,
@@ -733,6 +755,7 @@ class AppSettings {
       subtitleSize: const ['small', 'medium', 'large', 'xlarge'].contains(json['subtitleSize']?.toString()) ? json['subtitleSize'].toString() : 'medium',
       subtitleBackground: const ['off', 'low', 'medium', 'high'].contains(json['subtitleBackground']?.toString()) ? json['subtitleBackground'].toString() : 'medium',
       subtitleColor: const ['white', 'yellow', 'green'].contains(json['subtitleColor']?.toString()) ? json['subtitleColor'].toString() : 'white',
+      subtitleDelayMs: delay,
       language: const ['system', 'en', 'es'].contains(json['language']?.toString()) ? json['language'].toString() : 'system',
       audioLanguage: kAudioLanguageIds.contains(json['audioLanguage']?.toString()) ? json['audioLanguage'].toString() : 'any',
       preferLighterStreams: json['preferLighterStreams'] != false,

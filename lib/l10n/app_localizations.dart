@@ -3798,6 +3798,144 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'No episodes were listed for this series.'**
   String get xtNoEpisodes;
+
+  /// No description provided for @playerSubtitleDelayValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitle delay: {value}'**
+  String playerSubtitleDelayValue(String value);
+
+  /// No description provided for @playerSubtitleDelayHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Positive values show subtitles later.'**
+  String get playerSubtitleDelayHint;
+
+  /// No description provided for @playerSubtitleDelayLess.
+  ///
+  /// In en, this message translates to:
+  /// **'0.5 s earlier'**
+  String get playerSubtitleDelayLess;
+
+  /// No description provided for @playerSubtitleDelayMore.
+  ///
+  /// In en, this message translates to:
+  /// **'0.5 s later'**
+  String get playerSubtitleDelayMore;
+
+  /// No description provided for @playerSubtitleDelayReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset delay'**
+  String get playerSubtitleDelayReset;
+
+  /// No description provided for @syncDetailsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync details'**
+  String get syncDetailsTitle;
+
+  /// No description provided for @syncDetailsStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get syncDetailsStatus;
+
+  /// No description provided for @syncDetailsLastSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Last synced'**
+  String get syncDetailsLastSynced;
+
+  /// No description provided for @syncDetailsNever.
+  ///
+  /// In en, this message translates to:
+  /// **'Not synced yet'**
+  String get syncDetailsNever;
+
+  /// No description provided for @syncDetailsChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes'**
+  String get syncDetailsChanges;
+
+  /// No description provided for @syncDetailsPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Local changes waiting to sync'**
+  String get syncDetailsPending;
+
+  /// No description provided for @syncDetailsUpToDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything is synced'**
+  String get syncDetailsUpToDate;
+
+  /// No description provided for @syncDetailsEncryptionValue.
+  ///
+  /// In en, this message translates to:
+  /// **'AES-256-GCM · PBKDF2 {rounds} rounds'**
+  String syncDetailsEncryptionValue(String rounds);
+
+  /// No description provided for @syncDetailsWhatSyncs.
+  ///
+  /// In en, this message translates to:
+  /// **'What syncs'**
+  String get syncDetailsWhatSyncs;
+
+  /// No description provided for @syncDetailsAddons.
+  ///
+  /// In en, this message translates to:
+  /// **'Addons'**
+  String get syncDetailsAddons;
+
+  /// No description provided for @syncDetailsPlaylists.
+  ///
+  /// In en, this message translates to:
+  /// **'M3U playlists'**
+  String get syncDetailsPlaylists;
+
+  /// No description provided for @syncDetailsXtream.
+  ///
+  /// In en, this message translates to:
+  /// **'Xtream accounts'**
+  String get syncDetailsXtream;
+
+  /// No description provided for @syncDetailsServers.
+  ///
+  /// In en, this message translates to:
+  /// **'Media servers'**
+  String get syncDetailsServers;
+
+  /// No description provided for @syncDetailsLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Library items'**
+  String get syncDetailsLibrary;
+
+  /// No description provided for @syncDetailsProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch progress'**
+  String get syncDetailsProgress;
+
+  /// No description provided for @syncDetailsProfiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Profiles'**
+  String get syncDetailsProfiles;
+
+  /// No description provided for @syncDetailsLocalNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Local video files stay on this device and are never uploaded.'**
+  String get syncDetailsLocalNote;
+
+  /// No description provided for @syncDetailsEncryption.
+  ///
+  /// In en, this message translates to:
+  /// **'Encryption'**
+  String get syncDetailsEncryption;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

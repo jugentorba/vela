@@ -1101,5 +1101,42 @@
       }
     }
   },
-  "xtNoEpisodes": "No episodes were listed for this series."
+  "xtNoEpisodes": "No episodes were listed for this series.",
+  "playerSubtitleDelayValue": "Subtitle delay: {value}",
+  "@playerSubtitleDelayValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "playerSubtitleDelayHint": "Positive values show subtitles later.",
+  "playerSubtitleDelayLess": "0.5 s earlier",
+  "playerSubtitleDelayMore": "0.5 s later",
+  "playerSubtitleDelayReset": "Reset delay",
+  "syncDetailsTitle": "Sync details",
+  "syncDetailsStatus": "Status",
+  "syncDetailsLastSynced": "Last synced",
+  "syncDetailsNever": "Not synced yet",
+  "syncDetailsChanges": "Changes",
+  "syncDetailsPending": "Local changes waiting to sync",
+  "syncDetailsUpToDate": "Everything is synced",
+  "syncDetailsEncryptionValue": "AES-256-GCM · PBKDF2 {rounds} rounds",
+  "@syncDetailsEncryptionValue": {
+    "placeholders": {
+      "rounds": {
+        "type": "String"
+      }
+    }
+  },
+  "syncDetailsWhatSyncs": "What syncs",
+  "syncDetailsAddons": "Addons",
+  "syncDetailsPlaylists": "M3U playlists",
+  "syncDetailsXtream": "Xtream accounts",
+  "syncDetailsServers": "Media servers",
+  "syncDetailsLibrary": "Library items",
+  "syncDetailsProgress": "Watch progress",
+  "syncDetailsProfiles": "Profiles",
+  "syncDetailsLocalNote": "Local video files stay on this device and are never uploaded.",
+  "syncDetailsEncryption": "Encryption"
 }

@@ -2174,4 +2174,79 @@ class AppL10nEs extends AppL10n {
 
   @override
   String get xtNoEpisodes => 'No se listaron episodios para esta serie.';
+
+  @override
+  String playerSubtitleDelayValue(String value) {
+    return 'Retardo de subtítulos: $value';
+  }
+
+  @override
+  String get playerSubtitleDelayHint =>
+      'Los valores positivos muestran los subtítulos más tarde.';
+
+  @override
+  String get playerSubtitleDelayLess => '0,5 s antes';
+
+  @override
+  String get playerSubtitleDelayMore => '0,5 s después';
+
+  @override
+  String get playerSubtitleDelayReset => 'Restablecer retardo';
+
+  @override
+  String get syncDetailsTitle => 'Detalles de sincronización';
+
+  @override
+  String get syncDetailsStatus => 'Estado';
+
+  @override
+  String get syncDetailsLastSynced => 'Última sincronización';
+
+  @override
+  String get syncDetailsNever => 'Aún no sincronizado';
+
+  @override
+  String get syncDetailsChanges => 'Cambios';
+
+  @override
+  String get syncDetailsPending => 'Cambios locales pendientes de sincronizar';
+
+  @override
+  String get syncDetailsUpToDate => 'Todo está sincronizado';
+
+  @override
+  String syncDetailsEncryptionValue(String rounds) {
+    return 'AES-256-GCM · PBKDF2 $rounds rondas';
+  }
+
+  @override
+  String get syncDetailsWhatSyncs => 'Qué se sincroniza';
+
+  @override
+  String get syncDetailsAddons => 'Addons';
+
+  @override
+  String get syncDetailsPlaylists => 'Listas M3U';
+
+  @override
+  String get syncDetailsXtream => 'Cuentas Xtream';
+
+  @override
+  String get syncDetailsServers => 'Servidores multimedia';
+
+  @override
+  String get syncDetailsLibrary => 'Elementos en la biblioteca';
+
+  @override
+  String get syncDetailsProgress => 'Progreso de visionado';
+
+  @override
+  String get syncDetailsProfiles => 'Perfiles';
+
+  @override
+  String get syncDetailsLocalNote =>
+      'Los archivos de vídeo locales se quedan en este dispositivo y nunca se suben.';
+
+  @override
+  String get syncDetailsEncryption => 'Cifrado';
 }
