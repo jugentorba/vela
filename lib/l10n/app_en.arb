@@ -1176,5 +1176,20 @@
       }
     }
   },
-  "playerCheckSources": "Check sources"
+  "playerCheckSources": "Check sources",
+  "playerStreamDetails": "Stream details",
+  "playerStreamDetailsHint": "What Vela tried for this title. Copy it when reporting a playback problem.",
+  "playerStreamDetailsCopy": "Copy details",
+  "playerStreamDetailsCopied": "Details copied",
+  "playerStreamDetailsEmpty": "No sources were tried yet.",
+  "playerStreamDetailsEngine": "Engine: {engine}",
+  "@playerStreamDetailsEngine": {
+    "placeholders": {
+      "engine": {
+        "type": "String"
+      }
+    }
+  },
+  "playerTryMpv": "Try with mpv engine",
+  "playerMpvTried": "mpv engine"
 }

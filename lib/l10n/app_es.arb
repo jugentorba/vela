@@ -1075,5 +1075,13 @@
   "downloadDismiss": "Descartar",
   "downloadStarted": "Descargando {name}…",
   "downloadOfTotal": "{received} de {total}",
-  "playerCheckSources": "Comprobar fuentes"
+  "playerCheckSources": "Comprobar fuentes",
+  "playerStreamDetails": "Detalles del stream",
+  "playerStreamDetailsHint": "Lo que Vela intentó para este título. Cópialo al informar de un problema de reproducción.",
+  "playerStreamDetailsCopy": "Copiar detalles",
+  "playerStreamDetailsCopied": "Detalles copiados",
+  "playerStreamDetailsEmpty": "Aún no se ha probado ninguna fuente.",
+  "playerStreamDetailsEngine": "Motor: {engine}",
+  "playerTryMpv": "Probar con el motor mpv",
+  "playerMpvTried": "Motor mpv"
 }

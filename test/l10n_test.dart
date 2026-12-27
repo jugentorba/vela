@@ -660,6 +660,10 @@ void main() {
     expect(es.xtEpisodesHint, 'Episodios · toca uno para reproducir');
     expect(es.playerSubtitleDelayValue('+0.5 s'), 'Retardo de subtítulos: +0.5 s');
     expect(es.playerCheckSources, 'Comprobar fuentes');
+    expect(es.playerTryMpv, 'Probar con el motor mpv');
+    expect(es.playerStreamDetails, 'Detalles del stream');
+    expect(es.playerStreamDetailsEngine('mpv (libmpv)'), 'Motor: mpv (libmpv)');
+    expect(es.playerStreamDetailsCopied, 'Detalles copiados');
     expect(es.playerSubtitleDelayLess, '0,5 s antes');
     expect(es.playerSubtitleDelayMore, '0,5 s después');
     expect(es.playerSubtitleDelayReset, 'Restablecer retardo');
@@ -724,6 +728,10 @@ void main() {
     expect(en.xtEpisodeCount(4), '4 episodes');
     expect(en.playerSubtitleDelayValue('-1.0 s'), 'Subtitle delay: -1.0 s');
     expect(en.playerCheckSources, 'Check sources');
+    expect(en.playerTryMpv, 'Try with mpv engine');
+    expect(en.playerStreamDetails, 'Stream details');
+    expect(en.playerStreamDetailsEngine('mpv (libmpv)'), 'Engine: mpv (libmpv)');
+    expect(en.playerStreamDetailsCopied, 'Details copied');
     expect(en.playerSubtitleDelayHint, 'Positive values show subtitles later.');
     expect(en.syncDetailsTitle, 'Sync details');
     expect(en.syncDetailsStatus, 'Status');

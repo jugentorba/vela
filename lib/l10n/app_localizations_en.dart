@@ -2290,4 +2290,31 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get playerCheckSources => 'Check sources';
+
+  @override
+  String get playerStreamDetails => 'Stream details';
+
+  @override
+  String get playerStreamDetailsHint =>
+      'What Vela tried for this title. Copy it when reporting a playback problem.';
+
+  @override
+  String get playerStreamDetailsCopy => 'Copy details';
+
+  @override
+  String get playerStreamDetailsCopied => 'Details copied';
+
+  @override
+  String get playerStreamDetailsEmpty => 'No sources were tried yet.';
+
+  @override
+  String playerStreamDetailsEngine(String engine) {
+    return 'Engine: $engine';
+  }
+
+  @override
+  String get playerTryMpv => 'Try with mpv engine';
+
+  @override
+  String get playerMpvTried => 'mpv engine';
 }

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -18,6 +19,7 @@ import '../core/subtitle_style.dart';
 import '../core/video_fit.dart';
 import '../core/xmltv.dart';
 import '../core/subtitles.dart';
+import '../core/vela_video_controller.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
@@ -73,8 +75,15 @@ class PlayerScreen extends StatefulWidget {
 class _PlayerScreenState extends State<PlayerScreen> {
   late final AppState _state;
 
-  final Set<VideoPlayerController> _controllers = {};
-  VideoPlayerController? _controller;
+  final Set<VelaVideoController> _controllers = {};
+  VelaVideoController? _controller;
+
+  /// When true (iOS), source initialization starts directly on libmpv instead
+  /// of trying AVPlayer first.
+  bool _forceMpv = false;
+
+  /// Human-readable log of what the player tried (shown in Stream details).
+  List<String> _diagnostics = [];
   late final VelaPip _pip;
   late final bool _ownsPip;
   bool _pipSupported = false;
@@ -237,8 +246,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
     unawaited(_pip.updatePlaybackState(active: active, width: w > 0 ? w : 16, height: h > 0 ? h : 9));
   }
 
-  void _disposeQuietly(VideoPlayerController controller) {
-    unawaited(controller.dispose().catchError((_) {}));
+  void _disposeQuietly(VelaVideoController controller) {
+    unawaited(controller.close().catchError((_) {}));
   }
 
   Future<void> _start({List<StreamCandidate>? manualCandidates}) async {
@@ -261,6 +270,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _pendingIntroStartMs = null;
     _skipIntroVisible = false;
     _triedSources.clear();
+    _diagnostics = [];
     _autoLanguageSwitches = 0;
     _autoLanguageBusy = false;
     _manualSourcePick = false;
@@ -329,21 +339,35 @@ class _PlayerScreenState extends State<PlayerScreen> {
     });
   }
 
-  VideoPlayerController _makeController(StreamCandidate c, {bool platformView = false}) {
+  VelaVideoController _makeController(StreamCandidate c, {bool platformView = false}) {
     final localPath = c.localPath;
     final viewType = platformView ? VideoViewType.platformView : VideoViewType.textureView;
     if (localPath != null && localPath.isNotEmpty) {
-      return VideoPlayerController.file(File(localPath), viewType: viewType);
+      return VelaVideoController.file(File(localPath), viewType: viewType, preferMpv: _forceMpv && !platformView);
     }
-    return VideoPlayerController.networkUrl(
+    return VelaVideoController.networkUrl(
       Uri.parse(c.url),
       httpHeaders: c.headers,
       // HLS URLs always get the explicit hint (some addon / Xtream links have
       // no .m3u8 path or carry query parameters).
       formatHint: isHlsUrl(c.url) ? VideoFormat.hls : null,
       viewType: viewType,
+      preferMpv: _forceMpv && !platformView,
     );
   }
+
+  String _candidateHost(StreamCandidate c) {
+    final localPath = c.localPath;
+    if (localPath != null && localPath.isNotEmpty) return 'local file';
+    final uri = Uri.tryParse(c.url);
+    if (uri == null) return 'unknown source';
+    final path = uri.path;
+    final ext = path.contains('.') ? path.substring(path.lastIndexOf('.')) : '';
+    return '${uri.host}$ext';
+  }
+
+  String _diagnosticLine(StreamCandidate c) =>
+      '${c.addonName} · ${c.qualityTag ?? c.sourceTier ?? 'source'} · ${_candidateHost(c)}';
 
   Future<_InitResult?> _raceBatch(List<StreamCandidate> batch) async {
     final completer = Completer<_InitResult?>();
@@ -376,6 +400,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
               _disposeQuietly(fallback);
             }
           }
+          final ok = controller.value;
+          _diagnostics.add('${_diagnosticLine(c)} → ${controller.engineLabel}, ${ok.size.width.round()}×${ok.size.height.round()}');
           if (completer.isCompleted || _disposed || !mounted) {
             _controllers.remove(controller);
             _disposeQuietly(controller);
@@ -386,7 +412,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
             return;
           }
           completer.complete(_InitResult(c, controller));
-        } catch (_) {
+        } catch (e) {
+          _diagnostics.add('${_diagnosticLine(c)} → failed: $e');
           _controllers.remove(controller);
           _disposeQuietly(controller);
           failed++;
@@ -635,7 +662,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     if (oldController != null) {
       oldController.removeListener(_onTick);
       try {
-        await oldController.dispose();
+        await oldController.close();
       } catch (_) {}
     }
     for (final c in _controllers.toList()) {
@@ -1494,6 +1521,45 @@ class _PlayerScreenState extends State<PlayerScreen> {
     );
   }
 
+  /// Retries the current title starting directly on the libmpv engine (iOS),
+  /// skipping AVPlayer — the manual escape hatch when AVPlayer "plays" audio
+  /// without picture for a stream libmpv can decode.
+  void _retryWithMpv() {
+    for (final c in _controllers.toList()) {
+      _disposeQuietly(c);
+    }
+    _controllers.clear();
+    _controller = null;
+    _forceMpv = true;
+    _start(manualCandidates: _manualCandidates);
+  }
+
+  String _diagnosticsText(AppL10n l) {
+    final engine = _forceMpv
+        ? l.playerMpvTried
+        : (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS ? 'AVPlayer + mpv (libmpv) fallback' : 'video_player');
+    final lines = <String>[
+      '$_displayTitle (${_item.type}${_streamId.isNotEmpty ? ' · $_streamId' : ''})',
+      l.playerStreamDetailsEngine(engine),
+      if (_error != null && _error!.isNotEmpty) 'error: $_error',
+      if (_allCandidates.isNotEmpty) 'candidates: ${_allCandidates.where((c) => c.playable).length} playable / ${_allCandidates.length} total',
+      if (_diagnostics.isEmpty) l.playerStreamDetailsEmpty,
+      ..._diagnostics,
+    ];
+    return lines.join('\n');
+  }
+
+  Future<void> _showStreamDetails() async {
+    _wakeControls();
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => _StreamDetailsSheet(text: _diagnosticsText(AppL10n.of(sheetContext))),
+    );
+  }
+
   /// Opens the Sources sheet from a failed / no-sources state so the user can
   /// inspect the resources list and retry with any pick.
   Future<void> _checkSources() async {
@@ -1571,7 +1637,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final controller = _controller!;
     final value = controller.value;
     final ratio = value.aspectRatio > 0 ? value.aspectRatio : 16 / 9;
-    final player = VideoPlayer(controller);
+    final player = VelaVideoView(controller: controller);
     final pictureKey = const Key('player-video-picture');
     final Widget picture;
     switch (_videoFit) {
@@ -1745,6 +1811,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
                         _start(manualCandidates: _manualCandidates);
                       },
                     ),
+                    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS)
+                      GhostButton(
+                        key: const Key('player-force-mpv'),
+                        label: l.playerTryMpv,
+                        icon: Icons.memory_rounded,
+                        onTap: _retryWithMpv,
+                      ),
                   ],
                 ),
               ),
@@ -1756,6 +1829,15 @@ class _PlayerScreenState extends State<PlayerScreen> {
                     style: TextStyle(fontSize: 11.5, color: VelaColors.faint),
                   ),
                 ),
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: TextButton.icon(
+                  key: const Key('player-stream-details'),
+                  onPressed: _showStreamDetails,
+                  icon: Icon(Icons.info_outline_rounded, size: 17, color: VelaColors.muted),
+                  label: Text(l.playerStreamDetails, style: TextStyle(fontSize: 12.5, color: VelaColors.muted)),
+                ),
+              ),
             ],
           ),
         ),
@@ -2468,9 +2550,99 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 }
 
+/// Diagnostics sheet: what Vela tried for the current title, with a copy
+/// button so the details can be shared when reporting a playback problem.
+class _StreamDetailsSheet extends StatefulWidget {
+  const _StreamDetailsSheet({required this.text});
+
+  final String text;
+
+  @override
+  State<_StreamDetailsSheet> createState() => _StreamDetailsSheetState();
+}
+
+class _StreamDetailsSheetState extends State<_StreamDetailsSheet> {
+  bool _copied = false;
+
+  Future<void> _copy() async {
+    await Clipboard.setData(ClipboardData(text: widget.text));
+    if (!mounted) return;
+    setState(() => _copied = true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppL10n.of(context);
+    return Container(
+      decoration: BoxDecoration(
+        color: VelaColors.surface,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        border: Border(top: BorderSide(color: VelaColors.border)),
+      ),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 18),
+      child: SafeArea(
+        top: false,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 42,
+                  height: 4,
+                  decoration: BoxDecoration(color: VelaColors.tint(0.2), borderRadius: BorderRadius.circular(4)),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Icon(Icons.info_outline_rounded, size: 21, color: VelaColors.accent),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(l.playerStreamDetails, style: velaH2(context))),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(l.playerStreamDetailsHint, style: velaMutedStyle),
+              const SizedBox(height: 12),
+              Flexible(
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: VelaColors.tint(0.04),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: VelaColors.border),
+                  ),
+                  child: SingleChildScrollView(
+                    child: SelectableText(
+                      widget.text,
+                      key: const Key('stream-details-text'),
+                      style: TextStyle(fontSize: 12, height: 1.45, color: VelaColors.text),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              PrimaryButton(
+                key: const Key('stream-details-copy'),
+                label: _copied ? l.playerStreamDetailsCopied : l.playerStreamDetailsCopy,
+                icon: _copied ? Icons.check_rounded : Icons.copy_rounded,
+                height: 46,
+                onTap: _copy,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _InitResult {
   final StreamCandidate candidate;
-  final VideoPlayerController controller;
+  final VelaVideoController controller;
 
   _InitResult(this.candidate, this.controller);
 }
@@ -2848,7 +3020,7 @@ class _AudioTracksSheet extends StatefulWidget {
     required this.preferredLanguage,
   });
 
-  final VideoPlayerController controller;
+  final VelaVideoController controller;
   final List<StreamCandidate> sources;
   final String? currentKey;
   final String preferredLanguage;

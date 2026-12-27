@@ -4062,6 +4062,54 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Check sources'**
   String get playerCheckSources;
+
+  /// No description provided for @playerStreamDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Stream details'**
+  String get playerStreamDetails;
+
+  /// No description provided for @playerStreamDetailsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What Vela tried for this title. Copy it when reporting a playback problem.'**
+  String get playerStreamDetailsHint;
+
+  /// No description provided for @playerStreamDetailsCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy details'**
+  String get playerStreamDetailsCopy;
+
+  /// No description provided for @playerStreamDetailsCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Details copied'**
+  String get playerStreamDetailsCopied;
+
+  /// No description provided for @playerStreamDetailsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No sources were tried yet.'**
+  String get playerStreamDetailsEmpty;
+
+  /// No description provided for @playerStreamDetailsEngine.
+  ///
+  /// In en, this message translates to:
+  /// **'Engine: {engine}'**
+  String playerStreamDetailsEngine(String engine);
+
+  /// No description provided for @playerTryMpv.
+  ///
+  /// In en, this message translates to:
+  /// **'Try with mpv engine'**
+  String get playerTryMpv;
+
+  /// No description provided for @playerMpvTried.
+  ///
+  /// In en, this message translates to:
+  /// **'mpv engine'**
+  String get playerMpvTried;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

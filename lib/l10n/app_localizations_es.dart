@@ -2322,4 +2322,31 @@ class AppL10nEs extends AppL10n {
 
   @override
   String get playerCheckSources => 'Comprobar fuentes';
+
+  @override
+  String get playerStreamDetails => 'Detalles del stream';
+
+  @override
+  String get playerStreamDetailsHint =>
+      'Lo que Vela intentó para este título. Cópialo al informar de un problema de reproducción.';
+
+  @override
+  String get playerStreamDetailsCopy => 'Copiar detalles';
+
+  @override
+  String get playerStreamDetailsCopied => 'Detalles copiados';
+
+  @override
+  String get playerStreamDetailsEmpty => 'Aún no se ha probado ninguna fuente.';
+
+  @override
+  String playerStreamDetailsEngine(String engine) {
+    return 'Motor: $engine';
+  }
+
+  @override
+  String get playerTryMpv => 'Probar con el motor mpv';
+
+  @override
+  String get playerMpvTried => 'Motor mpv';
 }
