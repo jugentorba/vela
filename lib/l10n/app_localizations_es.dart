@@ -1588,11 +1588,7 @@ class AppL10nEs extends AppL10n {
 
   @override
   String get authSignInNewDeviceHint =>
-      '¿Dispositivo nuevo? Inicia sesión con el mismo correo y contraseña que en tu otro dispositivo. La sincronización cifrada debe estar activada allí (Ajustes → Sincronización) para restaurar tu copia.';
-
-  @override
-  String get authErrNoCloudBackup =>
-      'Todavía no hay ninguna copia cifrada en la nube para este correo. Activa la sincronización en tu otro dispositivo (Ajustes → Sincronización) e inténtalo de nuevo.';
+      '¿Dispositivo nuevo? Inicia sesión con el mismo correo y contraseña que en tu otro dispositivo para restaurar tu copia cifrada. Si este correo aún no tiene copia, al iniciar sesión se crea la cuenta en este teléfono y se suben tus datos como primera copia.';
 
   @override
   String get authErrSyncUnreachable =>
@@ -1612,4 +1608,29 @@ class AppL10nEs extends AppL10n {
   @override
   String get settingsGuestSyncBody =>
       'Inicia sesión o crea una cuenta para activar la sincronización cifrada de extremo a extremo. Tus fuentes, biblioteca, progreso y ajustes se quedan en este dispositivo y se convierten en tu primera copia cifrada al crear una cuenta.';
+
+  @override
+  String get settingsRemoveAccount => 'Quitar cuenta de este dispositivo';
+
+  @override
+  String get settingsRemoveAccountTitle =>
+      '¿Quitar la cuenta de este teléfono?';
+
+  @override
+  String get settingsRemoveAccountBody =>
+      'Tu cuenta y los datos locales se quitarán de este teléfono. Tu copia cifrada en la nube se conserva, así que podrás iniciar sesión de nuevo más tarde o crear una cuenta nueva con otro correo.';
+
+  @override
+  String get settingsRemoveAccountAction => 'Quitar';
+
+  @override
+  String get authReplaceTitle => '¿Crear una cuenta nueva en este teléfono?';
+
+  @override
+  String authReplaceBody(String email) {
+    return 'Este teléfono ya tiene una cuenta ($email). Si continúas, se quitará esa cuenta y sus datos locales del teléfono y se creará tu cuenta nueva. Su copia cifrada en la nube se conserva, así que podrás volver a iniciar sesión en ella más tarde.';
+  }
+
+  @override
+  String get authReplaceAction => 'Quitar y crear';
 }

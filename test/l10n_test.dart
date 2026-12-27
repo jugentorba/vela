@@ -630,7 +630,11 @@ void main() {
     expect(es.authTabSignUp, 'Registrarse');
     expect(es.authGuest, 'Continuar como invitado');
     expect(es.settingsGuestTitle, 'Invitado');
-    expect(es.authErrNoCloudBackup, contains('copia cifrada en la nube'));
+    expect(es.settingsRemoveAccount, 'Quitar cuenta de este dispositivo');
+    expect(es.authReplaceTitle, '¿Crear una cuenta nueva en este teléfono?');
+    expect(es.authReplaceBody('viejo@example.com'), contains('viejo@example.com'));
+    expect(es.authReplaceAction, 'Quitar y crear');
+    expect(es.authSignInNewDeviceHint, contains('Si este correo aún no tiene copia'));
     expect(es.commonOff, 'Desactivado');
     // English stays identical.
     expect(en.liveWatchChannel, 'Watch channel');
@@ -651,6 +655,10 @@ void main() {
     expect(en.authGuest, 'Continue as guest');
     expect(en.settingsGuestTitle, 'Guest');
     expect(en.authSignInNewDeviceHint, contains('New device?'));
+    expect(en.settingsRemoveAccount, 'Remove account from this device');
+    expect(en.authReplaceTitle, 'Create a new account on this phone?');
+    expect(en.authReplaceBody('old@example.com'), contains('old@example.com'));
+    expect(en.authSignInNewDeviceHint, contains('first backup'));
     expect(en.playerAutoPlayingIn(8), 'Playing automatically in 8s');
     expect(en.playerMinutes(30), '30 minutes');
     expect(en.playerNowNextBoth('A', 'B'), 'Now · A   Next · B');

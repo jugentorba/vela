@@ -1570,11 +1570,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get authSignInNewDeviceHint =>
-      'New device? Sign in with the same email and password as your other device. Encrypted sync must be on there (Settings → Sync) so your backup can be restored.';
-
-  @override
-  String get authErrNoCloudBackup =>
-      'No cloud backup was found for this email yet. Turn on sync on your other device (Settings → Sync), then try again.';
+      'New device? Sign in with the same email and password as your other device to restore your encrypted backup. If this email has no backup yet, Sign in creates the account on this phone and uploads your data as the first backup.';
 
   @override
   String get authErrSyncUnreachable =>
@@ -1593,4 +1589,28 @@ class AppL10nEn extends AppL10n {
   @override
   String get settingsGuestSyncBody =>
       'Sign in or create an account to turn on end-to-end encrypted sync. Your sources, library, progress and settings stay on this device and become your first encrypted backup when you create an account.';
+
+  @override
+  String get settingsRemoveAccount => 'Remove account from this device';
+
+  @override
+  String get settingsRemoveAccountTitle => 'Remove account from this phone?';
+
+  @override
+  String get settingsRemoveAccountBody =>
+      'Your account and local data are removed from this phone. Your encrypted cloud backup stays, so you can sign in again later or create a new account with a different email.';
+
+  @override
+  String get settingsRemoveAccountAction => 'Remove';
+
+  @override
+  String get authReplaceTitle => 'Create a new account on this phone?';
+
+  @override
+  String authReplaceBody(String email) {
+    return 'This phone already has an account ($email). Continuing removes it and its local data from this phone, then creates your new account. Its encrypted cloud backup stays, so you can sign in to it again later.';
+  }
+
+  @override
+  String get authReplaceAction => 'Remove & create';
 }

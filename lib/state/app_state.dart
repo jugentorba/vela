@@ -325,8 +325,6 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Error messages for new-device cloud sign-in (also mapped in
   /// `localizedAuthError` for Spanish).
-  static const String authErrNoCloudBackup =
-      'No cloud backup was found for this email yet. Turn on sync on your other device (Settings → Sync), then try again.';
   static const String authErrSyncUnreachable =
       'Could not reach the sync server. Check your connection and try again.';
   static const String authErrCloudDamaged = 'Cloud data is damaged or not in a Vela sync format.';
@@ -337,6 +335,11 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   /// password is right — without revealing either to the server), then creates
   /// the device-local account and restores the backup. Nothing local is
   /// created unless verification succeeds.
+  ///
+  /// When this email has **no cloud backup yet** (404) there is nothing to
+  /// verify against, so Sign in simply creates the account on this device with
+  /// the entered email + password and starts the first encrypted backup
+  /// (enableSync uploads when the cloud copy is missing).
   Future<void> _signInWithCloud({required String email, required String password}) async {
     final normalized = email.trim().toLowerCase();
     if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(normalized)) {
@@ -366,20 +369,23 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
         throw const AuthException(authErrSyncUnreachable);
       }
     }
-    if (remote == null) throw const AuthException(authErrNoCloudBackup);
-    // Make sure the backup really decrypts with the accepted key before a
-    // local account is created (wrong key / damaged blob stops here).
-    try {
-      final plain = await SyncPayloadCodec.decrypt(remote.blob, active.keyBytes);
-      if (jsonDecode(plain) is! Map) throw const FormatException('bad payload');
-    } on SyncCryptoException {
-      throw const AuthException('Email or password is incorrect.');
-    } on FormatException {
-      throw const AuthException(authErrCloudDamaged);
+    if (remote != null) {
+      // Make sure the backup really decrypts with the accepted key before a
+      // local account is created (wrong key / damaged blob stops here).
+      try {
+        final plain = await SyncPayloadCodec.decrypt(remote.blob, active.keyBytes);
+        if (jsonDecode(plain) is! Map) throw const FormatException('bad payload');
+      } on SyncCryptoException {
+        throw const AuthException('Email or password is incorrect.');
+      } on FormatException {
+        throw const AuthException(authErrCloudDamaged);
+      }
     }
 
-    // Verified. Create the device-local account with these credentials and
-    // restore the backup before the gate switches screens.
+    // Verified (or no cloud copy exists yet: then this is the first device for
+    // this email). Create the device-local account with these credentials and
+    // restore the backup — or upload this device's data as the first backup —
+    // before the gate switches screens.
     _batchNotify = true;
     LocalAccount? created;
     try {
@@ -475,6 +481,29 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     }
     await _accounts.signOut();
     account = null;
+    _clearInMemoryUserData();
+    notifyListeners();
+  }
+
+  /// Removes the account and all local data from this device while KEEPING
+  /// the encrypted cloud backup (unlike [deleteAccount], which deletes the
+  /// remote copy too). Lets the user create an account with a different email
+  /// on this device, or sign in to the same account again later.
+  Future<void> removeLocalAccount() async {
+    for (final f in localMedia) {
+      try {
+        final store = await _mediaStore();
+        await store.deleteFile(f);
+      } catch (_) {}
+    }
+    _stopSyncRuntime();
+    await _accounts.deleteAccount();
+    await _storage.clearUserData();
+    account = null;
+    guest = false;
+    authPreferSignIn = false;
+    await _storage.setGuestSession(false);
+    await _storage.setSyncOptOut(false);
     _clearInMemoryUserData();
     notifyListeners();
   }

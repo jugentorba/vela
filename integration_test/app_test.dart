@@ -788,6 +788,90 @@ void main() {
     await tester.pump(const Duration(milliseconds: 3000));
   });
 
+  testWidgets('accounts: create a different email (replace confirm) and remove account from this device', (tester) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    await const FlutterSecureStorage().deleteAll();
+    final accounts = AccountStore(prefs, iterations: 25);
+    await accounts.createAccount(email: 'old-account@example.com', name: 'Old', password: 'password123');
+    await accounts.signOut();
+    await prefs.setBool('vela.onboarded.v1', true);
+    await prefs.setString('vela.settings.v1', jsonEncode({'accent': 'ocean'}));
+
+    await _launchApp(tester);
+    await _pumpUntil(tester, find.byKey(const Key('auth-submit')), timeout: const Duration(seconds: 15));
+    // A local account exists → Sign in is the default tab, Sign up is one tap away.
+    expect(find.textContaining('Welcome'), findsOneWidget);
+    expect(find.byKey(const Key('auth-guest')), findsNothing);
+    await _tapWhenReady(tester, find.byKey(const Key('auth-tab-signup')));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.textContaining('Create your'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('auth-name')), 'New');
+    await tester.enterText(find.byKey(const Key('auth-email')), 'new-account@example.com');
+    await tester.enterText(find.byKey(const Key('auth-password')), 'password456');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.ensureVisible(find.byKey(const Key('auth-submit')));
+    await tester.pump(const Duration(milliseconds: 150));
+    await _tapWhenReady(tester, find.byKey(const Key('auth-submit')));
+
+    // Existing account on this phone → confirmation before replacing it.
+    await _pumpUntil(tester, find.byKey(const Key('replace-account-dialog')), timeout: const Duration(seconds: 10));
+    expect(find.textContaining('old-account@example.com'), findsOneWidget);
+    expect(find.textContaining('encrypted cloud backup stays'), findsOneWidget);
+    await _tapWhenReady(tester, find.byKey(const Key('replace-account-cancel')));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(prefs.getString('vela.account.v1') ?? '', contains('old-account@example.com'));
+    expect(prefs.getString('vela.account.v1') ?? '', isNot(contains('new-account@example.com')));
+
+    // Confirm: old local account removed (cloud copy not touched by the dead
+    // test loopback), new account created with its own fresh local data.
+    await _tapWhenReady(tester, find.byKey(const Key('auth-submit')));
+    await _pumpUntil(tester, find.byKey(const Key('replace-account-dialog')), timeout: const Duration(seconds: 10));
+    await _tapWhenReady(tester, find.byKey(const Key('replace-account-confirm')));
+    await _pumpUntil(tester, find.text('Add your first source'), timeout: const Duration(seconds: 45));
+    await tester.pump(const Duration(milliseconds: 700));
+    var state = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
+    expect(state.signedIn, isTrue);
+    expect(state.account!.email, 'new-account@example.com');
+    expect(state.onboarded, isFalse); // fresh account: old data was cleared
+    expect(state.settings.accent, 'ember');
+    await prefs.reload();
+    expect(prefs.getString('vela.account.v1') ?? '', contains('new-account@example.com'));
+    expect(prefs.getString('vela.settings.v1'), isNull);
+
+    // Finish onboarding → Home → Settings → Remove account from this device.
+    await tester.ensureVisible(find.text('Skip for now'));
+    await tester.pump(const Duration(milliseconds: 200));
+    await _tapWhenReady(tester, find.text('Skip for now'));
+    await _pumpUntil(tester, find.text('Your shelf is empty'), timeout: const Duration(seconds: 20));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await _pumpUntil(tester, find.byKey(const Key('settings-remove-account')), timeout: const Duration(seconds: 15));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Remove account from this device'), findsOneWidget);
+    await _tapWhenReady(tester, find.byKey(const Key('settings-remove-account')));
+    await _pumpUntil(tester, find.byKey(const Key('remove-account-dialog')), timeout: const Duration(seconds: 10));
+    expect(find.textContaining('encrypted cloud backup stays'), findsOneWidget);
+    await _tapWhenReady(tester, find.byKey(const Key('remove-account-confirm')));
+    await _pumpUntil(tester, find.byKey(const Key('auth-submit')), timeout: const Duration(seconds: 20));
+    await tester.pump(const Duration(milliseconds: 700));
+    // No local account any more → Sign up is the default again, guest is back.
+    expect(find.textContaining('Create your'), findsOneWidget);
+    expect(find.byKey(const Key('auth-guest')), findsOneWidget);
+    await prefs.reload();
+    expect(prefs.getString('vela.account.v1'), isNull);
+    expect(prefs.getBool('vela.onboarded.v1'), isNot(true));
+    state = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
+    expect(state.signedIn, isFalse);
+    expect(state.hasSession, isFalse);
+    expect(state.hasLocalAccount, isFalse);
+    expect(state.account, isNull);
+    // Let the background auto-sync attempt (dead loopback) settle.
+    await tester.pump(const Duration(milliseconds: 3000));
+  });
+
   testWidgets('forgot PIN & password: Main recovered with account email on lock gate', (tester) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();

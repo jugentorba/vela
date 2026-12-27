@@ -24,6 +24,12 @@ import 'package:vela/state/app_state.dart';
 ///   flutter test integration_test/sync_test.dart -d emulator-5554 \
 ///     --dart-define=VELA_TEST_ADDON=http://10.0.2.2:8899 \
 ///     --dart-define=VELA_SYNC_SERVER=http://10.0.2.2:8787
+/// Secure storage configured like the app (on macOS it uses the login keychain
+/// instead of the data-protection keychain, so no provisioning is needed).
+FlutterSecureStorage _secure() => const FlutterSecureStorage(
+      mOptions: MacOsOptions(usesDataProtectionKeychain: false),
+    );
+
 Future<void> _pumpUntil(
   WidgetTester tester,
   Finder finder, {
@@ -185,7 +191,7 @@ void main() {
   testWidgets('device A: enable encrypted sync and upload local data', (tester) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
-    await const FlutterSecureStorage().deleteAll();
+    await _secure().deleteAll();
     final accounts = AccountStore(prefs, iterations: 25);
     await accounts.createAccount(email: _syncEmail, name: 'Sync Tester', password: _syncPassphrase);
     // Start signed out so the flow signs in through the auth screen and the
@@ -214,7 +220,7 @@ void main() {
     // The sync config (derived key) lives in OS secure storage, never in prefs.
     await prefs.reload();
     expect(prefs.getString('vela.sync.v1'), isNull);
-    final secureSync = await const FlutterSecureStorage().read(key: 'vela.sync.v1');
+    final secureSync = await _secure().read(key: 'vela.sync.v1');
     expect(secureSync, isNotNull);
     expect(secureSync, contains('keyBase64'));
     expect(secureSync, isNot(contains('Sync Tester')));
@@ -282,7 +288,7 @@ void main() {
     // the same email, and no local sources/library yet.
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
-    await const FlutterSecureStorage().deleteAll();
+    await _secure().deleteAll();
     final accounts = AccountStore(prefs, iterations: 25);
     await accounts.createAccount(email: _syncEmail, name: 'New Phone', password: _syncPassphrase);
     await accounts.signOut();
@@ -334,7 +340,7 @@ void main() {
     expect(jfB.url, contains('/jellyfin'));
     expect(jfB.password, 'secret');
     expect(prefs.getString('vela.media_servers.v1'), isNull);
-    expect(await const FlutterSecureStorage().read(key: 'vela.media_servers.v1'), contains('Home Jellyfin'));
+    expect(await _secure().read(key: 'vela.media_servers.v1'), contains('Home Jellyfin'));
     final kidsB = stateB.profiles.firstWhere((p) => p.name == 'Kids');
     // Kids was synced with a PIN: switching needs the right PIN.
     expect(kidsB.hasPin, isTrue);
@@ -360,7 +366,7 @@ void main() {
   testWidgets('wrong passphrase is rejected without overwriting the cloud copy', (tester) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
-    await const FlutterSecureStorage().deleteAll();
+    await _secure().deleteAll();
     final accounts = AccountStore(prefs, iterations: 25);
     await accounts.createAccount(email: _syncEmail, name: 'Intruder', password: 'otherpass456');
     await accounts.signOut();
@@ -391,7 +397,7 @@ void main() {
   testWidgets('merge: local edits and edits from another device combine per item', (tester) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
-    await const FlutterSecureStorage().deleteAll();
+    await _secure().deleteAll();
     final accounts = AccountStore(prefs, iterations: 25);
     await accounts.createAccount(email: _syncEmail, name: 'Merge Phone', password: 'password123');
 
@@ -486,7 +492,7 @@ void main() {
     // Fresh device enables sync with email + passphrase.
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
-    await const FlutterSecureStorage().deleteAll();
+    await _secure().deleteAll();
     final accounts = AccountStore(prefs, iterations: 25);
     await accounts.createAccount(email: _syncEmail, name: 'Upgrade Phone', password: 'password123');
 
@@ -538,7 +544,7 @@ void main() {
     // Sign in and enters the same email + password used on the other phone.
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
-    await const FlutterSecureStorage().deleteAll();
+    await _secure().deleteAll();
 
     await _launchApp(tester);
     await _pumpUntil(tester, find.byKey(const Key('auth-submit')), timeout: const Duration(seconds: 15));
@@ -562,13 +568,6 @@ void main() {
       await tester.pump(const Duration(milliseconds: 150));
       await tester.tap(find.byKey(const Key('auth-submit')));
     }
-
-    // Unknown email: there is no cloud backup to verify against → clear error,
-    // nothing local created.
-    await submit('never-signed-in@example.com', _syncPassphrase);
-    await _pumpUntil(tester, find.textContaining('No cloud backup was found for this email yet.'), timeout: const Duration(seconds: 30));
-    expect(find.byKey(const Key('auth-submit')), findsOneWidget);
-    expect(prefs.getString('vela.account.v1'), isNull);
 
     // Same email but the wrong password: the cloud copy rejects it → error,
     // nothing local created, cloud copy untouched.
@@ -603,11 +602,65 @@ void main() {
     expect(prefs.getBool('vela.guest.v1'), isNot(true));
     expect(prefs.getString('vela.addons.v1') ?? '', contains(_addonBase));
     expect(prefs.getString('vela.account.v1') ?? '', contains(_syncEmail));
-    final secureSync = await const FlutterSecureStorage().read(key: 'vela.sync.v1');
+    final secureSync = await _secure().read(key: 'vela.sync.v1');
     expect(secureSync, isNotNull);
     expect(secureSync, contains('keyBase64'));
 
     // Home shows the restored addon catalog.
     expect(find.text('The Quiet Orbit'), findsWidgets);
+  });
+
+  testWidgets('new device without a cloud backup: Sign in still logs in and starts the first backup', (tester) async {
+    // A fresh phone with an email that has never synced. There is nothing to
+    // verify against, so Sign in creates the account on this device and uploads
+    // the first encrypted backup (instead of refusing with "no backup").
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    await _secure().deleteAll();
+    const freshEmail = 'fresh-account@example.com';
+    const freshPassword = 'password123';
+
+    await _launchApp(tester);
+    await _pumpUntil(tester, find.byKey(const Key('auth-submit')), timeout: const Duration(seconds: 15));
+    expect(find.textContaining('Create your'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('auth-tab-signin')));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.textContaining('Welcome'), findsOneWidget);
+    expect(find.byKey(const Key('auth-new-device-hint')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('auth-email')));
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.enterText(find.byKey(const Key('auth-email')), freshEmail);
+    await tester.tap(find.byKey(const Key('auth-password')));
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.enterText(find.byKey(const Key('auth-password')), freshPassword);
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.ensureVisible(find.byKey(const Key('auth-submit')));
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.tap(find.byKey(const Key('auth-submit')));
+
+    // New account on this device → onboarding (there is no library yet).
+    await _pumpUntil(tester, find.text('Skip for now'), timeout: const Duration(seconds: 90));
+    await tester.pump(const Duration(milliseconds: 600));
+    final state = Provider.of<AppState>(tester.element(find.byType(Navigator).first), listen: false);
+    expect(state.signedIn, isTrue);
+    expect(state.guest, isFalse);
+    expect(state.account!.email, freshEmail);
+    expect(state.syncEnabled, isTrue);
+    expect(state.syncError, isNull);
+    expect(state.syncConfig!.serverUrl, _syncServer);
+    // enableSync created the backup in signIn(); the auth screen's follow-up
+    // autoEnableSync pass may already show "Up to date".
+    expect(state.syncMessage, anyOf('Encrypted backup created in the cloud', 'Up to date'));
+    await prefs.reload();
+    expect(prefs.getString('vela.account.v1') ?? '', contains(freshEmail));
+    expect(prefs.getBool('vela.onboarded.v1'), isNot(true));
+
+    // The first encrypted backup now exists in the cloud for this email.
+    final keys = await deriveSyncKeys(email: freshEmail, passphrase: freshPassword);
+    final check = await _httpJson('GET', '$_syncServer/v1/sync/${keys.accountId}', auth: syncAuthTokenForKey(keys.keyBytes));
+    expect(check.status, 200);
+    expect(check.json!['revision'], 1);
   });
 }

@@ -66,7 +66,31 @@ class _AuthScreenState extends State<AuthScreen> {
     final state = context.read<AppState>();
     try {
       if (_isCreate) {
-        await state.createAccount(email: email, name: name, password: password);
+        try {
+          await state.createAccount(email: email, name: name, password: password);
+        } on AuthException catch (e) {
+          // Sign up on a phone that already has an account: validate the new
+          // credentials first, then offer to remove the existing local
+          // account (its encrypted cloud backup is kept) and create the new one.
+          if (e.message == 'An account already exists on this device. Sign in or delete it first.' && state.hasLocalAccount) {
+            final normalized = email.trim().toLowerCase();
+            if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(normalized)) {
+              throw const AuthException('Enter a valid email address.');
+            }
+            if (password.length < 8) {
+              throw const AuthException('Use at least 8 characters for your password.');
+            }
+            final replace = await _confirmReplaceAccount(state.knownAccountEmail ?? '');
+            if (replace != true) {
+              if (mounted) setState(() => _busy = false);
+              return;
+            }
+            await state.removeLocalAccount();
+            await state.createAccount(email: email, name: name, password: password);
+          } else {
+            rethrow;
+          }
+        }
       } else {
         await state.signIn(email: email, password: password);
       }
@@ -92,6 +116,33 @@ class _AuthScreenState extends State<AuthScreen> {
 
   void _openLegal(LegalDoc doc) {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => LegalScreen(doc: doc)));
+  }
+
+  /// Asks before replacing the local account with a new one (the old account's
+  /// encrypted cloud backup is kept).
+  Future<bool?> _confirmReplaceAccount(String oldEmail) {
+    final l = AppL10n.of(context);
+    return showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        key: const Key('replace-account-dialog'),
+        backgroundColor: VelaColors.surface2,
+        title: Text(l.authReplaceTitle, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+        content: Text(l.authReplaceBody(oldEmail), style: velaMutedStyle),
+        actions: [
+          TextButton(
+            key: const Key('replace-account-cancel'),
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l.commonCancel),
+          ),
+          TextButton(
+            key: const Key('replace-account-confirm'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l.authReplaceAction, style: TextStyle(color: VelaColors.accent2, fontWeight: FontWeight.w700)),
+          ),
+        ],
+      ),
+    );
   }
 
   void _setMode(bool create) {

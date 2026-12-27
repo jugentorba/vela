@@ -13,6 +13,7 @@ import 'package:vela/data/account_store.dart';
 import 'package:vela/data/secure_store.dart';
 import 'package:vela/data/storage.dart';
 import 'package:vela/l10n/l10n.dart';
+import 'package:vela/models/models.dart';
 import 'package:vela/screens/auth_screen.dart';
 import 'package:vela/state/app_state.dart';
 import 'package:vela/theme.dart';
@@ -299,27 +300,58 @@ void main() {
       expect(b.state.settings.accent, 'ocean');
     });
 
-    test('unknown email and invalid input report clear errors and create nothing', () async {
+    test('email with no cloud backup yet still signs in: creates the local account and the first encrypted backup', () async {
       final backend = _FakeBackend();
+      // Another account already has a backup; this one has none.
       await _seedCloudBackup(backend, email: email, password: password);
       final b = await _device(backend);
       addTearDown(b.state.dispose);
+      const freshEmail = 'no-backup-yet@example.com';
 
-      await expectLater(
-        b.state.signIn(email: 'nobody@example.com', password: 'password123'),
-        throwsA(isA<AuthException>().having((e) => e.message, 'message', startsWith('No cloud backup was found for this email yet.'))),
-      );
+      await b.state.signIn(email: freshEmail, password: 'password789');
+      expect(b.state.signedIn, isTrue);
+      expect(b.state.guest, isFalse);
+      expect(b.state.hasSession, isTrue);
+      expect(b.state.account!.email, freshEmail);
+      expect(b.state.account!.name, 'No Backup Yet'); // derived from the email
+      expect(b.accounts.hasAccount, isTrue);
+      expect(b.state.syncEnabled, isTrue);
+      expect(b.state.syncConfig!.serverUrl, kDefaultSyncServerUrl);
+      expect(b.state.syncMessage, 'Encrypted backup created in the cloud');
+      expect(b.state.syncError, isNull);
+      expect(b.state.syncConfig!.lastRevision, 1);
+      // The first encrypted backup now exists in the cloud for this email.
+      final keys = await deriveSyncKeys(email: freshEmail, passphrase: 'password789');
+      expect(backend.records.keys, contains(keys.accountId));
+      expect(backend.records[keys.accountId]!['revision'], 1);
+      expect(backend.records[keys.accountId]!['authHash'], _sha256Hex(keys.authToken));
+
+      // And a second device can restore it with the same credentials.
+      final c = await _device(backend);
+      addTearDown(c.state.dispose);
+      await c.state.signIn(email: freshEmail, password: 'password789');
+      expect(c.state.syncEnabled, isTrue);
+      expect(c.state.syncError, isNull);
+      expect(c.state.syncMessage, anyOf('Restored your data from the cloud', 'Up to date'));
+    });
+
+    test('invalid email and too-short password are rejected before anything is created', () async {
+      final backend = _FakeBackend();
+      final b = await _device(backend);
+      addTearDown(b.state.dispose);
+
       await expectLater(
         b.state.signIn(email: 'not-an-email', password: 'password123'),
         throwsA(isA<AuthException>().having((e) => e.message, 'message', 'Enter a valid email address.')),
       );
       await expectLater(
-        b.state.signIn(email: email, password: 'short'),
+        b.state.signIn(email: 'valid@example.com', password: 'short'),
         throwsA(isA<AuthException>().having((e) => e.message, 'message', 'Email or password is incorrect.')),
       );
       expect(b.state.hasSession, isFalse);
       expect(b.accounts.hasAccount, isFalse);
       expect(b.state.syncEnabled, isFalse);
+      expect(backend.records, isEmpty);
     });
 
     test('an unreachable sync server fails cleanly and creates no local account', () async {
@@ -394,6 +426,67 @@ void main() {
       await state.signIn(email: email, password: password);
       expect(state.signedIn, isTrue);
       expect(state.syncEnabled, isFalse);
+    });
+  });
+
+  group('account switching on one device', () {
+    const email = 'switch@example.com';
+    const password = 'password123';
+
+    test('removeLocalAccount clears local data but keeps the cloud backup; signing in again restores it', () async {
+      final backend = _FakeBackend();
+      final d = await _device(backend);
+      addTearDown(d.state.dispose);
+      await d.state.createAccount(email: email, name: 'Avery', password: password);
+      await d.state.autoEnableSync(email: email, password: password);
+      await d.state.setAccent('ocean');
+      await d.state.completeOnboarding();
+      await d.state.syncNow();
+      expect(d.state.syncEnabled, isTrue);
+      final keys = await deriveSyncKeys(email: email, passphrase: password);
+      final revBefore = backend.records[keys.accountId]!['revision'] as int;
+      final blobBefore = backend.records[keys.accountId]!['blob'];
+
+      await d.state.removeLocalAccount();
+      expect(d.state.signedIn, isFalse);
+      expect(d.state.hasSession, isFalse);
+      expect(d.state.guest, isFalse);
+      expect(d.state.account, isNull);
+      expect(d.state.syncEnabled, isFalse);
+      expect(d.accounts.hasAccount, isFalse);
+      expect(d.prefs.getString('vela.account.v1'), isNull);
+      expect(d.prefs.getString('vela.settings.v1'), isNull);
+      expect(d.prefs.getBool('vela.onboarded.v1'), isNull);
+      expect(d.storage.loadSyncConfig(), isNull);
+      // The encrypted cloud copy is untouched.
+      expect(backend.records.keys, contains(keys.accountId));
+      expect(backend.records[keys.accountId]!['revision'], revBefore);
+      expect(backend.records[keys.accountId]!['blob'], blobBefore);
+
+      // Signing in again on this device restores everything from the cloud.
+      await d.state.signIn(email: email, password: password);
+      expect(d.state.signedIn, isTrue);
+      expect(d.state.syncEnabled, isTrue);
+      expect(d.state.syncMessage, anyOf('Restored your data from the cloud', 'Up to date'));
+      expect(d.state.settings.accent, 'ocean');
+      expect(d.state.onboarded, isTrue);
+    });
+
+    test('after removing the account, a different email can be created on the same device', () async {
+      final backend = _FakeBackend();
+      final d = await _device(backend);
+      addTearDown(d.state.dispose);
+      await d.state.createAccount(email: email, name: 'Old', password: password);
+      await d.state.setAccent('emerald');
+      await d.state.removeLocalAccount();
+      expect(d.accounts.hasAccount, isFalse);
+
+      await d.state.createAccount(email: 'other@example.com', name: 'New', password: 'password456');
+      expect(d.state.signedIn, isTrue);
+      expect(d.state.account!.email, 'other@example.com');
+      expect(d.state.account!.name, 'New');
+      expect(d.state.settings.accent, 'ember'); // no leftover data from the old account
+      expect(d.accounts.loadAccount()?.email, 'other@example.com');
     });
   });
 
@@ -541,6 +634,79 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 200));
       expect(find.textContaining('Create your'), findsOneWidget);
+    });
+
+    testWidgets('Sign up with an existing local account asks before replacing it (keeps cloud backup)', (tester) async {
+      tester.view.physicalSize = const Size(1170, 2532);
+      tester.view.devicePixelRatio = 3.0;
+      addTearDown(tester.view.reset);
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final accounts = AccountStore(prefs, iterations: 25);
+      await accounts.createAccount(email: 'old@example.com', name: 'Old', password: 'password123');
+      await accounts.signOut();
+      final storage = Storage(prefs, secureStore: MemorySecureStore());
+      // Old account data that must not leak into the new account.
+      await storage.saveSettings(const AppSettings(accent: 'ocean'));
+      final state = AppState(storage, accounts, autoSyncAfterSignIn: false);
+      await state.init();
+      addTearDown(state.dispose);
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AppState>.value(
+          value: state,
+          child: MaterialApp(
+            locale: const Locale('en'),
+            localizationsDelegates: velaLocalizationsDelegates,
+            supportedLocales: AppL10n.supportedLocales,
+            theme: buildVelaTheme(),
+            home: const AuthScreen(),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      // Local account → opens on Sign in; both tabs are available.
+      expect(find.textContaining('Welcome'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('auth-tab-signup')));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.textContaining('Create your'), findsOneWidget);
+
+      Future<void> submit() async {
+        await tester.enterText(find.byKey(const Key('auth-name')), 'New');
+        await tester.enterText(find.byKey(const Key('auth-email')), 'new@example.com');
+        await tester.enterText(find.byKey(const Key('auth-password')), 'password456');
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pump(const Duration(milliseconds: 150));
+        await tester.ensureVisible(find.byKey(const Key('auth-submit')));
+        await tester.pump(const Duration(milliseconds: 150));
+        await tester.tap(find.byKey(const Key('auth-submit')));
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+
+      // First attempt: confirmation dialog; Cancel keeps the existing account.
+      await submit();
+      expect(find.byKey(const Key('replace-account-dialog')), findsOneWidget);
+      expect(find.textContaining('old@example.com'), findsOneWidget);
+      expect(find.textContaining('encrypted cloud backup stays'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('replace-account-cancel')));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(state.account, isNull);
+      expect(state.hasLocalAccount, isTrue);
+      expect(accounts.loadAccount()?.email, 'old@example.com');
+
+      // Confirm: the old local account is replaced by the new one.
+      await tester.tap(find.byKey(const Key('auth-submit')));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(const Key('replace-account-dialog')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('replace-account-confirm')));
+      for (var i = 0; i < 100 && state.account?.email != 'new@example.com'; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(state.signedIn, isTrue);
+      expect(state.account!.email, 'new@example.com');
+      expect(state.account!.name, 'New');
+      expect(accounts.loadAccount()?.email, 'new@example.com');
+      // No leftover data from the old account.
+      expect(state.settings.accent, 'ember');
     });
   });
 }

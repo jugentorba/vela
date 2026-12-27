@@ -890,11 +890,24 @@
   "authTabSignUp": "Sign up",
   "authGuest": "Continue as guest",
   "authGuestHint": "No account needed. Your sources and progress stay on this device until you create an account or sign in.",
-  "authSignInNewDeviceHint": "New device? Sign in with the same email and password as your other device. Encrypted sync must be on there (Settings → Sync) so your backup can be restored.",
-  "authErrNoCloudBackup": "No cloud backup was found for this email yet. Turn on sync on your other device (Settings → Sync), then try again.",
+  "authSignInNewDeviceHint": "New device? Sign in with the same email and password as your other device to restore your encrypted backup. If this email has no backup yet, Sign in creates the account on this phone and uploads your data as the first backup.",
   "authErrSyncUnreachable": "Could not reach the sync server. Check your connection and try again.",
   "authErrCloudDamaged": "Cloud data is damaged or not in a Vela sync format.",
   "settingsGuestTitle": "Guest",
   "settingsGuestSubtitle": "Local to this device · not synced",
-  "settingsGuestSyncBody": "Sign in or create an account to turn on end-to-end encrypted sync. Your sources, library, progress and settings stay on this device and become your first encrypted backup when you create an account."
+  "settingsGuestSyncBody": "Sign in or create an account to turn on end-to-end encrypted sync. Your sources, library, progress and settings stay on this device and become your first encrypted backup when you create an account.",
+  "settingsRemoveAccount": "Remove account from this device",
+  "settingsRemoveAccountTitle": "Remove account from this phone?",
+  "settingsRemoveAccountBody": "Your account and local data are removed from this phone. Your encrypted cloud backup stays, so you can sign in again later or create a new account with a different email.",
+  "settingsRemoveAccountAction": "Remove",
+  "authReplaceTitle": "Create a new account on this phone?",
+  "authReplaceBody": "This phone already has an account ({email}). Continuing removes it and its local data from this phone, then creates your new account. Its encrypted cloud backup stays, so you can sign in to it again later.",
+  "authReplaceAction": "Remove & create",
+  "@authReplaceBody": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  }
 }

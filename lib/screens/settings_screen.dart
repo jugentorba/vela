@@ -300,6 +300,28 @@ class SettingsScreen extends StatelessWidget {
     if (confirmed == true) await state.signOut();
   }
 
+  Future<void> _removeAccount(BuildContext context, AppState state) async {
+    final l = AppL10n.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        key: const Key('remove-account-dialog'),
+        backgroundColor: VelaColors.surface2,
+        title: Text(l.settingsRemoveAccountTitle, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+        content: Text(l.settingsRemoveAccountBody, style: velaMutedStyle),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(l.commonCancel)),
+          TextButton(
+            key: const Key('remove-account-confirm'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l.settingsRemoveAccountAction, style: TextStyle(color: VelaColors.accent2, fontWeight: FontWeight.w700)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) await state.removeLocalAccount();
+  }
+
   Future<void> _deleteAccount(BuildContext context, AppState state) async {
     final l = AppL10n.of(context);
     final confirmed = await showDialog<bool>(
@@ -424,6 +446,12 @@ class SettingsScreen extends StatelessWidget {
                 ] else ...[
                   _NavRow(icon: Icons.badge_outlined, title: l.settingsEditName, onTap: () => _editName(context, state)),
                   _ActionRow(icon: Icons.logout_rounded, title: l.settingsSignOut, onTap: () => _signOut(context, state)),
+                  _ActionRow(
+                    key: const Key('settings-remove-account'),
+                    icon: Icons.person_remove_outlined,
+                    title: l.settingsRemoveAccount,
+                    onTap: () => _removeAccount(context, state),
+                  ),
                   _ActionRow(
                     icon: Icons.delete_forever_outlined,
                     title: l.settingsDeleteRow,
@@ -799,7 +827,7 @@ class SettingsScreen extends StatelessWidget {
                           children: [
                             const Text('Vela', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                             const SizedBox(height: 2),
-                            Text(l.settingsVersion('1.38.0 (M39)'), style: TextStyle(fontSize: 12, color: VelaColors.muted)),
+                            Text(l.settingsVersion('1.39.0 (M40)'), style: TextStyle(fontSize: 12, color: VelaColors.muted)),
                             const SizedBox(height: 8),
                             Text(
                               l.settingsAboutBody,
@@ -817,7 +845,7 @@ class SettingsScreen extends StatelessWidget {
                   onTap: () => showLicensePage(
                     context: context,
                     applicationName: 'Vela',
-                    applicationVersion: '1.38.0',
+                    applicationVersion: '1.39.0',
                     applicationLegalese: l.settingsLegalese,
                   ),
                 ),
@@ -1342,6 +1370,7 @@ class _SwitchRow extends StatelessWidget {
 
 class _ActionRow extends StatelessWidget {
   const _ActionRow({
+    super.key,
     required this.icon,
     required this.title,
     required this.onTap,

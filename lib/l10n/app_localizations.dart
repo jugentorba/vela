@@ -2824,14 +2824,8 @@ abstract class AppL10n {
   /// No description provided for @authSignInNewDeviceHint.
   ///
   /// In en, this message translates to:
-  /// **'New device? Sign in with the same email and password as your other device. Encrypted sync must be on there (Settings → Sync) so your backup can be restored.'**
+  /// **'New device? Sign in with the same email and password as your other device to restore your encrypted backup. If this email has no backup yet, Sign in creates the account on this phone and uploads your data as the first backup.'**
   String get authSignInNewDeviceHint;
-
-  /// No description provided for @authErrNoCloudBackup.
-  ///
-  /// In en, this message translates to:
-  /// **'No cloud backup was found for this email yet. Turn on sync on your other device (Settings → Sync), then try again.'**
-  String get authErrNoCloudBackup;
 
   /// No description provided for @authErrSyncUnreachable.
   ///
@@ -2862,6 +2856,48 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Sign in or create an account to turn on end-to-end encrypted sync. Your sources, library, progress and settings stay on this device and become your first encrypted backup when you create an account.'**
   String get settingsGuestSyncBody;
+
+  /// No description provided for @settingsRemoveAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove account from this device'**
+  String get settingsRemoveAccount;
+
+  /// No description provided for @settingsRemoveAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove account from this phone?'**
+  String get settingsRemoveAccountTitle;
+
+  /// No description provided for @settingsRemoveAccountBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account and local data are removed from this phone. Your encrypted cloud backup stays, so you can sign in again later or create a new account with a different email.'**
+  String get settingsRemoveAccountBody;
+
+  /// No description provided for @settingsRemoveAccountAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get settingsRemoveAccountAction;
+
+  /// No description provided for @authReplaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a new account on this phone?'**
+  String get authReplaceTitle;
+
+  /// No description provided for @authReplaceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone already has an account ({email}). Continuing removes it and its local data from this phone, then creates your new account. Its encrypted cloud backup stays, so you can sign in to it again later.'**
+  String authReplaceBody(String email);
+
+  /// No description provided for @authReplaceAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove & create'**
+  String get authReplaceAction;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

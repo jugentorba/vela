@@ -46,6 +46,9 @@ class PlatformSecureStore implements SecureStore {
   static const FlutterSecureStorage _storage = FlutterSecureStorage(
     iOptions: IOSOptions(accessibility: KeychainAccessibility.unlocked_this_device),
     aOptions: AndroidOptions(),
+    // macOS: use the login keychain instead of the data-protection keychain so
+    // no keychain-access-groups entitlement / provisioning profile is needed.
+    mOptions: MacOsOptions(usesDataProtectionKeychain: false),
   );
 
   const PlatformSecureStore();
