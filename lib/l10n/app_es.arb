@@ -1083,5 +1083,9 @@
   "playerStreamDetailsEmpty": "Aún no se ha probado ninguna fuente.",
   "playerStreamDetailsEngine": "Motor: {engine}",
   "playerTryMpv": "Probar con el motor mpv",
-  "playerMpvTried": "Motor mpv"
+  "playerMpvTried": "Motor mpv",
+  "authSwitchTitle": "¿Sustituir la cuenta de este dispositivo?",
+  "authSwitchBody": "Este dispositivo aún tiene una cuenta local ({oldEmail}). Al iniciar sesión como {newEmail} se quitará esa cuenta local y sus datos locales de este dispositivo y se restaurarán tus datos cifrados en la nube de {newEmail}. La copia en la nube de la otra cuenta no se toca.",
+  "authSwitchNoBackupBody": "Este dispositivo aún tiene una cuenta local ({oldEmail}). Al iniciar sesión como {newEmail} se quitará esa cuenta local y sus datos locales de este dispositivo. {newEmail} aún no tiene copia cifrada en la nube, así que empieza de cero aquí y sube este dispositivo como su primera copia de seguridad.",
+  "authSwitchAction": "Quitar e iniciar sesión"
 }

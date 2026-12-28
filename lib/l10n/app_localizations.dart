@@ -4110,6 +4110,30 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'mpv engine'**
   String get playerMpvTried;
+
+  /// No description provided for @authSwitchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace the account on this device?'**
+  String get authSwitchTitle;
+
+  /// No description provided for @authSwitchBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This device still has a local account ({oldEmail}). Signing in as {newEmail} removes that local account and its local data from this device, then restores your encrypted cloud data for {newEmail}. The other account’s cloud backup stays untouched.'**
+  String authSwitchBody(String oldEmail, String newEmail);
+
+  /// No description provided for @authSwitchNoBackupBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This device still has a local account ({oldEmail}). Signing in as {newEmail} removes that local account and its local data from this device. {newEmail} has no encrypted cloud backup yet, so it starts fresh here and uploads this device as its first backup.'**
+  String authSwitchNoBackupBody(String oldEmail, String newEmail);
+
+  /// No description provided for @authSwitchAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove & sign in'**
+  String get authSwitchAction;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

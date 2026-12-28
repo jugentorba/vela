@@ -2349,4 +2349,20 @@ class AppL10nEs extends AppL10n {
 
   @override
   String get playerMpvTried => 'Motor mpv';
+
+  @override
+  String get authSwitchTitle => '¿Sustituir la cuenta de este dispositivo?';
+
+  @override
+  String authSwitchBody(String oldEmail, String newEmail) {
+    return 'Este dispositivo aún tiene una cuenta local ($oldEmail). Al iniciar sesión como $newEmail se quitará esa cuenta local y sus datos locales de este dispositivo y se restaurarán tus datos cifrados en la nube de $newEmail. La copia en la nube de la otra cuenta no se toca.';
+  }
+
+  @override
+  String authSwitchNoBackupBody(String oldEmail, String newEmail) {
+    return 'Este dispositivo aún tiene una cuenta local ($oldEmail). Al iniciar sesión como $newEmail se quitará esa cuenta local y sus datos locales de este dispositivo. $newEmail aún no tiene copia cifrada en la nube, así que empieza de cero aquí y sube este dispositivo como su primera copia de seguridad.';
+  }
+
+  @override
+  String get authSwitchAction => 'Quitar e iniciar sesión';
 }

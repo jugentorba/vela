@@ -660,6 +660,10 @@ void main() {
     expect(es.xtEpisodesHint, 'Episodios · toca uno para reproducir');
     expect(es.playerSubtitleDelayValue('+0.5 s'), 'Retardo de subtítulos: +0.5 s');
     expect(es.playerCheckSources, 'Comprobar fuentes');
+    expect(es.authSwitchTitle, '¿Sustituir la cuenta de este dispositivo?');
+    expect(es.authSwitchAction, 'Quitar e iniciar sesión');
+    expect(es.authSwitchBody('a@b.co', 'c@d.co'), contains('a@b.co'));
+    expect(es.authSwitchNoBackupBody('a@b.co', 'c@d.co'), contains('c@d.co'));
     expect(es.playerTryMpv, 'Probar con el motor mpv');
     expect(es.playerStreamDetails, 'Detalles del stream');
     expect(es.playerStreamDetailsEngine('mpv (libmpv)'), 'Motor: mpv (libmpv)');
@@ -728,6 +732,10 @@ void main() {
     expect(en.xtEpisodeCount(4), '4 episodes');
     expect(en.playerSubtitleDelayValue('-1.0 s'), 'Subtitle delay: -1.0 s');
     expect(en.playerCheckSources, 'Check sources');
+    expect(en.authSwitchTitle, 'Replace the account on this device?');
+    expect(en.authSwitchAction, 'Remove & sign in');
+    expect(en.authSwitchBody('old@x.co', 'new@x.co'), contains('restores your encrypted cloud data for new@x.co'));
+    expect(en.authSwitchNoBackupBody('old@x.co', 'new@x.co'), contains('has no encrypted cloud backup yet'));
     expect(en.playerTryMpv, 'Try with mpv engine');
     expect(en.playerStreamDetails, 'Stream details');
     expect(en.playerStreamDetailsEngine('mpv (libmpv)'), 'Engine: mpv (libmpv)');

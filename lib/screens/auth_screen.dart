@@ -92,7 +92,37 @@ class _AuthScreenState extends State<AuthScreen> {
           }
         }
       } else {
-        await state.signIn(email: email, password: password);
+        try {
+          await state.signIn(email: email, password: password);
+        } on AuthException catch (e) {
+          // A leftover local account on this device blocks signing in with
+          // another account: local sign-in fails before the cloud is ever
+          // consulted. Verify the entered credentials against the encrypted
+          // cloud copy; if they match, offer to replace the local account and
+          // restore the cloud data.
+          if (state.hasLocalAccount && e.message == 'Email or password is incorrect.') {
+            final check = await state.checkCloudSignIn(email: email, password: password);
+            if (check == CloudSignInCheck.verified || check == CloudSignInCheck.noBackup) {
+              final replace = await _confirmSwitchAccount(
+                state.knownAccountEmail ?? '',
+                email.trim().toLowerCase(),
+                hasBackup: check == CloudSignInCheck.verified,
+              );
+              if (replace != true) {
+                if (mounted) setState(() => _busy = false);
+                return;
+              }
+              await state.removeLocalAccount();
+              await state.signIn(email: email, password: password);
+            } else if (check == CloudSignInCheck.damaged) {
+              throw const AuthException(AppState.authErrCloudDamaged);
+            } else {
+              rethrow;
+            }
+          } else {
+            rethrow;
+          }
+        }
       }
       // On success the root gate swaps this screen out automatically. Turn on
       // encrypted cloud sync automatically in the background (key derived from
@@ -120,6 +150,37 @@ class _AuthScreenState extends State<AuthScreen> {
 
   /// Asks before replacing the local account with a new one (the old account's
   /// encrypted cloud backup is kept).
+  /// Sign-in with another account while a local account still exists on this
+  /// device (e.g. a leftover test account). Confirming removes the local
+  /// account (keeping its cloud backup) and restores [newEmail]'s cloud data.
+  Future<bool?> _confirmSwitchAccount(String oldEmail, String newEmail, {required bool hasBackup}) {
+    final l = AppL10n.of(context);
+    return showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        key: const Key('switch-account-dialog'),
+        backgroundColor: VelaColors.surface2,
+        title: Text(l.authSwitchTitle, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+        content: Text(
+          hasBackup ? l.authSwitchBody(oldEmail, newEmail) : l.authSwitchNoBackupBody(oldEmail, newEmail),
+          style: velaMutedStyle,
+        ),
+        actions: [
+          TextButton(
+            key: const Key('switch-account-cancel'),
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l.commonCancel),
+          ),
+          TextButton(
+            key: const Key('switch-account-confirm'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l.authSwitchAction, style: TextStyle(color: VelaColors.accent2, fontWeight: FontWeight.w700)),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<bool?> _confirmReplaceAccount(String oldEmail) {
     final l = AppL10n.of(context);
     return showDialog<bool>(

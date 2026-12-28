@@ -1191,5 +1191,29 @@
     }
   },
   "playerTryMpv": "Try with mpv engine",
-  "playerMpvTried": "mpv engine"
+  "playerMpvTried": "mpv engine",
+  "authSwitchTitle": "Replace the account on this device?",
+  "authSwitchBody": "This device still has a local account ({oldEmail}). Signing in as {newEmail} removes that local account and its local data from this device, then restores your encrypted cloud data for {newEmail}. The other account’s cloud backup stays untouched.",
+  "@authSwitchBody": {
+    "placeholders": {
+      "oldEmail": {
+        "type": "String"
+      },
+      "newEmail": {
+        "type": "String"
+      }
+    }
+  },
+  "authSwitchNoBackupBody": "This device still has a local account ({oldEmail}). Signing in as {newEmail} removes that local account and its local data from this device. {newEmail} has no encrypted cloud backup yet, so it starts fresh here and uploads this device as its first backup.",
+  "@authSwitchNoBackupBody": {
+    "placeholders": {
+      "oldEmail": {
+        "type": "String"
+      },
+      "newEmail": {
+        "type": "String"
+      }
+    }
+  },
+  "authSwitchAction": "Remove & sign in"
 }

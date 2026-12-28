@@ -2317,4 +2317,20 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get playerMpvTried => 'mpv engine';
+
+  @override
+  String get authSwitchTitle => 'Replace the account on this device?';
+
+  @override
+  String authSwitchBody(String oldEmail, String newEmail) {
+    return 'This device still has a local account ($oldEmail). Signing in as $newEmail removes that local account and its local data from this device, then restores your encrypted cloud data for $newEmail. The other account’s cloud backup stays untouched.';
+  }
+
+  @override
+  String authSwitchNoBackupBody(String oldEmail, String newEmail) {
+    return 'This device still has a local account ($oldEmail). Signing in as $newEmail removes that local account and its local data from this device. $newEmail has no encrypted cloud backup yet, so it starts fresh here and uploads this device as its first backup.';
+  }
+
+  @override
+  String get authSwitchAction => 'Remove & sign in';
 }

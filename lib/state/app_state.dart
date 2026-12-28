@@ -337,6 +337,42 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     _maybeAutoSync();
   }
 
+  /// Result of checking email + password against the encrypted cloud copy
+  /// without changing anything on this device.
+  Future<CloudSignInCheck> checkCloudSignIn({required String email, required String password}) async {
+    final normalized = email.trim().toLowerCase();
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(normalized) || password.length < 8) {
+      return CloudSignInCheck.wrongCredentials;
+    }
+    final server = kDefaultSyncServerUrl;
+    SyncKeys keys = await deriveSyncKeys(email: normalized, passphrase: password);
+    SyncRemoteState? remote;
+    try {
+      remote = await _syncHttpClient.pull(serverUrl: server, accountId: keys.accountId, authToken: keys.authToken);
+    } on SyncException catch (e) {
+      if (e.statusCode != 401) return CloudSignInCheck.unreachable;
+      // The account id exists but rejects the v2 auth token: wrong password,
+      // or a legacy (pre-M27, 60k KDF) cloud copy. Try the legacy key.
+      final legacy = await deriveLegacySyncKeys(email: normalized, passphrase: password);
+      try {
+        remote = await _syncHttpClient.pull(serverUrl: server, accountId: legacy.accountId, authToken: legacy.authToken);
+        keys = legacy;
+      } on SyncException catch (le) {
+        return le.statusCode == 401 ? CloudSignInCheck.wrongCredentials : CloudSignInCheck.unreachable;
+      }
+    }
+    if (remote == null) return CloudSignInCheck.noBackup;
+    try {
+      final plain = await SyncPayloadCodec.decrypt(remote.blob, keys.keyBytes);
+      if (jsonDecode(plain) is! Map) return CloudSignInCheck.damaged;
+    } on SyncCryptoException {
+      return CloudSignInCheck.wrongCredentials;
+    } on FormatException {
+      return CloudSignInCheck.damaged;
+    }
+    return CloudSignInCheck.verified;
+  }
+
   /// Error messages for new-device cloud sign-in (also mapped in
   /// `localizedAuthError` for Spanish).
   static const String authErrSyncUnreachable =
@@ -3185,3 +3221,7 @@ class _DownloadFailedException implements Exception {
   final String message;
   const _DownloadFailedException(this.message);
 }
+
+/// Result of [AppState.checkCloudSignIn]: whether the entered email + password
+/// match an encrypted cloud account, without changing anything on the device.
+enum CloudSignInCheck { verified, noBackup, wrongCredentials, unreachable, damaged }
