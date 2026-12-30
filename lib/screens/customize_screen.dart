@@ -153,6 +153,22 @@ class _Header extends StatelessWidget {
   }
 }
 
+String _homeSectionTitle(AppL10n l, HomeSectionInfo section) {
+  if (section.isContinue) return l.homeContinueWatching;
+  if (section.isLibrary) return l.homeYourLibrary;
+  if (section.isLocal) return l.settingsLocalFiles;
+  return section.title;
+}
+
+String _homeSectionSubtitle(AppL10n l, HomeSectionInfo section) {
+  if (section.isContinue) return l.cusSectionContinueSubtitle;
+  if (section.isLibrary) return l.cusSectionLibrarySubtitle;
+  if (section.isLocal) return l.cusSectionLocalSubtitle;
+  final catalog = section.catalog;
+  if (catalog != null) return l.cusSectionCatalogSubtitle(catalog.addonName);
+  return section.subtitle;
+}
+
 class _SectionTile extends StatelessWidget {
   const _SectionTile({
     super.key,
@@ -167,6 +183,7 @@ class _SectionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppL10n.of(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
@@ -195,13 +212,13 @@ class _SectionTile extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        section.title,
+                        _homeSectionTitle(l, section),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
                       ),
                       const SizedBox(height: 2),
-                      Text(section.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: VelaColors.faint)),
+                      Text(_homeSectionSubtitle(l, section), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: VelaColors.faint)),
                     ],
                   ),
                 ),

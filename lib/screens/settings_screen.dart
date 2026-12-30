@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../core/sync_client.dart';
-import '../l10n/app_localizations.dart';
+import '../l10n/l10n.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
@@ -48,16 +48,20 @@ class SettingsScreen extends StatelessWidget {
   Future<void> _enableSync(BuildContext context, AppState state) async {
     final ok = await showEnableSyncSheet(context);
     if (ok == true && context.mounted) {
-      showVelaSnack(context, state.syncMessage ?? AppL10n.of(context).settingsSyncOnStatus);
+      final msg = state.syncMessage;
+      showVelaSnack(context, msg == null || msg.isEmpty ? AppL10n.of(context).settingsSyncOnStatus : localizedSyncMessage(AppL10n.of(context), msg));
     }
   }
 
   Future<void> _syncNow(BuildContext context, AppState state) async {
     try {
       await state.syncNow();
-      if (context.mounted) showVelaSnack(context, state.syncMessage ?? AppL10n.of(context).settingsSynced);
+      if (context.mounted) {
+        final msg = state.syncMessage;
+        showVelaSnack(context, msg == null || msg.isEmpty ? AppL10n.of(context).settingsSynced : localizedSyncMessage(AppL10n.of(context), msg));
+      }
     } on SyncException catch (e) {
-      if (context.mounted) showVelaSnack(context, e.message);
+      if (context.mounted) showVelaSnack(context, localizedSyncMessage(AppL10n.of(context), e.message));
     } catch (_) {
       if (context.mounted) showVelaSnack(context, AppL10n.of(context).settingsSyncFailed);
     }
@@ -89,7 +93,7 @@ class SettingsScreen extends StatelessWidget {
   String _syncStatus(AppState state, AppL10n l) {
     if (state.syncBusy) return l.settingsSyncing;
     if (state.syncError != null) return l.settingsSyncNeedsAttention;
-    if (state.syncMessage != null && state.syncMessage!.isNotEmpty) return state.syncMessage!;
+    if (state.syncMessage != null && state.syncMessage!.isNotEmpty) return localizedSyncMessage(l, state.syncMessage!);
     return l.settingsSyncOnStatus;
   }
 
@@ -504,10 +508,10 @@ class SettingsScreen extends StatelessWidget {
                             ),
                             if (state.syncError != null && (state.syncEnabled || state.syncConfig == null)) ...[
                               const SizedBox(height: 6),
-                              Text(state.syncError!, style: TextStyle(fontSize: 11.5, height: 1.35, color: VelaColors.dangerText)),
+                              Text(localizedSyncMessage(l, state.syncError!), style: TextStyle(fontSize: 11.5, height: 1.35, color: VelaColors.dangerText)),
                             ] else if (state.syncEnabled && state.syncMessage != null) ...[
                               const SizedBox(height: 4),
-                              Text(state.syncMessage!, style: TextStyle(fontSize: 11.5, color: VelaColors.positive, fontWeight: FontWeight.w600)),
+                              Text(localizedSyncMessage(l, state.syncMessage!), style: TextStyle(fontSize: 11.5, color: VelaColors.positive, fontWeight: FontWeight.w600)),
                             ],
                           ],
                         ),
@@ -842,7 +846,7 @@ class SettingsScreen extends StatelessWidget {
                           children: [
                             const Text('Vela', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                             const SizedBox(height: 2),
-                            Text(l.settingsVersion('1.51.0 (M52)'), style: TextStyle(fontSize: 12, color: VelaColors.muted)),
+                            Text(l.settingsVersion('1.52.0 (M53)'), style: TextStyle(fontSize: 12, color: VelaColors.muted)),
                             const SizedBox(height: 8),
                             Text(
                               l.settingsAboutBody,
@@ -860,7 +864,7 @@ class SettingsScreen extends StatelessWidget {
                   onTap: () => showLicensePage(
                     context: context,
                     applicationName: 'Vela',
-                    applicationVersion: '1.51.0',
+                    applicationVersion: '1.52.0',
                     applicationLegalese: l.settingsLegalese,
                   ),
                 ),
@@ -1646,7 +1650,7 @@ class _SyncDetailsSheet extends StatelessWidget {
                 row(l.syncDetailsEncryption, l.syncDetailsEncryptionValue(rounds)),
                 if (error != null && error.isNotEmpty) ...[
                   const SizedBox(height: 6),
-                  Text(error, key: const Key('sync-details-error'), style: TextStyle(fontSize: 12, height: 1.4, color: VelaColors.dangerText)),
+                  Text(localizedSyncMessage(l, error), key: const Key('sync-details-error'), style: TextStyle(fontSize: 12, height: 1.4, color: VelaColors.dangerText)),
                 ],
                 const SizedBox(height: 12),
                 Divider(height: 1, color: VelaColors.divider),
@@ -1686,7 +1690,7 @@ class _SyncDetailsSheet extends StatelessWidget {
                   const SizedBox(height: 8),
                   Center(
                     child: Text(
-                      state.syncMessage!,
+                      localizedSyncMessage(l, state.syncMessage!),
                       key: const Key('sync-details-message'),
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: VelaColors.positive),

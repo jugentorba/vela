@@ -4134,6 +4134,282 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Remove & sign in'**
   String get authSwitchAction;
+
+  /// No description provided for @pinResetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset Main PIN'**
+  String get pinResetTitle;
+
+  /// No description provided for @pinResetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm it’s you with the Vela account password used to sign in on this device, then choose a new 4-digit PIN for Main. Only Main can be recovered here.'**
+  String get pinResetBody;
+
+  /// No description provided for @pinResetAccountPasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Vela account password'**
+  String get pinResetAccountPasswordHint;
+
+  /// No description provided for @pinResetNewPinHint.
+  ///
+  /// In en, this message translates to:
+  /// **'New 4-digit PIN'**
+  String get pinResetNewPinHint;
+
+  /// No description provided for @pinResetConfirmHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm new PIN'**
+  String get pinResetConfirmHint;
+
+  /// No description provided for @pinResetErrAccountPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your Vela account password.'**
+  String get pinResetErrAccountPassword;
+
+  /// No description provided for @pinResetErrNewPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a new 4-digit PIN.'**
+  String get pinResetErrNewPin;
+
+  /// No description provided for @pinResetErrMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'PINs do not match.'**
+  String get pinResetErrMismatch;
+
+  /// No description provided for @pinResetErrWrongPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong account password.'**
+  String get pinResetErrWrongPassword;
+
+  /// No description provided for @pinResetSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset PIN'**
+  String get pinResetSubmit;
+
+  /// No description provided for @recoverTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recover Main access'**
+  String get recoverTitle;
+
+  /// No description provided for @recoverBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot both? Confirm the account email stored on this device, then choose a new Vela account password and a new 4-digit PIN for Main. Recovery is device-local — no email is sent in this version.'**
+  String get recoverBody;
+
+  /// No description provided for @recoverEmailHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Account email'**
+  String get recoverEmailHint;
+
+  /// No description provided for @recoverNewPasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'New account password (8+ characters)'**
+  String get recoverNewPasswordHint;
+
+  /// No description provided for @recoverNewPinHint.
+  ///
+  /// In en, this message translates to:
+  /// **'New 4-digit PIN for Main'**
+  String get recoverNewPinHint;
+
+  /// No description provided for @recoverErrEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your account email.'**
+  String get recoverErrEmail;
+
+  /// No description provided for @recoverErrPasswordShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at least 8 characters for your new account password.'**
+  String get recoverErrPasswordShort;
+
+  /// No description provided for @recoverErrNewPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a new 4-digit PIN.'**
+  String get recoverErrNewPin;
+
+  /// No description provided for @recoverErrFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reset access. Check the email and try again.'**
+  String get recoverErrFailed;
+
+  /// No description provided for @recoverSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset password & PIN'**
+  String get recoverSubmit;
+
+  /// No description provided for @recoverBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Recovering…'**
+  String get recoverBusy;
+
+  /// No description provided for @cusSectionContinueSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Titles you are part-way through'**
+  String get cusSectionContinueSubtitle;
+
+  /// No description provided for @cusSectionLibrarySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your saved watchlist'**
+  String get cusSectionLibrarySubtitle;
+
+  /// No description provided for @cusSectionLocalSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own videos on this device'**
+  String get cusSectionLocalSubtitle;
+
+  /// No description provided for @cusSectionCatalogSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalog · {addon}'**
+  String cusSectionCatalogSubtitle(String addon);
+
+  /// No description provided for @syncMsgBackupCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypted backup created in the cloud'**
+  String get syncMsgBackupCreated;
+
+  /// No description provided for @syncMsgRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Restored your data from the cloud'**
+  String get syncMsgRestored;
+
+  /// No description provided for @syncMsgRestoredUpgraded.
+  ///
+  /// In en, this message translates to:
+  /// **'Restored your data from the cloud · security upgraded'**
+  String get syncMsgRestoredUpgraded;
+
+  /// No description provided for @syncMsgSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced to the cloud'**
+  String get syncMsgSynced;
+
+  /// No description provided for @syncMsgUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated from the cloud'**
+  String get syncMsgUpdated;
+
+  /// No description provided for @syncMsgUpToDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to date'**
+  String get syncMsgUpToDate;
+
+  /// No description provided for @syncMsgMerged.
+  ///
+  /// In en, this message translates to:
+  /// **'Merged changes from another device'**
+  String get syncMsgMerged;
+
+  /// No description provided for @syncMsgMergedConflicts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Merged changes from another device · 1 conflict resolved} other{Merged changes from another device · {count} conflicts resolved}}'**
+  String syncMsgMergedConflicts(int count);
+
+  /// No description provided for @syncMsgReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Password reset · new encrypted backup uploaded'**
+  String get syncMsgReset;
+
+  /// No description provided for @syncErrWrongPassphrase.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong passphrase for the existing cloud data on this account.'**
+  String get syncErrWrongPassphrase;
+
+  /// No description provided for @syncErrNewerFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud data uses a newer security format. Turn sync off and on again with your passphrase.'**
+  String get syncErrNewerFormat;
+
+  /// No description provided for @syncErrDamaged.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud data is damaged or not in a Vela sync format.'**
+  String get syncErrDamaged;
+
+  /// No description provided for @syncErrGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not sync right now. Check the sync server and your connection.'**
+  String get syncErrGeneric;
+
+  /// No description provided for @syncErrServerStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync server responded with an error ({code}).'**
+  String syncErrServerStatus(String code);
+
+  /// No description provided for @syncErrUnexpected.
+  ///
+  /// In en, this message translates to:
+  /// **'The sync server returned an unexpected response.'**
+  String get syncErrUnexpected;
+
+  /// No description provided for @syncErrTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'The sync server took too long to respond.'**
+  String get syncErrTimeout;
+
+  /// No description provided for @syncErrUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach the sync server. Check the URL and your connection.'**
+  String get syncErrUnreachable;
+
+  /// No description provided for @syncErrSecure.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not make a secure connection to the sync server.'**
+  String get syncErrSecure;
+
+  /// No description provided for @syncErrInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The sync server returned an invalid response.'**
+  String get syncErrInvalid;
+
+  /// No description provided for @syncErrTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Your library and settings are too large to sync.'**
+  String get syncErrTooLarge;
+
+  /// No description provided for @syncErrSignInFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to your Vela account first.'**
+  String get syncErrSignInFirst;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

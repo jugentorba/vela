@@ -2365,4 +2365,174 @@ class AppL10nEs extends AppL10n {
 
   @override
   String get authSwitchAction => 'Quitar e iniciar sesión';
+
+  @override
+  String get pinResetTitle => 'Restablecer PIN de Main';
+
+  @override
+  String get pinResetBody =>
+      'Confirma que eres tú con la contraseña de la cuenta Vela usada para iniciar sesión en este dispositivo y elige un nuevo PIN de 4 dígitos para Main. Solo Main se puede recuperar aquí.';
+
+  @override
+  String get pinResetAccountPasswordHint => 'Contraseña de la cuenta Vela';
+
+  @override
+  String get pinResetNewPinHint => 'Nuevo PIN de 4 dígitos';
+
+  @override
+  String get pinResetConfirmHint => 'Confirma el nuevo PIN';
+
+  @override
+  String get pinResetErrAccountPassword =>
+      'Introduce la contraseña de tu cuenta Vela.';
+
+  @override
+  String get pinResetErrNewPin => 'Introduce un nuevo PIN de 4 dígitos.';
+
+  @override
+  String get pinResetErrMismatch => 'Los PIN no coinciden.';
+
+  @override
+  String get pinResetErrWrongPassword => 'Contraseña de cuenta incorrecta.';
+
+  @override
+  String get pinResetSubmit => 'Restablecer PIN';
+
+  @override
+  String get recoverTitle => 'Recuperar acceso a Main';
+
+  @override
+  String get recoverBody =>
+      '¿Olvidaste ambas? Confirma el correo de la cuenta guardado en este dispositivo y elige una nueva contraseña de la cuenta Vela y un nuevo PIN de 4 dígitos para Main. La recuperación es local al dispositivo: en esta versión no se envía ningún correo.';
+
+  @override
+  String get recoverEmailHint => 'Correo de la cuenta';
+
+  @override
+  String get recoverNewPasswordHint =>
+      'Nueva contraseña de la cuenta (8+ caracteres)';
+
+  @override
+  String get recoverNewPinHint => 'Nuevo PIN de 4 dígitos para Main';
+
+  @override
+  String get recoverErrEmail => 'Introduce el correo de tu cuenta.';
+
+  @override
+  String get recoverErrPasswordShort =>
+      'Usa al menos 8 caracteres para la nueva contraseña de la cuenta.';
+
+  @override
+  String get recoverErrNewPin => 'Elige un nuevo PIN de 4 dígitos.';
+
+  @override
+  String get recoverErrFailed =>
+      'No se pudo restablecer el acceso. Comprueba el correo e inténtalo de nuevo.';
+
+  @override
+  String get recoverSubmit => 'Restablecer contraseña y PIN';
+
+  @override
+  String get recoverBusy => 'Recuperando…';
+
+  @override
+  String get cusSectionContinueSubtitle => 'Títulos que tienes a medias';
+
+  @override
+  String get cusSectionLibrarySubtitle => 'Tu lista de guardados';
+
+  @override
+  String get cusSectionLocalSubtitle =>
+      'Tus propios vídeos en este dispositivo';
+
+  @override
+  String cusSectionCatalogSubtitle(String addon) {
+    return 'Catálogo · $addon';
+  }
+
+  @override
+  String get syncMsgBackupCreated => 'Copia cifrada creada en la nube';
+
+  @override
+  String get syncMsgRestored => 'Datos restaurados desde la nube';
+
+  @override
+  String get syncMsgRestoredUpgraded =>
+      'Datos restaurados desde la nube · seguridad actualizada';
+
+  @override
+  String get syncMsgSynced => 'Sincronizado con la nube';
+
+  @override
+  String get syncMsgUpdated => 'Actualizado desde la nube';
+
+  @override
+  String get syncMsgUpToDate => 'Al día';
+
+  @override
+  String get syncMsgMerged => 'Cambios combinados desde otro dispositivo';
+
+  @override
+  String syncMsgMergedConflicts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Cambios combinados desde otro dispositivo · $count conflictos resueltos',
+      one: 'Cambios combinados desde otro dispositivo · 1 conflicto resuelto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncMsgReset =>
+      'Contraseña restablecida · nueva copia cifrada subida';
+
+  @override
+  String get syncErrWrongPassphrase =>
+      'Frase de contraseña incorrecta para los datos existentes en la nube de esta cuenta.';
+
+  @override
+  String get syncErrNewerFormat =>
+      'Los datos en la nube usan un formato de seguridad más reciente. Desactiva y vuelve a activar la sincronización con tu frase de contraseña.';
+
+  @override
+  String get syncErrDamaged =>
+      'Los datos en la nube están dañados o no están en formato de sincronización de Vela.';
+
+  @override
+  String get syncErrGeneric =>
+      'No se pudo sincronizar ahora. Comprueba el servidor de sincronización y tu conexión.';
+
+  @override
+  String syncErrServerStatus(String code) {
+    return 'El servidor de sincronización respondió con un error ($code).';
+  }
+
+  @override
+  String get syncErrUnexpected =>
+      'El servidor de sincronización devolvió una respuesta inesperada.';
+
+  @override
+  String get syncErrTimeout =>
+      'El servidor de sincronización tardó demasiado en responder.';
+
+  @override
+  String get syncErrUnreachable =>
+      'No se pudo conectar con el servidor de sincronización. Comprueba la URL y tu conexión.';
+
+  @override
+  String get syncErrSecure =>
+      'No se pudo establecer una conexión segura con el servidor de sincronización.';
+
+  @override
+  String get syncErrInvalid =>
+      'El servidor de sincronización devolvió una respuesta no válida.';
+
+  @override
+  String get syncErrTooLarge =>
+      'Tu biblioteca y ajustes son demasiado grandes para sincronizarlos.';
+
+  @override
+  String get syncErrSignInFirst => 'Inicia sesión primero en tu cuenta Vela.';
 }

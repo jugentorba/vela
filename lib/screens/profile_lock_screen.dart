@@ -320,15 +320,15 @@ class _ResetMainPinDialogState extends State<_ResetMainPinDialog> {
   Future<void> _submit() async {
     if (_busy) return;
     if (_accountPassword.text.isEmpty) {
-      setState(() => _error = 'Enter your Vela account password.');
+      setState(() => _error = AppL10n.of(context).pinResetErrAccountPassword);
       return;
     }
     if (_newPin.text.length != 4) {
-      setState(() => _error = 'Enter a new 4-digit PIN.');
+      setState(() => _error = AppL10n.of(context).pinResetErrNewPin);
       return;
     }
     if (_newPin.text != _confirm.text) {
-      setState(() => _error = 'PINs do not match.');
+      setState(() => _error = AppL10n.of(context).pinResetErrMismatch);
       return;
     }
     setState(() {
@@ -346,7 +346,7 @@ class _ResetMainPinDialogState extends State<_ResetMainPinDialog> {
     }
     setState(() {
       _busy = false;
-      _error = 'Wrong account password.';
+      _error = AppL10n.of(context).pinResetErrWrongPassword;
     });
   }
 
@@ -388,16 +388,17 @@ class _ResetMainPinDialogState extends State<_ResetMainPinDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppL10n.of(context);
     return AlertDialog(
       backgroundColor: VelaColors.surface,
-      title: const Text('Reset Main PIN', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
+      title: Text(l.pinResetTitle, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Confirm it’s you with the Vela account password used to sign in on this device, then choose a new 4-digit PIN for Main. Only Main can be recovered here.',
+              l.pinResetBody,
               style: TextStyle(fontSize: 13, height: 1.45, color: VelaColors.muted),
             ),
             const SizedBox(height: 14),
@@ -408,12 +409,12 @@ class _ResetMainPinDialogState extends State<_ResetMainPinDialog> {
               obscureText: true,
               textInputAction: TextInputAction.next,
               onChanged: (_) => _clearError(),
-              decoration: _decoration('Vela account password'),
+              decoration: _decoration(l.pinResetAccountPasswordHint),
             ),
             const SizedBox(height: 10),
-            _pinInput(key: const Key('reset-pin-new'), controller: _newPin, hint: 'New 4-digit PIN'),
+            _pinInput(key: const Key('reset-pin-new'), controller: _newPin, hint: l.pinResetNewPinHint),
             const SizedBox(height: 10),
-            _pinInput(key: const Key('reset-pin-confirm'), controller: _confirm, hint: 'Confirm new PIN'),
+            _pinInput(key: const Key('reset-pin-confirm'), controller: _confirm, hint: l.pinResetConfirmHint),
             if (_error != null) ...[
               const SizedBox(height: 10),
               Text(
@@ -426,11 +427,11 @@ class _ResetMainPinDialogState extends State<_ResetMainPinDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: _busy ? null : () => Navigator.of(context).pop(false), child: const Text('Cancel')),
+        TextButton(onPressed: _busy ? null : () => Navigator.of(context).pop(false), child: Text(l.commonCancel)),
         TextButton(
           key: const Key('reset-pin-save'),
           onPressed: _busy ? null : _submit,
-          child: Text(_busy ? 'Checking…' : 'Reset PIN'),
+          child: Text(_busy ? l.lockChecking : l.pinResetSubmit),
         ),
       ],
     );
@@ -475,19 +476,19 @@ class _EmailRecoverMainDialogState extends State<_EmailRecoverMainDialog> {
     if (_busy) return;
     final email = _email.text.trim();
     if (email.isEmpty) {
-      setState(() => _error = 'Enter your account email.');
+      setState(() => _error = AppL10n.of(context).recoverErrEmail);
       return;
     }
     if (_newPassword.text.length < 8) {
-      setState(() => _error = 'Use at least 8 characters for your new account password.');
+      setState(() => _error = AppL10n.of(context).recoverErrPasswordShort);
       return;
     }
     if (_newPin.text.length != 4) {
-      setState(() => _error = 'Choose a new 4-digit PIN.');
+      setState(() => _error = AppL10n.of(context).recoverErrNewPin);
       return;
     }
     if (_newPin.text != _confirmPin.text) {
-      setState(() => _error = 'PINs do not match.');
+      setState(() => _error = AppL10n.of(context).pinResetErrMismatch);
       return;
     }
     setState(() {
@@ -506,13 +507,13 @@ class _EmailRecoverMainDialogState extends State<_EmailRecoverMainDialog> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = e.message;
+        _error = localizedAuthError(AppL10n.of(context), e.message);
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = 'Could not reset access. Check the email and try again.';
+        _error = AppL10n.of(context).recoverErrFailed;
       });
     }
   }
@@ -557,16 +558,17 @@ class _EmailRecoverMainDialogState extends State<_EmailRecoverMainDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppL10n.of(context);
     return AlertDialog(
       backgroundColor: VelaColors.surface,
-      title: const Text('Recover Main access', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
+      title: Text(l.recoverTitle, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Forgot both? Confirm the account email stored on this device, then choose a new Vela account password and a new 4-digit PIN for Main. Recovery is device-local — no email is sent in this version.',
+              l.recoverBody,
               style: TextStyle(fontSize: 13, height: 1.45, color: VelaColors.muted),
             ),
             const SizedBox(height: 14),
@@ -580,7 +582,7 @@ class _EmailRecoverMainDialogState extends State<_EmailRecoverMainDialog> {
               textInputAction: TextInputAction.next,
               onChanged: (_) => _clearError(),
               style: const TextStyle(fontSize: 14.5),
-              decoration: _decoration('Account email', icon: Icons.alternate_email_rounded),
+              decoration: _decoration(l.recoverEmailHint, icon: Icons.alternate_email_rounded),
             ),
             const SizedBox(height: 10),
             TextField(
@@ -591,12 +593,12 @@ class _EmailRecoverMainDialogState extends State<_EmailRecoverMainDialog> {
               textInputAction: TextInputAction.next,
               onChanged: (_) => _clearError(),
               style: const TextStyle(fontSize: 14.5),
-              decoration: _decoration('New account password (8+ characters)', icon: Icons.lock_outline_rounded),
+              decoration: _decoration(l.recoverNewPasswordHint, icon: Icons.lock_outline_rounded),
             ),
             const SizedBox(height: 10),
-            _pinInput(key: const Key('recover-new-pin'), controller: _newPin, hint: 'New 4-digit PIN for Main'),
+            _pinInput(key: const Key('recover-new-pin'), controller: _newPin, hint: l.recoverNewPinHint),
             const SizedBox(height: 10),
-            _pinInput(key: const Key('recover-confirm-pin'), controller: _confirmPin, hint: 'Confirm new PIN'),
+            _pinInput(key: const Key('recover-confirm-pin'), controller: _confirmPin, hint: l.pinResetConfirmHint),
             if (_error != null) ...[
               const SizedBox(height: 10),
               Text(
@@ -609,11 +611,11 @@ class _EmailRecoverMainDialogState extends State<_EmailRecoverMainDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: _busy ? null : () => Navigator.of(context).pop(false), child: const Text('Cancel')),
+        TextButton(onPressed: _busy ? null : () => Navigator.of(context).pop(false), child: Text(l.commonCancel)),
         TextButton(
           key: const Key('recover-submit'),
           onPressed: _busy ? null : _submit,
-          child: Text(_busy ? 'Recovering…' : 'Reset password & PIN'),
+          child: Text(_busy ? l.recoverBusy : l.recoverSubmit),
         ),
       ],
     );

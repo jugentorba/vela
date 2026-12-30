@@ -1215,5 +1215,72 @@
       }
     }
   },
-  "authSwitchAction": "Remove & sign in"
+  "authSwitchAction": "Remove & sign in",
+  "pinResetTitle": "Reset Main PIN",
+  "pinResetBody": "Confirm it’s you with the Vela account password used to sign in on this device, then choose a new 4-digit PIN for Main. Only Main can be recovered here.",
+  "pinResetAccountPasswordHint": "Vela account password",
+  "pinResetNewPinHint": "New 4-digit PIN",
+  "pinResetConfirmHint": "Confirm new PIN",
+  "pinResetErrAccountPassword": "Enter your Vela account password.",
+  "pinResetErrNewPin": "Enter a new 4-digit PIN.",
+  "pinResetErrMismatch": "PINs do not match.",
+  "pinResetErrWrongPassword": "Wrong account password.",
+  "pinResetSubmit": "Reset PIN",
+  "recoverTitle": "Recover Main access",
+  "recoverBody": "Forgot both? Confirm the account email stored on this device, then choose a new Vela account password and a new 4-digit PIN for Main. Recovery is device-local — no email is sent in this version.",
+  "recoverEmailHint": "Account email",
+  "recoverNewPasswordHint": "New account password (8+ characters)",
+  "recoverNewPinHint": "New 4-digit PIN for Main",
+  "recoverErrEmail": "Enter your account email.",
+  "recoverErrPasswordShort": "Use at least 8 characters for your new account password.",
+  "recoverErrNewPin": "Choose a new 4-digit PIN.",
+  "recoverErrFailed": "Could not reset access. Check the email and try again.",
+  "recoverSubmit": "Reset password & PIN",
+  "recoverBusy": "Recovering…",
+  "cusSectionContinueSubtitle": "Titles you are part-way through",
+  "cusSectionLibrarySubtitle": "Your saved watchlist",
+  "cusSectionLocalSubtitle": "Your own videos on this device",
+  "cusSectionCatalogSubtitle": "Catalog · {addon}",
+  "@cusSectionCatalogSubtitle": {
+    "placeholders": {
+      "addon": {
+        "type": "String"
+      }
+    }
+  },
+  "syncMsgBackupCreated": "Encrypted backup created in the cloud",
+  "syncMsgRestored": "Restored your data from the cloud",
+  "syncMsgRestoredUpgraded": "Restored your data from the cloud · security upgraded",
+  "syncMsgSynced": "Synced to the cloud",
+  "syncMsgUpdated": "Updated from the cloud",
+  "syncMsgUpToDate": "Up to date",
+  "syncMsgMerged": "Merged changes from another device",
+  "syncMsgMergedConflicts": "{count, plural, =1{Merged changes from another device · 1 conflict resolved} other{Merged changes from another device · {count} conflicts resolved}}",
+  "@syncMsgMergedConflicts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncMsgReset": "Password reset · new encrypted backup uploaded",
+  "syncErrWrongPassphrase": "Wrong passphrase for the existing cloud data on this account.",
+  "syncErrNewerFormat": "Cloud data uses a newer security format. Turn sync off and on again with your passphrase.",
+  "syncErrDamaged": "Cloud data is damaged or not in a Vela sync format.",
+  "syncErrGeneric": "Could not sync right now. Check the sync server and your connection.",
+  "syncErrServerStatus": "Sync server responded with an error ({code}).",
+  "@syncErrServerStatus": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "syncErrUnexpected": "The sync server returned an unexpected response.",
+  "syncErrTimeout": "The sync server took too long to respond.",
+  "syncErrUnreachable": "Could not reach the sync server. Check the URL and your connection.",
+  "syncErrSecure": "Could not make a secure connection to the sync server.",
+  "syncErrInvalid": "The sync server returned an invalid response.",
+  "syncErrTooLarge": "Your library and settings are too large to sync.",
+  "syncErrSignInFirst": "Sign in to your Vela account first."
 }

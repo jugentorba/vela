@@ -2333,4 +2333,167 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get authSwitchAction => 'Remove & sign in';
+
+  @override
+  String get pinResetTitle => 'Reset Main PIN';
+
+  @override
+  String get pinResetBody =>
+      'Confirm it’s you with the Vela account password used to sign in on this device, then choose a new 4-digit PIN for Main. Only Main can be recovered here.';
+
+  @override
+  String get pinResetAccountPasswordHint => 'Vela account password';
+
+  @override
+  String get pinResetNewPinHint => 'New 4-digit PIN';
+
+  @override
+  String get pinResetConfirmHint => 'Confirm new PIN';
+
+  @override
+  String get pinResetErrAccountPassword => 'Enter your Vela account password.';
+
+  @override
+  String get pinResetErrNewPin => 'Enter a new 4-digit PIN.';
+
+  @override
+  String get pinResetErrMismatch => 'PINs do not match.';
+
+  @override
+  String get pinResetErrWrongPassword => 'Wrong account password.';
+
+  @override
+  String get pinResetSubmit => 'Reset PIN';
+
+  @override
+  String get recoverTitle => 'Recover Main access';
+
+  @override
+  String get recoverBody =>
+      'Forgot both? Confirm the account email stored on this device, then choose a new Vela account password and a new 4-digit PIN for Main. Recovery is device-local — no email is sent in this version.';
+
+  @override
+  String get recoverEmailHint => 'Account email';
+
+  @override
+  String get recoverNewPasswordHint => 'New account password (8+ characters)';
+
+  @override
+  String get recoverNewPinHint => 'New 4-digit PIN for Main';
+
+  @override
+  String get recoverErrEmail => 'Enter your account email.';
+
+  @override
+  String get recoverErrPasswordShort =>
+      'Use at least 8 characters for your new account password.';
+
+  @override
+  String get recoverErrNewPin => 'Choose a new 4-digit PIN.';
+
+  @override
+  String get recoverErrFailed =>
+      'Could not reset access. Check the email and try again.';
+
+  @override
+  String get recoverSubmit => 'Reset password & PIN';
+
+  @override
+  String get recoverBusy => 'Recovering…';
+
+  @override
+  String get cusSectionContinueSubtitle => 'Titles you are part-way through';
+
+  @override
+  String get cusSectionLibrarySubtitle => 'Your saved watchlist';
+
+  @override
+  String get cusSectionLocalSubtitle => 'Your own videos on this device';
+
+  @override
+  String cusSectionCatalogSubtitle(String addon) {
+    return 'Catalog · $addon';
+  }
+
+  @override
+  String get syncMsgBackupCreated => 'Encrypted backup created in the cloud';
+
+  @override
+  String get syncMsgRestored => 'Restored your data from the cloud';
+
+  @override
+  String get syncMsgRestoredUpgraded =>
+      'Restored your data from the cloud · security upgraded';
+
+  @override
+  String get syncMsgSynced => 'Synced to the cloud';
+
+  @override
+  String get syncMsgUpdated => 'Updated from the cloud';
+
+  @override
+  String get syncMsgUpToDate => 'Up to date';
+
+  @override
+  String get syncMsgMerged => 'Merged changes from another device';
+
+  @override
+  String syncMsgMergedConflicts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Merged changes from another device · $count conflicts resolved',
+      one: 'Merged changes from another device · 1 conflict resolved',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncMsgReset => 'Password reset · new encrypted backup uploaded';
+
+  @override
+  String get syncErrWrongPassphrase =>
+      'Wrong passphrase for the existing cloud data on this account.';
+
+  @override
+  String get syncErrNewerFormat =>
+      'Cloud data uses a newer security format. Turn sync off and on again with your passphrase.';
+
+  @override
+  String get syncErrDamaged =>
+      'Cloud data is damaged or not in a Vela sync format.';
+
+  @override
+  String get syncErrGeneric =>
+      'Could not sync right now. Check the sync server and your connection.';
+
+  @override
+  String syncErrServerStatus(String code) {
+    return 'Sync server responded with an error ($code).';
+  }
+
+  @override
+  String get syncErrUnexpected =>
+      'The sync server returned an unexpected response.';
+
+  @override
+  String get syncErrTimeout => 'The sync server took too long to respond.';
+
+  @override
+  String get syncErrUnreachable =>
+      'Could not reach the sync server. Check the URL and your connection.';
+
+  @override
+  String get syncErrSecure =>
+      'Could not make a secure connection to the sync server.';
+
+  @override
+  String get syncErrInvalid => 'The sync server returned an invalid response.';
+
+  @override
+  String get syncErrTooLarge =>
+      'Your library and settings are too large to sync.';
+
+  @override
+  String get syncErrSignInFirst => 'Sign in to your Vela account first.';
 }
