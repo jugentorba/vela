@@ -132,3 +132,67 @@ String localizedSyncMessage(AppL10n l, String message) {
       return localizedAuthError(l, message);
   }
 }
+
+/// Maps the English addon errors from AppState / AddonClient (shown in Home,
+/// Settings and the add-source sheet) to the active locale.
+String localizedAddonError(AppL10n l, String message) {
+  if (l is! AppL10nEs) return message;
+  final responded = RegExp(r'^The addon responded with an error \((\d+)\)\.$').firstMatch(message);
+  if (responded != null) return l.addonErrResponded(responded.group(1)!);
+  final failed = RegExp(r'^Request failed \((\d+)\)\.$').firstMatch(message);
+  if (failed != null) return l.addonErrRequestFailed(failed.group(1)!);
+  switch (message) {
+    case 'That addon does not offer this resource (404).':
+      return l.addonErrNotFound;
+    case 'The addon took too long to respond.':
+      return l.addonErrTimeout;
+    case 'Could not reach that addon. Check the link and your connection.':
+      return l.addonErrUnreachable;
+    case 'Could not make a secure connection to that addon.':
+      return l.addonErrSecure;
+    case 'That URL did not return valid JSON.':
+      return l.addonErrInvalidJson;
+    case 'The addon returned an unexpected response.':
+      return l.addonErrUnexpected;
+    case 'That link is not a valid addon manifest.':
+      return l.addonErrInvalidManifest;
+    case 'That link needs to start with http:// or https://':
+      return l.addonErrBadScheme;
+    case 'Paste an addon manifest link first.':
+      return l.addonErrPasteLink;
+    case 'That addon is already added.':
+      return l.addonErrAlreadyAdded;
+    case 'Could not load this addon.':
+      return l.addonErrLoadFailed;
+    case 'The request timed out.':
+      return l.addonErrRequestTimeout;
+    case 'Could not connect to that source.':
+      return l.addonErrConnect;
+    default:
+      return message;
+  }
+}
+
+/// Maps the English offline-download failure messages stored on DownloadTask
+/// (shown in the Downloads list on the Local files screen).
+String localizedDownloadError(AppL10n l, String message) {
+  if (l is! AppL10nEs) return message;
+  final http = RegExp(r'^The server returned HTTP (\d+)\.$').firstMatch(message);
+  if (http != null) return l.dlErrServer(http.group(1)!);
+  switch (message) {
+    case 'That file is too large (max 4 GB).':
+      return l.dlErrTooLarge;
+    case 'That link did not return a video file.':
+      return l.dlErrNotVideo;
+    case 'Could not reach that link. Check the URL and your connection.':
+      return l.dlErrUnreachable;
+    case 'The download timed out.':
+      return l.dlErrTimeout;
+    case 'Could not download that file.':
+      return l.dlErrFailed;
+    case 'Could not save the file on this device.':
+      return l.dlErrSave;
+    default:
+      return message;
+  }
+}

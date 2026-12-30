@@ -584,7 +584,7 @@ class SettingsScreen extends StatelessWidget {
                 child: _AddonTile(
                   cfg: cfg,
                   manifest: state.manifests[cfg.url],
-                  error: state.addonErrors[cfg.url],
+                  error: state.addonErrors[cfg.url] == null ? null : localizedAddonError(l, state.addonErrors[cfg.url]!),
                   onToggle: (v) => state.setAddonEnabled(cfg.url, v),
                   onRemove: () => _confirmRemove(
                     context,
@@ -846,7 +846,7 @@ class SettingsScreen extends StatelessWidget {
                           children: [
                             const Text('Vela', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                             const SizedBox(height: 2),
-                            Text(l.settingsVersion('1.53.0 (M54)'), style: TextStyle(fontSize: 12, color: VelaColors.muted)),
+                            Text(l.settingsVersion('1.54.0 (M55)'), style: TextStyle(fontSize: 12, color: VelaColors.muted)),
                             const SizedBox(height: 8),
                             Text(
                               l.settingsAboutBody,
@@ -864,7 +864,7 @@ class SettingsScreen extends StatelessWidget {
                   onTap: () => showLicensePage(
                     context: context,
                     applicationName: 'Vela',
-                    applicationVersion: '1.53.0',
+                    applicationVersion: '1.54.0',
                     applicationLegalese: l.settingsLegalese,
                   ),
                 ),

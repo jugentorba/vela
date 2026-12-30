@@ -1282,5 +1282,48 @@
   "syncErrSecure": "Could not make a secure connection to the sync server.",
   "syncErrInvalid": "The sync server returned an invalid response.",
   "syncErrTooLarge": "Your library and settings are too large to sync.",
-  "syncErrSignInFirst": "Sign in to your Vela account first."
+  "syncErrSignInFirst": "Sign in to your Vela account first.",
+  "addonErrNotFound": "That addon does not offer this resource (404).",
+  "addonErrResponded": "The addon responded with an error ({code}).",
+  "@addonErrResponded": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "addonErrTimeout": "The addon took too long to respond.",
+  "addonErrUnreachable": "Could not reach that addon. Check the link and your connection.",
+  "addonErrSecure": "Could not make a secure connection to that addon.",
+  "addonErrInvalidJson": "That URL did not return valid JSON.",
+  "addonErrUnexpected": "The addon returned an unexpected response.",
+  "addonErrInvalidManifest": "That link is not a valid addon manifest.",
+  "addonErrBadScheme": "That link needs to start with http:// or https://",
+  "addonErrPasteLink": "Paste an addon manifest link first.",
+  "addonErrAlreadyAdded": "That addon is already added.",
+  "addonErrLoadFailed": "Could not load this addon.",
+  "addonErrRequestFailed": "Request failed ({code}).",
+  "@addonErrRequestFailed": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "addonErrRequestTimeout": "The request timed out.",
+  "addonErrConnect": "Could not connect to that source.",
+  "dlErrServer": "The server returned HTTP {code}.",
+  "@dlErrServer": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "dlErrTooLarge": "That file is too large (max 4 GB).",
+  "dlErrNotVideo": "That link did not return a video file.",
+  "dlErrUnreachable": "Could not reach that link. Check the URL and your connection.",
+  "dlErrTimeout": "The download timed out.",
+  "dlErrFailed": "Could not download that file.",
+  "dlErrSave": "Could not save the file on this device."
 }

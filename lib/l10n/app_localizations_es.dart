@@ -2535,4 +2535,84 @@ class AppL10nEs extends AppL10n {
 
   @override
   String get syncErrSignInFirst => 'Inicia sesión primero en tu cuenta Vela.';
+
+  @override
+  String get addonErrNotFound => 'Ese addon no ofrece este recurso (404).';
+
+  @override
+  String addonErrResponded(String code) {
+    return 'El addon respondió con un error ($code).';
+  }
+
+  @override
+  String get addonErrTimeout => 'El addon tardó demasiado en responder.';
+
+  @override
+  String get addonErrUnreachable =>
+      'No se pudo conectar con ese addon. Comprueba el enlace y tu conexión.';
+
+  @override
+  String get addonErrSecure =>
+      'No se pudo establecer una conexión segura con ese addon.';
+
+  @override
+  String get addonErrInvalidJson => 'Esa URL no devolvió JSON válido.';
+
+  @override
+  String get addonErrUnexpected =>
+      'El addon devolvió una respuesta inesperada.';
+
+  @override
+  String get addonErrInvalidManifest =>
+      'Ese enlace no es un manifiesto de addon válido.';
+
+  @override
+  String get addonErrBadScheme =>
+      'Ese enlace debe empezar por http:// o https://';
+
+  @override
+  String get addonErrPasteLink =>
+      'Pega primero el enlace del manifiesto del addon.';
+
+  @override
+  String get addonErrAlreadyAdded => 'Ese addon ya está añadido.';
+
+  @override
+  String get addonErrLoadFailed => 'No se pudo cargar este addon.';
+
+  @override
+  String addonErrRequestFailed(String code) {
+    return 'La solicitud falló ($code).';
+  }
+
+  @override
+  String get addonErrRequestTimeout =>
+      'La solicitud agotó el tiempo de espera.';
+
+  @override
+  String get addonErrConnect => 'No se pudo conectar con esa fuente.';
+
+  @override
+  String dlErrServer(String code) {
+    return 'El servidor respondió HTTP $code.';
+  }
+
+  @override
+  String get dlErrTooLarge => 'Ese archivo es demasiado grande (máx. 4 GB).';
+
+  @override
+  String get dlErrNotVideo => 'Ese enlace no devolvió un archivo de vídeo.';
+
+  @override
+  String get dlErrUnreachable =>
+      'No se pudo conectar con ese enlace. Comprueba la URL y tu conexión.';
+
+  @override
+  String get dlErrTimeout => 'La descarga agotó el tiempo de espera.';
+
+  @override
+  String get dlErrFailed => 'No se pudo descargar ese archivo.';
+
+  @override
+  String get dlErrSave => 'No se pudo guardar el archivo en este dispositivo.';
 }

@@ -2496,4 +2496,82 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get syncErrSignInFirst => 'Sign in to your Vela account first.';
+
+  @override
+  String get addonErrNotFound =>
+      'That addon does not offer this resource (404).';
+
+  @override
+  String addonErrResponded(String code) {
+    return 'The addon responded with an error ($code).';
+  }
+
+  @override
+  String get addonErrTimeout => 'The addon took too long to respond.';
+
+  @override
+  String get addonErrUnreachable =>
+      'Could not reach that addon. Check the link and your connection.';
+
+  @override
+  String get addonErrSecure =>
+      'Could not make a secure connection to that addon.';
+
+  @override
+  String get addonErrInvalidJson => 'That URL did not return valid JSON.';
+
+  @override
+  String get addonErrUnexpected => 'The addon returned an unexpected response.';
+
+  @override
+  String get addonErrInvalidManifest =>
+      'That link is not a valid addon manifest.';
+
+  @override
+  String get addonErrBadScheme =>
+      'That link needs to start with http:// or https://';
+
+  @override
+  String get addonErrPasteLink => 'Paste an addon manifest link first.';
+
+  @override
+  String get addonErrAlreadyAdded => 'That addon is already added.';
+
+  @override
+  String get addonErrLoadFailed => 'Could not load this addon.';
+
+  @override
+  String addonErrRequestFailed(String code) {
+    return 'Request failed ($code).';
+  }
+
+  @override
+  String get addonErrRequestTimeout => 'The request timed out.';
+
+  @override
+  String get addonErrConnect => 'Could not connect to that source.';
+
+  @override
+  String dlErrServer(String code) {
+    return 'The server returned HTTP $code.';
+  }
+
+  @override
+  String get dlErrTooLarge => 'That file is too large (max 4 GB).';
+
+  @override
+  String get dlErrNotVideo => 'That link did not return a video file.';
+
+  @override
+  String get dlErrUnreachable =>
+      'Could not reach that link. Check the URL and your connection.';
+
+  @override
+  String get dlErrTimeout => 'The download timed out.';
+
+  @override
+  String get dlErrFailed => 'Could not download that file.';
+
+  @override
+  String get dlErrSave => 'Could not save the file on this device.';
 }

@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../l10n/app_localizations.dart';
+import '../l10n/l10n.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
@@ -116,7 +116,8 @@ class HomeScreen extends StatelessWidget {
     }
 
     if (!hasContent) {
-      final firstError = state.addonErrors.values.isNotEmpty ? state.addonErrors.values.first : null;
+      final firstErrorRaw = state.addonErrors.values.isNotEmpty ? state.addonErrors.values.first : null;
+      final firstError = firstErrorRaw == null ? null : localizedAddonError(l, firstErrorRaw);
       return _frame(
         context,
         children: [

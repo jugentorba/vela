@@ -4410,6 +4410,138 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Sign in to your Vela account first.'**
   String get syncErrSignInFirst;
+
+  /// No description provided for @addonErrNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'That addon does not offer this resource (404).'**
+  String get addonErrNotFound;
+
+  /// No description provided for @addonErrResponded.
+  ///
+  /// In en, this message translates to:
+  /// **'The addon responded with an error ({code}).'**
+  String addonErrResponded(String code);
+
+  /// No description provided for @addonErrTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'The addon took too long to respond.'**
+  String get addonErrTimeout;
+
+  /// No description provided for @addonErrUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach that addon. Check the link and your connection.'**
+  String get addonErrUnreachable;
+
+  /// No description provided for @addonErrSecure.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not make a secure connection to that addon.'**
+  String get addonErrSecure;
+
+  /// No description provided for @addonErrInvalidJson.
+  ///
+  /// In en, this message translates to:
+  /// **'That URL did not return valid JSON.'**
+  String get addonErrInvalidJson;
+
+  /// No description provided for @addonErrUnexpected.
+  ///
+  /// In en, this message translates to:
+  /// **'The addon returned an unexpected response.'**
+  String get addonErrUnexpected;
+
+  /// No description provided for @addonErrInvalidManifest.
+  ///
+  /// In en, this message translates to:
+  /// **'That link is not a valid addon manifest.'**
+  String get addonErrInvalidManifest;
+
+  /// No description provided for @addonErrBadScheme.
+  ///
+  /// In en, this message translates to:
+  /// **'That link needs to start with http:// or https://'**
+  String get addonErrBadScheme;
+
+  /// No description provided for @addonErrPasteLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste an addon manifest link first.'**
+  String get addonErrPasteLink;
+
+  /// No description provided for @addonErrAlreadyAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'That addon is already added.'**
+  String get addonErrAlreadyAdded;
+
+  /// No description provided for @addonErrLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load this addon.'**
+  String get addonErrLoadFailed;
+
+  /// No description provided for @addonErrRequestFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Request failed ({code}).'**
+  String addonErrRequestFailed(String code);
+
+  /// No description provided for @addonErrRequestTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'The request timed out.'**
+  String get addonErrRequestTimeout;
+
+  /// No description provided for @addonErrConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not connect to that source.'**
+  String get addonErrConnect;
+
+  /// No description provided for @dlErrServer.
+  ///
+  /// In en, this message translates to:
+  /// **'The server returned HTTP {code}.'**
+  String dlErrServer(String code);
+
+  /// No description provided for @dlErrTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'That file is too large (max 4 GB).'**
+  String get dlErrTooLarge;
+
+  /// No description provided for @dlErrNotVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'That link did not return a video file.'**
+  String get dlErrNotVideo;
+
+  /// No description provided for @dlErrUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach that link. Check the URL and your connection.'**
+  String get dlErrUnreachable;
+
+  /// No description provided for @dlErrTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'The download timed out.'**
+  String get dlErrTimeout;
+
+  /// No description provided for @dlErrFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not download that file.'**
+  String get dlErrFailed;
+
+  /// No description provided for @dlErrSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the file on this device.'**
+  String get dlErrSave;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

@@ -67,7 +67,7 @@ class _AddSourceSheetState extends State<_AddSourceSheet> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = e.message;
+        _error = localizedAddonError(AppL10n.of(context), e.message);
       });
     } catch (_) {
       if (!mounted) return;

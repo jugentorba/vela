@@ -681,6 +681,17 @@ void main() {
     expect(localizedSyncMessage(es, 'Could not reach the sync server. Check the URL and your connection.'), contains('No se pudo conectar con el servidor'));
     expect(localizedSyncMessage(es, 'Could not reach the sync server. Check your connection and try again.'), es.authErrSyncUnreachable);
     expect(localizedSyncMessage(es, 'Some brand new message'), 'Some brand new message');
+    expect(localizedAddonError(es, 'The addon responded with an error (429).'), 'El addon respondió con un error (429).');
+    expect(localizedAddonError(es, 'Could not reach that addon. Check the link and your connection.'), es.addonErrUnreachable);
+    expect(localizedAddonError(es, 'That link needs to start with http:// or https://'), 'Ese enlace debe empezar por http:// o https://');
+    expect(localizedAddonError(es, 'That addon is already added.'), 'Ese addon ya está añadido.');
+    expect(localizedAddonError(es, 'Something else'), 'Something else');
+    expect(localizedDownloadError(es, 'The server returned HTTP 404.'), 'El servidor respondió HTTP 404.');
+    expect(localizedDownloadError(es, 'That file is too large (max 4 GB).'), es.dlErrTooLarge);
+    expect(localizedDownloadError(es, 'That link did not return a video file.'), es.dlErrNotVideo);
+    expect(localizedDownloadError(es, 'Could not reach that link. Check the URL and your connection.'), es.dlErrUnreachable);
+    expect(localizedDownloadError(es, 'Could not save the file on this device.'), es.dlErrSave);
+    expect(localizedDownloadError(es, 'Other error'), 'Other error');
     expect(es.authSwitchAction, 'Quitar e iniciar sesión');
     expect(es.authSwitchBody('a@b.co', 'c@d.co'), contains('a@b.co'));
     expect(es.authSwitchNoBackupBody('a@b.co', 'c@d.co'), contains('c@d.co'));
@@ -757,6 +768,8 @@ void main() {
     expect(en.recoverSubmit, 'Reset password & PIN');
     expect(en.cusSectionCatalogSubtitle('Addon X'), 'Catalog · Addon X');
     expect(localizedSyncMessage(en, 'Encrypted backup created in the cloud'), 'Encrypted backup created in the cloud');
+    expect(localizedAddonError(en, 'The addon responded with an error (429).'), 'The addon responded with an error (429).');
+    expect(localizedDownloadError(en, 'The server returned HTTP 404.'), 'The server returned HTTP 404.');
     expect(en.authSwitchAction, 'Remove & sign in');
     expect(en.authSwitchBody('old@x.co', 'new@x.co'), contains('restores your encrypted cloud data for new@x.co'));
     expect(en.authSwitchNoBackupBody('old@x.co', 'new@x.co'), contains('has no encrypted cloud backup yet'));

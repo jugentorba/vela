@@ -4,22 +4,22 @@
 
 A neutral, empty-by-default media hub. Vela ships with no content, no addons, no channels, and no credentials. The user creates an account first, then adds their own sources — starting with Stremio-compatible addon manifest links — and Vela turns them into one library with fast, automatic playback.
 
-> **Status:** M54 (1.53.0). **261 unit tests pass.** Integration: **42 automated integration tests** (34 app flows + 8 encrypted-sync flows) plus the iOS-only libmpv smoke test (`integration_test/mpv_smoke_test.dart`, 2 checks) — full suites last ran green on M41/M42 code; M52's catalog/manifest refresh + `fetchStreams` fixes were unit-tested against a fake addon and measured against the real addons from the Mac (96 catalog rows in 7.9 s, 2 playable streams in 0.5 s); M53 is UI text only; M54 adds WebDAV/Jellyfin download buttons + trusted-source downloads (unit-tested). **Desktop:** macOS DMG (`Vela-1.53.0-m54-macos.dmg`) and **Windows x64 zip built by the CI `windows` job** (`Vela-1.53.0-m54-windows-x64.zip`; sign-in, sync, sources and library work — video playback shows a clear “not available on Windows yet” message). Cloudflare Worker live with the sync + password-reset endpoints. GitHub Actions CI runs analyze, unit tests, the Android release APK and the Windows release zip (iOS opt-in via manual dispatch). $0 spent on development.
+> **Status:** M55 (1.54.0). **261 unit tests pass.** Integration: **42 automated integration tests** (34 app flows + 8 encrypted-sync flows) plus the iOS-only libmpv smoke test (`integration_test/mpv_smoke_test.dart`, 2 checks) — full suites last ran green on M41/M42 code; M52's catalog/manifest refresh + `fetchStreams` fixes were unit-tested against a fake addon and measured against the real addons from the Mac (96 catalog rows in 7.9 s, 2 playable streams in 0.5 s); M53–M55 are UI text / error mapping only (unit-tested). **Desktop:** macOS DMG (`Vela-1.54.0-m55-macos.dmg`) and **Windows x64 zip built by the CI `windows` job** (`Vela-1.54.0-m55-windows-x64.zip`; sign-in, sync, sources and library work — video playback shows a clear “not available on Windows yet” message). Cloudflare Worker live with the sync + password-reset endpoints. GitHub Actions CI runs analyze, unit tests, the Android release APK and the Windows release zip (iOS opt-in via manual dispatch). $0 spent on development.
 > Working title and contact details are placeholders; do a trademark check and legal review before publishing.
 
 ## Download (GitHub Releases)
 
 Builds are attached to GitHub Releases: https://github.com/jugentorba/vela/releases
 
-- **Android:** `Vela-1.53.0-m54-android.apk` — release build (dev-signed with the Flutter debug keystore, for sideloading/testing; not a Play Store upload). Enable "Install unknown apps" on the phone and open the APK.
-- **iOS:** `Vela-1.53.0-m54-ios-unsigned.ipa` — **unsigned** release build for sideloading/re-signing with your own signing tool/certificate (for example Sideloadly, AltStore, ESign or a signing service). It will not install on a stock iPhone as-is.
-- **macOS (desktop, macOS 12+, universal arm64 + x86_64):** `Vela-1.53.0-m54-macos.dmg` — ad-hoc signed, not notarized. Open the DMG, drag **Vela** to Applications; if another Mac's Gatekeeper complains, right-click the app → **Open**. Same account, sources, library and encrypted sync as the phone — handy for testing sync between your Mac and iPhone. (No PiP; keychain uses the login keychain, no provisioning needed.)
-- **Windows (desktop, Windows 10/11 x64):** `Vela-1.53.0-m54-windows-x64.zip` — unzip and run `Vela.exe`; SmartScreen may warn (unsigned build) → **More info → Run anyway**. Sign in / guest, sources, library, profiles, settings and encrypted sync work like on the Mac; video playback shows “not available on Windows yet”.
-- `SHA256SUMS-m54.txt` — checksums for all four files.
+- **Android:** `Vela-1.54.0-m55-android.apk` — release build (dev-signed with the Flutter debug keystore, for sideloading/testing; not a Play Store upload). Enable "Install unknown apps" on the phone and open the APK.
+- **iOS:** `Vela-1.54.0-m55-ios-unsigned.ipa` — **unsigned** release build for sideloading/re-signing with your own signing tool/certificate (for example Sideloadly, AltStore, ESign or a signing service). It will not install on a stock iPhone as-is.
+- **macOS (desktop, macOS 12+, universal arm64 + x86_64):** `Vela-1.54.0-m55-macos.dmg` — ad-hoc signed, not notarized. Open the DMG, drag **Vela** to Applications; if another Mac's Gatekeeper complains, right-click the app → **Open**. Same account, sources, library and encrypted sync as the phone — handy for testing sync between your Mac and iPhone. (No PiP; keychain uses the login keychain, no provisioning needed.)
+- **Windows (desktop, Windows 10/11 x64):** `Vela-1.54.0-m55-windows-x64.zip` — unzip and run `Vela.exe`; SmartScreen may warn (unsigned build) → **More info → Run anyway**. Sign in / guest, sources, library, profiles, settings and encrypted sync work like on the Mac; video playback shows “not available on Windows yet”.
+- `SHA256SUMS-m55.txt` — checksums for all four files.
 
 The app ships empty by design — after installing, create an account, then add your own addon manifest URL, M3U playlist link, or Xtream-compatible account on the onboarding screen.
 
-## What works in M54
+## What works in M55
 
 ### Account first
 
@@ -120,6 +120,12 @@ The app ships empty by design — after installing, create an account, then add 
 - **Add a Jellyfin or Emby server:** **Settings → Add Jellyfin / Emby server** → choose **Jellyfin** or **Emby**, optional name, normalized server URL (trailing slash / `player_api.php` stripped), username, password, rights confirmation. **Connect server** signs in via `POST /Users/AuthenticateByName` (`MediaBrowser Client="Vela"…` auth header + JSON `Username`/`Pw`), then verifies the library listing; friendly errors for wrong credentials, unreachable/non-Jellyfin servers and duplicates. Credentials go to OS secure storage (`vela.media_servers.v1`) and the encrypted sync snapshot only.
 - **Library browser:** tapping the tile signs in again and lists **Movies + Episodes** (`GET /Users/{id}/Items?Recursive=true&IncludeItemTypes=Movie,Episode&Fields=Overview,ProductionYear&api_key=…`): poster art from `/Items/{id}/Images/Primary?maxHeight=450&api_key=…` (fallback icon), movies as `Name` / `Movie · year`, episodes as `Series · S01E02 · Name` / `Episode · year`, loading/error/retry/empty/refresh.
 - **Playback:** direct stream `GET /Videos/{id}/stream?static=true&api_key=…` in the existing player (no progress/history written for server items yet). Enable/disable and remove (deletes credentials from secure storage + sync) use the shared media-server tile.
+
+### Spanish phase 6: addon & download error messages (M55)
+
+- **`localizedAddonError(l, message)`** (`lib/l10n/l10n.dart`): maps the English addon errors from `AppState` / `AddonClient` to Spanish — not offered (404), responded with an error (status code pattern), took too long, unreachable, insecure connection, invalid JSON, unexpected response, invalid manifest, bad link scheme (`http://` / `https://`), paste-a-link, already added, could not load addon, request failed (code), request timed out, could not connect. Used in Home's “couldn't load your sources” message, the Settings addon tiles' error line and the add-source sheet's error box. Unknown messages pass through.
+- **`localizedDownloadError(l, message)`**: maps download failures stored on `DownloadTask` — server returned HTTP (code), file too large (4 GB), link did not return a video file, unreachable, timed out, generic failure, could not save on device — shown in the Downloads list on the Local files screen.
+- **Tests:** 261 unit tests (`l10n_test.dart` extended with Spanish/English mapping checks for both helpers, including the numeric status-code patterns and unknown-message passthrough). `flutter analyze` clean.
 
 ### Download videos from your own WebDAV & Jellyfin/Emby servers (M54)
 
@@ -774,6 +780,7 @@ screenshots/                real Android + iOS screenshots (mockups/ = original 
 
 ## Known limitations
 
+- **Localization (M55):** English + Spanish only, no RTL. Still English: legal document bodies, catalog/section names supplied by addons, and server-specific error text from WebDAV/Jellyfin/Xtream/Emby clients (their exception messages are shown as received).
 - **Server downloads (M54):** WebDAV/Jellyfin/Emby downloads use the same download manager as direct links — they run while the app is open, cannot be resumed after a restart, are device-only (not in the encrypted cloud backup) and are capped at 4 GB per file. Jellyfin extension-less names get their extension from the response Content-Type; if the server sends a generic content type the file keeps the name without an extension. Active downloads are visible in Local files (Downloads section).
 - **Localization (M53):** English + Spanish only, no RTL. Still English: legal document bodies, addon catalog names and section names supplied by addons, and runtime messages from addon/network layers outside sync (addon errors, download errors) plus a few edge-case sync errors not in the mapping list.
 - **Catalog refresh with rate-limited addons (M52):** catalog requests are capped at 4 at a time with two 429 retries, so a large addon (e.g. 100 catalogs) fills Home progressively over ~8 s; rows for catalogs that still fail fall back to the cached snapshot (max 40 rows × 40 items). Manifest refresh still waits for all addons before swapping (old manifests stay usable meanwhile). The 350 ms playback grace window can leave a slower stream addon out of the initial auto-pick (the Sources sheet waits for all addons).

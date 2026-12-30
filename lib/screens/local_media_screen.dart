@@ -333,7 +333,7 @@ class _DownloadTile extends StatelessWidget {
         : done
             ? l.downloadStatusSaved
             : failed
-                ? (task.error ?? l.downloadStatusFailed)
+                ? (task.error == null ? l.downloadStatusFailed : localizedDownloadError(l, task.error!))
                 : l.downloadStatusCanceled;
     return Container(
       key: ValueKey('download-task-${task.id}'),
