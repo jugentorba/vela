@@ -2972,9 +2972,18 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   /// ([isDownloadableVideoUrl]); HLS/DASH playlists, segmented streams, addon
   /// stream endpoints and web pages are rejected and return null. Pass
   /// [headers] for servers that need auth (e.g. WebDAV Basic auth).
-  Future<DownloadTask?> startDownload(String url, {String? name, Map<String, String>? headers}) async {
+  ///
+  /// [trustedSource] relaxes the file-extension rule for **your own media
+  /// servers** (WebDAV / Jellyfin / Emby): their stream URLs often have no
+  /// file extension (e.g. `/Videos/<id>/stream?static=true&api_key=…`). The
+  /// URL still has to be http(s), and the response is still rejected if it is
+  /// HTML, an HLS/DASH manifest, JSON or XML.
+  Future<DownloadTask?> startDownload(String url, {String? name, Map<String, String>? headers, bool trustedSource = false}) async {
     final trimmed = url.trim();
-    if (!isDownloadableVideoUrl(trimmed)) return null;
+    final uri = Uri.tryParse(trimmed);
+    final isHttp = uri != null && (uri.scheme == 'http' || uri.scheme == 'https') && uri.host.isNotEmpty;
+    if (!isHttp) return null;
+    if (!trustedSource && !isDownloadableVideoUrl(trimmed)) return null;
     var displayName = (name ?? '').trim();
     final urlName = downloadFileNameFromUrl(trimmed);
     if (displayName.isEmpty) {
@@ -3013,6 +3022,43 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     if (!_disposed) notifyListeners();
   }
 
+  static bool _hasVideoExtension(String name) {
+    final lower = name.trim().toLowerCase();
+    final dot = lower.lastIndexOf('.');
+    if (dot <= 0 || dot == lower.length - 1) return false;
+    return kDownloadableVideoExtensions.contains(lower.substring(dot + 1));
+  }
+
+  static String? _extensionForVideoContentType(String contentType) {
+    final base = contentType.split(';').first.trim().toLowerCase();
+    switch (base) {
+      case 'video/mp4':
+        return '.mp4';
+      case 'video/x-matroska':
+      case 'video/mkv':
+        return '.mkv';
+      case 'video/webm':
+        return '.webm';
+      case 'video/quicktime':
+        return '.mov';
+      case 'video/x-msvideo':
+      case 'video/avi':
+        return '.avi';
+      case 'video/mp2t':
+        return '.ts';
+      case 'video/mpeg':
+        return '.mpg';
+      case 'video/x-ms-wmv':
+        return '.wmv';
+      case 'video/3gpp':
+        return '.3gp';
+      case 'video/x-flv':
+        return '.flv';
+      default:
+        return null;
+    }
+  }
+
   Future<void> _runDownload(String id, String url, String name, Map<String, String> headers) async {
     final client = (downloadClientFactory ?? http.Client.new)();
     _downloadClients[id] = client;
@@ -3034,6 +3080,17 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       if (type.startsWith('text/') || type.contains('mpegurl') || type.contains('dash+xml') || type.contains('json') || type.contains('xml')) {
         throw const _DownloadFailedException('That link did not return a video file.');
       }
+      // Server streams without a file name extension (Jellyfin/Emby `/stream`)
+      // get one from the response Content-Type so the saved file is recognised
+      // as a video by the local player and the Local files list.
+      var finalName = name;
+      if (!_hasVideoExtension(finalName)) {
+        final ext = _extensionForVideoContentType(type);
+        if (ext != null) {
+          finalName = '$finalName$ext';
+          _setDownload(id, (t) => t.copyWith(name: finalName));
+        }
+      }
       if (total > 0) _setDownload(id, (t) => t.copyWith(totalBytes: total));
       final store = await _mediaStore();
       Stream<List<int>> chunks() async* {
@@ -3049,7 +3106,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
         }
       }
 
-      final file = await store.importFromStream(chunks(), displayName: name);
+      final file = await store.importFromStream(chunks(), displayName: finalName);
       if (_canceledDownloads.contains(id)) {
         await store.deleteFile(file);
         throw const _DownloadCanceledException();

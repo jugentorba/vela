@@ -59,6 +59,16 @@ class _JellyfinBrowserScreenState extends State<JellyfinBrowserScreen> {
     }
   }
 
+  Future<void> _download(JellyfinItem item) async {
+    final state = context.read<AppState>();
+    // Your own Jellyfin/Emby server: the stream URL has no file extension
+    // (the response Content-Type supplies it); HTML/playlists are still rejected.
+    final task = await state.startDownload(item.streamUrl, name: item.displayName, trustedSource: true);
+    if (task != null && mounted) {
+      showVelaSnack(context, AppL10n.of(context).downloadStarted(task.name));
+    }
+  }
+
   void _play(JellyfinItem item) {
     final server = widget.server;
     final label = JellyfinClient.kindLabel(server.kind);
@@ -192,6 +202,12 @@ class _JellyfinBrowserScreenState extends State<JellyfinBrowserScreen> {
                                                 Text(item.subtitle, style: TextStyle(fontSize: 11.5, color: VelaColors.faint)),
                                               ],
                                             ),
+                                          ),
+                                          IconButton(
+                                            key: ValueKey('jellyfin-download-${item.id}'),
+                                            tooltip: l.downloadSubmit,
+                                            onPressed: () => _download(item),
+                                            icon: Icon(Icons.download_rounded, size: 21, color: VelaColors.muted),
                                           ),
                                           Icon(Icons.play_arrow_rounded, size: 28, color: VelaColors.accent),
                                         ],

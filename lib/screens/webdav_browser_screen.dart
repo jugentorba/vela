@@ -100,6 +100,17 @@ class _WebDavBrowserScreenState extends State<WebDavBrowserScreen> {
     ));
   }
 
+  Future<void> _download(WebDavEntry file) async {
+    final state = context.read<AppState>();
+    final headers = {'Authorization': WebDavClient.basicAuth(widget.server.username, widget.server.password)};
+    // Your own WebDAV server: the URL is trusted for downloads (still must be
+    // http(s) and return an actual video file, never HTML/a playlist).
+    final task = await state.startDownload(file.url, name: file.name, headers: headers, trustedSource: true);
+    if (task != null && mounted) {
+      showVelaSnack(context, AppL10n.of(context).downloadStarted(task.name));
+    }
+  }
+
   static String _formatSize(int? bytes) {
     if (bytes == null || bytes <= 0) return '';
     if (bytes >= 1024 * 1024 * 1024) return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
@@ -226,11 +237,17 @@ class _WebDavBrowserScreenState extends State<WebDavBrowserScreen> {
                                                 ],
                                               ),
                                             ),
-                                            Icon(
-                                              e.isDirectory ? Icons.chevron_right_rounded : Icons.play_arrow_rounded,
-                                              size: e.isDirectory ? 22 : 26,
-                                              color: e.isDirectory ? VelaColors.faint : VelaColors.accent,
-                                            ),
+                                            if (e.isDirectory)
+                                              Icon(Icons.chevron_right_rounded, size: 22, color: VelaColors.faint)
+                                            else ...[
+                                              IconButton(
+                                                key: ValueKey('webdav-download-${e.name}'),
+                                                tooltip: l.downloadSubmit,
+                                                onPressed: () => _download(e),
+                                                icon: Icon(Icons.download_rounded, size: 21, color: VelaColors.muted),
+                                              ),
+                                              Icon(Icons.play_arrow_rounded, size: 26, color: VelaColors.accent),
+                                            ],
                                           ],
                                         ),
                                       ),

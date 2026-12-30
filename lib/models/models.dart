@@ -1145,6 +1145,7 @@ class DownloadTask {
   double? get progress => totalBytes > 0 ? (receivedBytes / totalBytes).clamp(0.0, 1.0).toDouble() : null;
 
   DownloadTask copyWith({
+    String? name,
     DownloadStatus? status,
     int? receivedBytes,
     int? totalBytes,
@@ -1154,7 +1155,7 @@ class DownloadTask {
       DownloadTask(
         id: id,
         url: url,
-        name: name,
+        name: name ?? this.name,
         status: status ?? this.status,
         receivedBytes: receivedBytes ?? this.receivedBytes,
         totalBytes: totalBytes ?? this.totalBytes,

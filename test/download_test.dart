@@ -254,4 +254,71 @@ void main() {
     d.state.dismissDownload(task.id);
     expect(d.state.downloads, isEmpty);
   });
+
+  test('trustedSource downloads extensionless own-server URLs and adds an extension from Content-Type', () async {
+    final requests = <http.BaseRequest>[];
+    final d = await _setup(() => MockClient((req) async {
+          requests.add(req);
+          return http.Response.bytes([9, 8, 7, 6], 200, headers: {'content-type': 'video/x-matroska; charset=binary'});
+        }));
+
+    const jfUrl = 'https://jellyfin.example/Videos/abc123/stream?static=true&api_key=secret';
+    // Normal download policy still rejects URLs without a video file extension.
+    expect(await d.state.startDownload(jfUrl, name: 'Film'), isNull);
+    expect(requests, isEmpty);
+
+    // Own-server (WebDAV / Jellyfin) downloads pass trustedSource: true.
+    final task = await d.state.startDownload(jfUrl, name: 'Film', trustedSource: true);
+    expect(task, isNotNull);
+    expect(await _waitFor(() => d.state.downloads.first.status != DownloadStatus.downloading), isTrue);
+    final done = d.state.downloads.first;
+    expect(done.status, DownloadStatus.done, reason: 'error: ${done.error}');
+    expect(done.name, 'Film.mkv', reason: 'extension added from video/x-matroska');
+    expect(d.state.localMedia.single.name, 'Film.mkv');
+    expect(d.state.localMedia.single.path, endsWith('.mkv'));
+    expect(requests.single.url.toString(), jfUrl);
+  });
+
+  test('trustedSource keeps explicit names, passes auth headers and still rejects HTML, playlists and non-http URLs', () async {
+    var mode = 'ok';
+    final seenAuth = <String?>[];
+    final d = await _setup(() => MockClient((req) async {
+          seenAuth.add(req.headers['Authorization'] ?? req.headers['authorization']);
+          switch (mode) {
+            case 'html':
+              return http.Response('<html>login</html>', 200, headers: {'content-type': 'text/html'});
+            case 'hls':
+              return http.Response('#EXTM3U', 200, headers: {'content-type': 'application/vnd.apple.mpegurl'});
+            default:
+              return http.Response.bytes([1, 2, 3], 200, headers: {'content-type': 'video/mp4'});
+          }
+        }));
+
+    // Non-http(s) URLs are never downloadable, even when trusted.
+    expect(await d.state.startDownload('file:///etc/passwd', trustedSource: true), isNull);
+    expect(await d.state.startDownload('ftp://host/video.mp4', trustedSource: true), isNull);
+    expect(await d.state.startDownload('not a url', trustedSource: true), isNull);
+
+    // Explicit video name is kept as-is; auth header reaches the server.
+    final ok = await d.state.startDownload('https://nas.example/dav/Movies/Clip.mp4', name: 'Clip.mp4', headers: {'Authorization': 'Basic abc123'}, trustedSource: true);
+    expect(ok, isNotNull);
+    expect(await _waitFor(() => d.state.downloads.first.status != DownloadStatus.downloading), isTrue);
+    expect(d.state.downloads.first.name, 'Clip.mp4');
+    expect(d.state.localMedia.single.name, 'Clip.mp4');
+    expect(seenAuth.last, 'Basic abc123');
+
+    // HTML pages and HLS manifests are rejected even for trusted sources.
+    mode = 'html';
+    await d.state.startDownload('https://nas.example/dav/secret', name: 'Secret', trustedSource: true);
+    expect(await _waitFor(() => d.state.downloads.first.status != DownloadStatus.downloading), isTrue);
+    expect(d.state.downloads.first.status, DownloadStatus.failed);
+    expect(d.state.downloads.first.error, contains('did not return a video file'));
+
+    mode = 'hls';
+    await d.state.startDownload('https://nas.example/dav/live', name: 'Live', trustedSource: true);
+    expect(await _waitFor(() => d.state.downloads.first.status != DownloadStatus.downloading), isTrue);
+    expect(d.state.downloads.first.status, DownloadStatus.failed);
+    expect(d.state.downloads.first.error, contains('did not return a video file'));
+    expect(d.state.localMedia, hasLength(1)); // only the good Clip.mp4
+  });
 }
