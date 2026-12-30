@@ -128,7 +128,7 @@ class AddonClient {
     try {
       final response = await http.get(Uri.parse(url)).timeout(requestTimeout ?? timeout);
       if (response.statusCode < 200 || response.statusCode >= 300) {
-        throw AddonException('Request failed (${response.statusCode}).');
+        throw AddonException('Request failed (${response.statusCode}).', statusCode: response.statusCode);
       }
       return utf8.decode(response.bodyBytes, allowMalformed: true);
     } on AddonException {
@@ -144,10 +144,10 @@ class AddonClient {
     try {
       final response = await _http.get(uri, headers: const {'Accept': 'application/json'}).timeout(timeout);
       if (response.statusCode == 404) {
-        throw const AddonException('That addon does not offer this resource (404).');
+        throw const AddonException('That addon does not offer this resource (404).', statusCode: 404);
       }
       if (response.statusCode < 200 || response.statusCode >= 300) {
-        throw AddonException('The addon responded with an error (${response.statusCode}).');
+        throw AddonException('The addon responded with an error (${response.statusCode}).', statusCode: response.statusCode);
       }
       final decoded = jsonDecode(utf8.decode(response.bodyBytes, allowMalformed: true));
       if (decoded is! Map) throw const AddonException('The addon returned an unexpected response.');

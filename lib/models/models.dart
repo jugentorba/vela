@@ -1233,7 +1233,13 @@ class PlaybackTarget {
 
 class AddonException implements Exception {
   final String message;
-  const AddonException(this.message);
+
+  /// HTTP status code when the addon server answered with an error (404, 429,
+  /// 5xx, …), null for timeouts/connection/format errors.
+  final int? statusCode;
+
+  const AddonException(this.message, {this.statusCode});
+
   @override
   String toString() => message;
 }

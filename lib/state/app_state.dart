@@ -78,6 +78,11 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   bool ready = false;
   bool onboarded = false;
   bool catalogsLoading = false;
+  Future<void>? _refreshSourcesInFlight;
+  Future<void>? _reloadCatalogsLoop;
+  bool _reloadCatalogsRequested = false;
+  List<CatalogRow> _reloadCatalogsFallback = const [];
+  bool _reloadCatalogsNotifyStart = true;
 
   LocalAccount? account;
   bool get signedIn => account != null;
@@ -1090,7 +1095,22 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   // ------------------------------------------------------------------ sources
 
-  Future<void> refreshSources() async {
+  /// Refreshes every enabled addon: manifests, then catalog rows. Concurrent
+  /// calls are coalesced into the one already running — applying a cloud
+  /// snapshot and finishing sign-in both trigger this, and firing two catalog
+  /// storms at once makes addons that rate-limit bursts (HTTP 429) return
+  /// almost nothing.
+  Future<void> refreshSources() {
+    final existing = _refreshSourcesInFlight;
+    if (existing != null) return existing;
+    final future = _refreshSourcesImpl();
+    _refreshSourcesInFlight = future;
+    return future.whenComplete(() {
+      if (identical(_refreshSourcesInFlight, future)) _refreshSourcesInFlight = null;
+    });
+  }
+
+  Future<void> _refreshSourcesImpl() async {
     // Show the rows cached from the last session immediately so Home never
     // starts from an empty spinner, then refresh in the background.
     if (catalogRows.isEmpty) {
@@ -1101,8 +1121,6 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     if (!_disposed) notifyListeners();
 
     addonErrors.clear();
-    if (manifests.isNotEmpty) manifests.clear();
-
     final enabled = addons.where((a) => a.enabled).toList();
     final previousRows = List<CatalogRow>.of(catalogRows);
     final loaded = <String, AddonManifest>{};
@@ -1114,12 +1132,14 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
         addonErrors[cfg.url] = e is AddonException ? e.message : 'Could not load this addon.';
       }
     }));
-    manifests.addAll(loaded);
+    if (_disposed) return;
 
-    // Addons whose manifest could not be loaded this time (e.g. briefly
-    // offline) keep their previous rows instead of vanishing from Home.
-    final failedUrls = enabled.map((a) => a.url).where((u) => !loaded.containsKey(u)).toSet();
-    final fallback = previousRows.where((r) => failedUrls.contains(r.addonUrl)).toList();
+    // Swap the manifest map only after every fetch finished: the previous
+    // manifests stay usable for playback/search while the refresh runs, so a
+    // stream request never sees an empty manifest list mid-refresh.
+    manifests
+      ..clear()
+      ..addAll(loaded);
 
     if (enabled.isNotEmpty && loaded.isEmpty) {
       // Nothing reachable right now: keep whatever Home is already showing.
@@ -1127,13 +1147,18 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       if (!_disposed) notifyListeners();
       return;
     }
-    await _reloadCatalogs(notifyStart: false, fallbackRows: fallback);
+    // Previously shown rows (including rows of an addon whose manifest failed
+    // this time) stay visible as fallbacks until/unless their catalog is
+    // refreshed successfully.
+    await _reloadCatalogs(notifyStart: false, fallbackRows: previousRows);
   }
 
   bool _supportsCatalog(AddonManifest manifest, String type) {
     final r = manifest.resource('catalog');
     return r != null && r.types.contains(type);
   }
+
+  String _catalogRowKey(CatalogRow r) => '${r.addonUrl}|${r.catalog.type}|${r.catalog.id}';
 
   /// Keeps rows in the user's addon order and each manifest's catalog order,
   /// regardless of which HTTP response happened to finish first.
@@ -1150,7 +1175,32 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     return sorted;
   }
 
-  Future<void> _reloadCatalogs({bool notifyStart = true, List<CatalogRow> fallbackRows = const []}) async {
+  /// Reloads every catalog row of every enabled addon. Concurrent requests are
+  /// queued so only one pass runs at a time (a request arriving during a pass
+  /// schedules exactly one follow-up pass with the latest manifests).
+  Future<void> _reloadCatalogs({bool notifyStart = true, List<CatalogRow> fallbackRows = const []}) {
+    _reloadCatalogsRequested = true;
+    _reloadCatalogsFallback = fallbackRows;
+    _reloadCatalogsNotifyStart = notifyStart;
+    final running = _reloadCatalogsLoop;
+    if (running != null) return running;
+    final future = () async {
+      while (_reloadCatalogsRequested) {
+        _reloadCatalogsRequested = false;
+        final fallback = _reloadCatalogsFallback;
+        final showLoading = _reloadCatalogsNotifyStart;
+        _reloadCatalogsFallback = const [];
+        _reloadCatalogsNotifyStart = true;
+        await _reloadCatalogsImpl(notifyStart: showLoading, fallbackRows: fallback);
+      }
+    }();
+    _reloadCatalogsLoop = future;
+    return future.whenComplete(() {
+      if (identical(_reloadCatalogsLoop, future)) _reloadCatalogsLoop = null;
+    });
+  }
+
+  Future<void> _reloadCatalogsImpl({required bool notifyStart, required List<CatalogRow> fallbackRows}) async {
     if (notifyStart) {
       catalogsLoading = true;
       if (!_disposed) notifyListeners();
@@ -1166,38 +1216,74 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     }
 
     final results = List<CatalogRow?>.filled(slots.length, null);
-    final jobs = <Future<void>>[];
-    for (var i = 0; i < slots.length; i++) {
-      final slot = slots[i];
-      jobs.add(() async {
-        try {
-          final items = await _client.fetchCatalog(slot.addonUrl, slot.catalog);
-          if (items.isEmpty) return;
-          results[i] = CatalogRow(
-            addonName: slot.addonName,
-            addonUrl: slot.addonUrl,
-            catalog: slot.catalog,
-            items: items,
-          );
-          // Publish this catalog the moment it arrives so Home fills in
-          // progressively instead of waiting for the slowest addon.
-          catalogRows = _orderCatalogRows([
-            for (final r in results) ?r,
-            ...fallbackRows,
-          ]);
-          if (!_disposed) notifyListeners();
-        } catch (_) {
-          // A single failing catalog should never break the rest of the home screen.
-        }
-      }());
+
+    // Fresh rows win; the previously shown row for a slot that has not been
+    // refreshed successfully yet (failed, rate-limited, still in flight) is
+    // kept so Home never loses rows during a refresh.
+    List<CatalogRow> mergedRows() {
+      final fresh = [for (final r in results) ?r];
+      final freshKeys = {for (final r in fresh) _catalogRowKey(r)};
+      return _orderCatalogRows([
+        ...fresh,
+        for (final r in fallbackRows)
+          if (!freshKeys.contains(_catalogRowKey(r)) && addons.any((a) => a.enabled && a.url == r.addonUrl)) r,
+      ]);
     }
 
-    await Future.wait(jobs);
-    final fresh = [for (final r in results) ?r];
-    catalogRows = _orderCatalogRows([...fresh, ...fallbackRows]);
+    // At most 4 catalog requests in flight at once: addons like Streaming
+    // Catalogs Plus (100 catalogs) answer HTTP 429 when a whole manifest is
+    // requested in one burst. A 429 is retried twice after a short backoff.
+    const maxParallel = 4;
+    const maxAttempts = 3;
+    var nextSlot = 0;
+
+    Future<void> worker() async {
+      while (!_disposed) {
+        final i = nextSlot++;
+        if (i >= slots.length) return;
+        final slot = slots[i];
+        CatalogRow? row;
+        for (var attempt = 0; attempt < maxAttempts && !_disposed; attempt++) {
+          try {
+            final items = await _client.fetchCatalog(slot.addonUrl, slot.catalog);
+            if (items.isNotEmpty) {
+              row = CatalogRow(
+                addonName: slot.addonName,
+                addonUrl: slot.addonUrl,
+                catalog: slot.catalog,
+                items: items,
+              );
+            }
+            break;
+          } on AddonException catch (e) {
+            if (e.statusCode == 429 && attempt < maxAttempts - 1) {
+              await Future<void>.delayed(Duration(milliseconds: 1100 * (attempt + 1) + (i % 4) * 140));
+              continue;
+            }
+            break;
+          } catch (_) {
+            break;
+          }
+        }
+        if (_disposed) return;
+        if (row != null) {
+          results[i] = row;
+          // Publish this catalog the moment it arrives so Home fills in
+          // progressively instead of waiting for the slowest addon.
+          catalogRows = mergedRows();
+          notifyListeners();
+        }
+      }
+    }
+
+    await Future.wait([
+      for (var w = 0; w < maxParallel && w < slots.length; w++) worker(),
+    ]);
+    if (_disposed) return;
+    catalogRows = mergedRows();
     catalogsLoading = false;
     unawaited(_storage.saveCatalogCache(catalogRows));
-    if (!_disposed) notifyListeners();
+    notifyListeners();
   }
 
   Future<AddonManifest> addAddon(String input) async {
@@ -1351,9 +1437,20 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   /// instead of waiting for the slowest addon (up to the 8 s addon timeout).
   /// With [grace] == 0 (default, e.g. the Sources sheet) it waits for all.
   Future<List<StreamCandidate>> fetchStreams(String type, String id, {Duration grace = Duration.zero}) async {
-    final targets = addons
-        .where((a) => a.enabled && (manifests[a.url]?.supports('stream', type, id) ?? false))
-        .toList();
+    final enabled = addons.where((a) => a.enabled).toList();
+    // Manifests may be missing (fresh sign-in, a refresh in flight, or a
+    // transient manifest failure): load them on demand so playback still works.
+    final missing = enabled.where((a) => manifests[a.url] == null).toList();
+    if (missing.isNotEmpty) {
+      await Future.wait(missing.map((cfg) async {
+        try {
+          manifests[cfg.url] = await _client.fetchManifest(cfg.url);
+        } catch (_) {
+          // Leave it missing; the addon is simply skipped below.
+        }
+      }));
+    }
+    final targets = enabled.where((a) => manifests[a.url]?.supports('stream', type, id) ?? false).toList();
     if (targets.isEmpty) return [];
     final all = <StreamCandidate>[];
     final completer = Completer<void>();
