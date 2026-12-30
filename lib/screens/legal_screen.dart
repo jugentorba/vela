@@ -80,6 +80,8 @@ LegalContent legalContentFor(LegalDoc doc) {
               'When you add a source, browse a catalog, press Play, or load subtitles, your device contacts the addon or server you added directly. That third party can see your IP address and request details, just as it would in a web browser. Their privacy practices are their own.'),
           LegalSection('Encrypted sync (when enabled)',
               'If you choose to create an account and turn on sync, Vela syncs your addons, library, progress, and settings so they are available on your other devices. Sync data is end-to-end encrypted on your devices: our servers store encrypted data and cannot read your source links, credentials, library, or history.'),
+          LegalSection('Password reset emails',
+              'If you request a password reset, Vela\'s sync server receives your account email address to look up the account and sends a one-time 6-digit code to that address through our email delivery provider (Brevo). Your email address and the code are shared with that provider only to deliver this message. We do not use your email address for marketing.'),
           LegalSection('What we do not do',
               'We do not sell personal data. We do not show ads. We do not collect telemetry tied to the sources or titles you view. No analytics or crash data is sent unless you explicitly opt in.'),
           LegalSection('Playback and video',

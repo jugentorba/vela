@@ -22,6 +22,12 @@ const RESET_TOKEN_TTL_SEC = 900; // 15 minutes
 const RESET_MAX_REQUESTS = 3; // per email per window
 const RESET_RATE_WINDOW_SEC = 900; // 15 minutes
 const RESET_MAX_ATTEMPTS = 5;
+// Abuse protection for the reset-request endpoint (beyond the per-email limit):
+// a global daily cap keeps spam from burning the email provider's daily quota,
+// and a per-IP hourly cap slows down someone requesting codes for many emails.
+// Override with the RESET_DAILY_CAP / RESET_IP_HOURLY_CAP environment variables.
+const RESET_DAILY_CAP_DEFAULT = 200;
+const RESET_IP_HOURLY_CAP_DEFAULT = 12;
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -179,6 +185,25 @@ async function handleReset(request, env, url) {
     if (count >= RESET_MAX_REQUESTS) {
       return json(429, { error: 'rate_limited', retryAfter: Math.ceil((resetAt - now) / 1000) });
     }
+    // Global daily cap (UTC day) and per-IP hourly cap.
+    const envDaily = parseInt(env.RESET_DAILY_CAP, 10);
+    const dailyCap = Number.isFinite(envDaily) && envDaily > 0 ? envDaily : RESET_DAILY_CAP_DEFAULT;
+    const envIpHourly = parseInt(env.RESET_IP_HOURLY_CAP, 10);
+    const ipHourlyCap = Number.isFinite(envIpHourly) && envIpHourly > 0 ? envIpHourly : RESET_IP_HOURLY_CAP_DEFAULT;
+    const dayBucket = new Date(now).toISOString().slice(0, 10);
+    const dayKey = `resetday:${dayBucket}`;
+    const dayEnd = Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth(), new Date(now).getUTCDate() + 1);
+    const dayCount = (await env.VELA_SYNC.get(dayKey, 'json'))?.count || 0;
+    if (dayCount >= dailyCap) {
+      return json(429, { error: 'rate_limited', retryAfter: Math.max(1, Math.ceil((dayEnd - now) / 1000)) });
+    }
+    const ip = request.headers.get('CF-Connecting-IP') || '';
+    const hourBucket = Math.floor(now / 3600000);
+    const ipKey = ip ? `resetip:${ip}:${hourBucket}` : null;
+    const ipCount = ipKey ? ((await env.VELA_SYNC.get(ipKey, 'json'))?.count || 0) : 0;
+    if (ipKey && ipCount >= ipHourlyCap) {
+      return json(429, { error: 'rate_limited', retryAfter: Math.max(1, Math.ceil(((hourBucket + 1) * 3600000 - now) / 1000)) });
+    }
     const provider = emailProvider(env);
     let dev = false;
     if (!provider) {
@@ -188,6 +213,12 @@ async function handleReset(request, env, url) {
     await env.VELA_SYNC.put(rateKey, JSON.stringify({ count: count + 1, resetAt }), {
       expirationTtl: Math.max(60, Math.ceil((resetAt - now) / 1000)),
     });
+    await env.VELA_SYNC.put(dayKey, JSON.stringify({ count: dayCount + 1 }), {
+      expirationTtl: Math.max(60, Math.ceil((dayEnd - now) / 1000) + 3600),
+    });
+    if (ipKey) {
+      await env.VELA_SYNC.put(ipKey, JSON.stringify({ count: ipCount + 1 }), { expirationTtl: 3700 });
+    }
     const code = randomCode();
     const codeKey = `reset:${accountId}`;
     await env.VELA_SYNC.put(

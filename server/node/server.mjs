@@ -41,6 +41,9 @@ const RESET_TOKEN_TTL_MS = 15 * 60 * 1000;
 const RESET_MAX_REQUESTS = 3;
 const RESET_RATE_WINDOW_MS = 15 * 60 * 1000;
 const RESET_MAX_ATTEMPTS = 5;
+// Abuse protection for reset requests (same defaults as the Cloudflare Worker).
+const RESET_DAILY_CAP = (() => { const n = parseInt(process.env.RESET_DAILY_CAP || '', 10); return Number.isFinite(n) && n > 0 ? n : 200; })();
+const RESET_IP_HOURLY_CAP = (() => { const n = parseInt(process.env.RESET_IP_HOURLY_CAP || '', 10); return Number.isFinite(n) && n > 0 ? n : 12; })();
 
 fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
 
@@ -100,6 +103,8 @@ function randomToken() {
 const resetCodes = new Map(); // accountId -> { codeHash, expiresAt, attempts }
 const resetTokens = new Map(); // sha256(token) -> { accountId, expiresAt }
 const resetRates = new Map(); // accountId -> { count, resetAt }
+let resetDay = { day: '', count: 0 };
+const resetIpHours = new Map(); // `${ip}:${hourBucket}` -> count
 
 function sendJson(res, status, payload) {
   const body = JSON.stringify(payload);
@@ -169,9 +174,27 @@ async function handleReset(req, res, pathname) {
     if (rate.count >= RESET_MAX_REQUESTS) {
       return sendJson(res, 429, { error: 'rate_limited', retryAfter: Math.ceil((rate.resetAt - now) / 1000) });
     }
+    const dayKey = new Date(now).toISOString().slice(0, 10);
+    if (resetDay.day !== dayKey) resetDay = { day: dayKey, count: 0 };
+    const dayEnd = Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth(), new Date(now).getUTCDate() + 1);
+    if (resetDay.count >= RESET_DAILY_CAP) {
+      return sendJson(res, 429, { error: 'rate_limited', retryAfter: Math.max(1, Math.ceil((dayEnd - now) / 1000)) });
+    }
+    const ip = req.socket.remoteAddress || '';
+    const hourBucket = Math.floor(now / 3600000);
+    const ipKey = ip ? `${ip}:${hourBucket}` : null;
+    const ipCount = ipKey ? (resetIpHours.get(ipKey) || 0) : 0;
+    if (ipKey && ipCount >= RESET_IP_HOURLY_CAP) {
+      return sendJson(res, 429, { error: 'rate_limited', retryAfter: Math.max(1, Math.ceil(((hourBucket + 1) * 3600000 - now) / 1000)) });
+    }
     if (!DEV_EMAIL) return sendJson(res, 503, { error: 'email_not_configured' });
     rate.count += 1;
     resetRates.set(accountId, rate);
+    resetDay.count += 1;
+    if (ipKey) {
+      if (resetIpHours.size > 5000) resetIpHours.clear();
+      resetIpHours.set(ipKey, ipCount + 1);
+    }
     const code = randomCode();
     resetCodes.set(accountId, { codeHash: resetCodeHash(accountId, code), expiresAt: now + RESET_CODE_TTL_MS, attempts: 0 });
     console.log(`[vela-dev-email] to=${email} reset code=${code} (expires in 10 min)`);

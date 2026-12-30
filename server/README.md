@@ -85,6 +85,8 @@ All sync calls send `X-Vela-Auth: <auth token>`.
 - **Node dev server:** dev email mode is on by default (no real email is sent; the code is printed as `[vela-dev-email] to=… reset code=…` and returned as `devCode`). Set `VELA_DEV_EMAIL=0` to disable it.
 - **Crypto caveat:** cloud sync is end-to-end encrypted with the account password, so a reset cannot decrypt the old cloud copy. After the code is verified, the resetting device derives a new key from the new password, re-uploads its current local data as a fresh encrypted snapshot (replacing the old cloud copy and auth hash) and turns sync on. Other devices must sync with the new password (or sign in again) to fetch the new copy; the old copy is gone.
 
+Abuse limits on `POST /v1/account/reset/request` (M55): besides the per-email limit (3 / 15 min), there is a **global daily cap** (UTC day, default 200 emails — below Brevo's free ~300/day) and a **per-IP hourly cap** (default 12 requests). Both return `429 {error:"rate_limited", retryAfter}` and can be overridden with the `RESET_DAILY_CAP` / `RESET_IP_HOURLY_CAP` environment variables (the per-IP cap uses Cloudflare's `CF-Connecting-IP` header; the Node dev server uses the socket address and in-memory counters). The provider API key stays a Cloudflare secret and is never exposed to the app.
+
 Limits: body ≤ 4 MB, encrypted blob ≤ 3.5 MB. Clients on M27+ derive keys with PBKDF2 210k iterations (v2 KDF) and transparently migrate cloud copies created with the legacy 60k KDF by re-encrypting with the new key and rotating the auth hash.
 
 ## Sync protocol (last-write-wins for this milestone)
